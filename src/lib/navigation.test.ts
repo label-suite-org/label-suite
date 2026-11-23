@@ -96,8 +96,8 @@ describe("app navigation manifest", () => {
 });
 
 it("keeps context-required pitches out of global navigation and commands", () => {
-  expect(NAV_ITEMS.some((item) => item.url === "/pitches")).toBe(false);
-  expect(STATIC_COMMANDS.some((item) => item.href === "/pitches")).toBe(false);
+  expect(NAV_ITEMS.map((item) => item.url)).not.toContain("/pitches");
+  expect(STATIC_COMMANDS.map((item) => item.href)).not.toContain("/pitches");
 });
 
 describe("safeInternalPath", () => {
