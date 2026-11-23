@@ -24,7 +24,9 @@ import {
 } from "../../lib/analytics-workspace";
 
 import ProviderIntegrityNotice from "./ProviderIntegrityNotice";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Empty as EmptyState, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+
 type CommandCenterSection = Extract<
   AnalyticsSection,
   "overview" | "trends" | "audience" | "discovery"
@@ -58,12 +60,29 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
   if (command.dataHealth.totalRows === 0) {
     const failed = command.dataHealth.latestRunStatus === "failed";
     return (
-      <section aria-labelledby="analytics-empty-title" className="border-y border-border py-10 sm:py-14">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{sectionCopy[section].title}</p>
-        <h2 id="analytics-empty-title" className="mt-4 text-3xl font-semibold tracking-tight">{failed ? "Your import needs attention." : "Bring your listening data together."}</h2>
-        <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted-foreground">{failed ? "The latest import failed, and no analytics rows are available. Review the import details before trying again." : command.dataHealth.latestRunStatus ? "No analytics rows are available. Review your import history or add a supported export to get started." : "No analytics data has been imported yet. Start with a Spotify audience CSV or a Sisense track snapshot. Metrics will appear as supported data becomes available."}</p>
-        <a href="/analytics?section=data-health" className="mt-6 inline-flex min-h-11 items-center gap-6 bg-foreground px-5 py-3 text-sm font-medium text-background hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{failed ? "Review import" : "Import analytics"}<span aria-hidden="true">→</span></a>
-        {!command.availableArtists.length && <p className="mt-5 text-sm text-muted-foreground">You’ll need an artist to link your import. <a href="/artists" className="underline underline-offset-4 hover:text-foreground">Start with your roster.</a></p>}
+      <section aria-labelledby="analytics-empty-title">
+        <EmptyState>
+          <EmptyHeader>
+            <EmptyTitle><h2 id="analytics-empty-title">{failed ? "Latest import failed" : "No analytics data yet"}</h2></EmptyTitle>
+            <EmptyDescription>
+              {failed
+                ? "No analytics rows are available. Review the latest import before trying again."
+                : command.dataHealth.latestRunStatus
+                  ? "No analytics rows are available. Review import history or add a supported export."
+                  : "Import a Spotify audience CSV or a Sisense track snapshot to see available metrics."}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <a href={failed ? analyticsSyncRunsLink() : "/analytics?section=data-health"} className={buttonVariants()}>
+              {failed ? "Review import" : "Import analytics"}
+            </a>
+            {!command.availableArtists.length && (
+              <EmptyDescription>
+                You’ll need an artist to link your import. <a href="/artists">Open your artist roster.</a>
+              </EmptyDescription>
+            )}
+          </EmptyContent>
+        </EmptyState>
       </section>
     );
   }

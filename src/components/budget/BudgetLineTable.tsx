@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, Paperclip, Pencil, Settings, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, Paperclip, Pencil, SlidersHorizontal, X } from "lucide-react";
 import { formatCoverageMoney } from "../funding/money";
 import { computeLineEfc } from "../../server/budget-efc-core";
 
@@ -129,52 +129,50 @@ export default function BudgetLineTable({ lines, varianceRequests, canDecideVari
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-3">
-        {[
-          { key: "all", label: "All items" },
-          { key: "planned", label: "Planned" },
-          { key: "committed", label: "Committed" },
-          { key: "actuals", label: "Actuals" },
-          { key: "variances", label: "Variances" },
-          { key: "approved", label: "Approved" },
-        ].map((opt) => (
-          <Button
-            key={opt.key}
-            onClick={() => setTabFilter(opt.key as any)}
-            className={`h-8 rounded-lg border px-3 text-sm font-medium ${
-              tabFilter === opt.key
-                ? "bg-foreground text-background border-foreground"
-                : "bg-card border-border hover:bg-muted"
-            }`}
-          >
-            {opt.label}
-          </Button>
-        ))}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <NativeSelect aria-label="Budget category" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value as any)} className="bg-transparent text-foreground outline-none">
-              <option value="all">All lines</option>
-              <option value="production">Production</option>
-              <option value="marketing">Marketing</option>
-              <option value="contingency">Contingency</option>
-              <option value="uncategorized">Uncategorized</option>
-            </NativeSelect>
-          </label>
-          <Button
-            onClick={() => setViewMode(viewMode === "control" ? "audit" : "control")}
-            className={`inline-flex h-8 items-center rounded-lg border px-3 text-xs font-medium transition-colors ${viewMode === "audit" ? "border-neutral-900 bg-neutral-900 text-white" : "border-border bg-muted text-foreground"}`}
-            aria-label="Toggle advanced details"
-            aria-pressed={viewMode === "audit"}
-          >
-            Advanced details
-          </Button>
-          <Button variant="outline" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted" aria-label="Table settings">
-            <Settings className="h-3.5 w-3.5" />
-          </Button>
-          <span className="text-xs text-muted-foreground self-center">
-            {filtered.length} lines · {usd(filtered.reduce((s, l) => s + (l.planned_amount ?? 0), 0))}
-          </span>
-        </div>
+          <div role="group" aria-label="Budget status filters" className="flex flex-wrap gap-2">
+            {([
+              { key: "all", label: "All items" },
+              { key: "planned", label: "Planned" },
+              { key: "committed", label: "Committed" },
+              { key: "actuals", label: "Actuals" },
+              { key: "variances", label: "Variances" },
+              { key: "approved", label: "Approved" },
+            ] as const).map((opt) => (
+              <Button
+                key={opt.key}
+                type="button"
+                variant={tabFilter === opt.key ? "default" : "outline"}
+                aria-pressed={tabFilter === opt.key}
+                onClick={() => setTabFilter(opt.key)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <label className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs text-muted-foreground">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <NativeSelect aria-label="Budget category" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value as typeof groupFilter)} className="bg-transparent text-foreground outline-none">
+                <option value="all">All lines</option>
+                <option value="production">Production</option>
+                <option value="marketing">Marketing</option>
+                <option value="contingency">Contingency</option>
+                <option value="uncategorized">Uncategorized</option>
+              </NativeSelect>
+            </label>
+            <Button
+              type="button"
+              variant={viewMode === "audit" ? "default" : "outline"}
+              onClick={() => setViewMode(viewMode === "control" ? "audit" : "control")}
+              aria-label="Toggle advanced details"
+              aria-pressed={viewMode === "audit"}
+            >
+              Advanced details
+            </Button>
+            <span className="text-xs text-muted-foreground self-center">
+              {filtered.length} lines · {usd(filtered.reduce((s, l) => s + (l.planned_amount ?? 0), 0))}
+            </span>
+          </div>
         </div>
       </div>
 

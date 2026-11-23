@@ -210,3 +210,16 @@ pre-hydration heading assertion; it now verifies record identity and release
 section navigation. Those surfaces were observed with JavaScript disabled at
 1440/390/320px, without horizontal overflow. Updated remote release-gate results
 remain pending.
+
+## Today, Analytics, Royalties and Budget continuity
+
+- Today leads with tasks and blocked releases. Blocked releases open the required
+  release checks directly and keep the return link to Today. Analytics and planning
+  stay below the work queue.
+- Analytics uses the shared empty state. Start an import in Data Health or review
+  the failed run from that state.
+- Royalties shows the reporting preview state before the raw earnings ledger.
+  Selecting a statement opens a review step; only the import action writes records.
+  Reporting CSVs preview rows. STEM exports show the selected file and import scope.
+- Budget status filters show selection and remain readable in light mode. Project
+  money uses compact rows on phones without losing the cash reconciliation caveat.

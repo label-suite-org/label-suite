@@ -30,7 +30,7 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
         <div className={`text-sm font-medium ${preview.readyToPay ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
           <span className="inline-flex items-center gap-1.5">
             {preview.readyToPay ? <ShieldCheck className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
-            {preview.readyToPay ? "Ready to prepare payout" : "Preview only — not ready to pay"}
+            {preview.readyToPay ? "Master payout preview" : "Preview only — split issues remain"}
           </span>
         </div>
         <p className="text-sm text-[var(--muted-foreground)]">{preview.caveat}</p>
@@ -62,7 +62,7 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-semibold">Master payout preview</h2>
+          <h2 className="text-lg font-semibold">Payee totals</h2>
           <p className="text-sm text-[var(--muted-foreground)]">Contact totals include valid Master rows only.</p>
         </div>
         <a

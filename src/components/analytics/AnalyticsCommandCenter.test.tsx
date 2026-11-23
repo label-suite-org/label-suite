@@ -653,13 +653,14 @@ describe("AnalyticsCommandCenter", () => {
 
 it("offers an import entry point for missing data and retains failed-import guidance", () => {
   const empty = buildAnalyticsCommandCenter({ ...baseInput, tracks: [], cities: [], playlists: [], shazams: [], widgets: [], runHistory: [], totalRows: 0, totalWidgets: 0, totalLinkedTracks: 0, lastSeenAt: null });
-  const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
-  expect(html).toContain("No analytics data has been imported yet");
-  expect(html).toContain('href="/analytics?section=data-health"');
-  expect(html).not.toContain("Unavailable");
-  const failed = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
-  expect(failed).toContain("The latest import failed");
-  expect(failed).toContain("Review import");
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
+  expect(container.querySelector("h2")?.textContent).toBe("No analytics data yet");
+  expect(container.querySelector('a[href="/analytics?section=data-health"]')?.textContent).toBe("Import analytics");
+
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
+  expect(container.querySelector("h2")?.textContent).toBe("Latest import failed");
+  expect(container.querySelector('a[href="/analytics?section=data-health#analytics-sync-runs"]')?.textContent).toBe("Review import");
 });
 
 
