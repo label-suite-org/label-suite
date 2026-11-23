@@ -34,7 +34,7 @@ const baseArtist: ArtistRosterRow = {
 };
 
 describe("artist relationship UI", () => {
-  it("groups artists by stored relationship and keeps unclassified artists explicit", () => {
+  it("labels every artist tile with its stored relationship and keeps unclassified artists explicit", () => {
     const html = renderToStaticMarkup(
       <ArtistRoster
         artists={[
@@ -46,11 +46,10 @@ describe("artist relationship UI", () => {
       />,
     );
 
-    expect(html).toContain("Roster artists");
-    expect(html).toContain("Collaborators");
-    expect(html).toContain("Unclassified artists");
-    expect(html).toContain("Artist profiles that still need their roster relationship set.");
-    expect(html).not.toContain("Core roster: True Blue, Former Actress, and Emanuella.");
+    const tiles = html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
+    for (const [id, relationship] of [["artist-1", "Roster"], ["artist-2", "Collaborator"], ["artist-3", "Unclassified"]]) {
+      expect(tiles.find((tile) => tile.includes(`href="/artists/${id}"`))).toContain(`>${relationship}<`);
+    }
   });
 
   it("keeps relationship provenance behind a named disclosure", () => {

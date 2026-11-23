@@ -230,12 +230,13 @@ so Cancel and Escape return keyboard focus, and failed saves retain the draft.
 **Catalog / Working views / Work List**, **Create Work**, **Empty Works** and
 **Work Save Failure** render these actual components.
 
-Artists and Releases keep the existing search, filters, quiet rows, readiness
-links and Details disclosures. Group headings use the 18px section size; row
-metadata uses 12px; names wrap rather than disappearing on narrow screens.
-Toolbars use 12px action gaps and rows use 16px vertical spacing. The Artist
-Browse/Compare choice, search, relationship, activity and sort travel in the URL,
-following the existing Release list convention so browser Back restores them.
+Artists Browse leads with square artist artwork and shows nine profiles per
+page: three columns when the content area fits them, two on phones. Each
+tile links to the profile and keeps the relationship, release, readiness and
+Details disclosure. Artists Compare retains the full table. Browse/Compare,
+search, filters, sort and page travel in the URL so browser Back restores
+the view. Releases keeps its quiet rows, readiness links and Details
+disclosures. Toolbars use 12px action gaps, and names wrap on narrow screens.
 
 Both routes render their roster component even when empty. Storybook therefore
 uses the same first-record and filtered-empty states as the actual pages.
