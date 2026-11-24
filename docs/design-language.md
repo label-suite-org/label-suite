@@ -235,8 +235,12 @@ page: three columns when the content area fits them, two on phones. Each
 tile links to the profile and keeps the relationship, release, readiness and
 Details disclosure. Artists Compare retains the full table. Browse/Compare,
 search, filters, sort and page travel in the URL so browser Back restores
-the view. Releases keeps its quiet rows, readiness links and Details
-disclosures. Toolbars use 12px action gaps, and names wrap on narrow screens.
+the view. Releases scales its square artwork grid from two to five columns and
+shows up to 24 records per page. Titles and artists stay visible. Status, format,
+date and next action fade over the art on hover or keyboard focus; touch shows
+the same metadata below the cover. Reduced motion skips the fade. Missing art,
+readiness metadata and edit actions stay understandable through the fallback
+and Details disclosure. Toolbars use 12px action gaps; names wrap on narrow screens.
 
 Both routes render their roster component even when empty. Storybook therefore
 uses the same first-record and filtered-empty states as the actual pages.
