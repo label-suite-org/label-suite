@@ -312,6 +312,8 @@ links and physical-device behavior were not verified in this preview.
   show the reporting window and import freshness beside their results. Changing
   period carries through section links, and clearing filters preserves the
   current view and period. Royalties, campaigns and tasks are workspace-wide.
+  When the section links overflow, swipe or use the arrow buttons to reach
+  Data Health. Opening a section keeps its selected link in view.
 - Project view links come before supporting reference details. Project Money
   and the portfolio distinguish missing amounts from a recorded zero. The
   Grants link opens a project-filtered worklist; fundraising setup is available
