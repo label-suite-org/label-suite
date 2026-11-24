@@ -307,6 +307,11 @@ links and physical-device behavior were not verified in this preview.
   leaving full evidence and conflicts in an expandable section. Forecast names
   its fixed artist, source, date range, and local edits; other artists, release
   scopes, and Apple-only views do not silently reuse that forecast.
+  Overview lists each metric with its value or withholding reason; expand its
+  row for source, scope, dates and sync history. Trends, Audience and Discovery
+  show the reporting window and import freshness beside their results. Changing
+  period carries through section links, and clearing filters preserves the
+  current view and period. Royalties, campaigns and tasks are workspace-wide.
 - Project view links come before supporting reference details. Project Money
   and the portfolio distinguish missing amounts from a recorded zero. The
   Grants link opens a project-filtered worklist; fundraising setup is available

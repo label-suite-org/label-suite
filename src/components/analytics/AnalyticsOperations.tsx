@@ -18,9 +18,8 @@ export default function AnalyticsOperations({ royaltiesTimeseries, topArtists, t
       <summary className="cursor-pointer list-none">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Ops layer</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">Royalties, campaigns, and tasks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Review revenue, campaign progress, and open tasks.</p>
+            <h2 className="text-lg font-semibold tracking-tight">Royalties, campaigns, and tasks</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Workspace-wide. Analytics filters do not apply.</p>
           </div>
           <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:hidden">Show</span>
           <span className="hidden rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:inline">Hide</span>

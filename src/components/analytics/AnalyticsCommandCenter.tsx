@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type {
   AnalyticsCommandCenter,
   AnalyticsCommandFilter,
   AnalyticsCommandPeriodSummary,
   AnalyticsInsightCard,
   AnalyticsPlatform,
-  AnalyticsPeriodKey,
   AnalyticsSourceMixRow,
   CommandCityRow,
   CommandPlaylistRow,
@@ -38,7 +38,10 @@ interface Props {
   section: CommandCenterSection;
 }
 
-type MetadataNode = string | ReactNode;
+interface ReportingMeta {
+  caption: string;
+  notes: ReactNode[];
+}
 
 const sectionCopy = {
   overview: { title: "Analytics Overview", description: "Key movement and decisions across the selected analytics scope." },
@@ -48,18 +51,14 @@ const sectionCopy = {
 } as const;
 
 export default function AnalyticsCommandCenterView({ command, section }: Props) {
-  const [periodKey, setPeriodKey] = useState<AnalyticsPeriodKey>(() => {
-    if (typeof window === "undefined") return command.defaultPeriod;
-    const requested = new URLSearchParams(window.location.search).get("period");
-    return command.periods.some((period) => period.key === requested) ? requested as AnalyticsPeriodKey : command.defaultPeriod;
-  });
-  const selectedPeriod = useMemo(
-    () => command.periods.find((period) => period.key === periodKey) ?? command.periods[0],
-    [command.periods, periodKey],
-  );
+  const url = currentAnalyticsUrl();
+  const requestedPeriod = url.searchParams.get("period");
+  const selectedPeriod = command.periods.find((period) => period.key === requestedPeriod)
+    ?? command.periods.find((period) => period.key === command.defaultPeriod)
+    ?? command.periods[0];
   const sectionHeading = (
     <div className="space-y-1">
-      <h2 id="analytics-command-heading" className="text-lg font-semibold tracking-tight">
+      <h2 id="analytics-command-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
         {sectionCopy[section].title}
       </h2>
       <p className="max-w-prose text-sm text-muted-foreground">{sectionCopy[section].description}</p>
@@ -102,7 +101,9 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
     Boolean(command.activeFilters.releaseId) ||
     Boolean(command.activeFilters.platforms?.length);
   const reportingWindow = periodWindow(selectedPeriod);
-  const allHistoryReportingLabel = `Source coverage from ${command.dataWindow.from ?? "no date"} to ${command.dataWindow.to ?? "no date"}`;
+  const allHistoryReportingLabel = command.dataWindow.from && command.dataWindow.to
+    ? `Source coverage from ${command.dataWindow.from} to ${command.dataWindow.to}`
+    : "Source dates unavailable";
 
   const dailySourceMeta = buildReportingMeta({
     command,
@@ -161,44 +162,30 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
       : "Catalogue combined streams";
   return (
     <section aria-labelledby="analytics-command-heading" className="space-y-6">
-      <div className="space-y-4 border-b border-border pb-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {sectionHeading}
           {section === "audience" ? (
-            <span className="border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2 text-sm font-medium text-[var(--foreground)]">
+            <span className="text-sm font-medium text-muted-foreground">
               All available audience data
             </span>
           ) : (
-            <div className="flex flex-wrap gap-2 lg:justify-end">
-              {command.periods.map((period) => (
-                <Button
-                  key={period.key}
-                  type="button"
-                  onClick={() => {
-                    setPeriodKey(period.key);
-                    const params = new URLSearchParams(window.location.search);
-                    params.set("period", period.key);
-                    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
-                  }}
-                  className={`rounded-full border px-4 py-2 text-sm transition ${
-                    selectedPeriod.key === period.key
-                      ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
-                      : "border-[var(--border)] bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                  }`}
-                >
-                  {period.key === "all" ? "All" : period.key.toUpperCase()}
-                </Button>
-              ))}
-            </div>
+            <nav aria-label="Reporting period" className="flex w-fit rounded-lg border border-border bg-background p-1">
+              {command.periods.map((period) => {
+                const params = new URLSearchParams(url.search);
+                params.set("period", period.key);
+                const current = selectedPeriod.key === period.key;
+                return (
+                  <a key={period.key} href={`${url.pathname}?${params}${url.hash}`}
+                    aria-current={current ? "true" : undefined}
+                    className={buttonVariants({ variant: current ? "secondary" : "ghost", className: `min-w-11 max-md:min-h-11 ${current ? "text-foreground" : "text-muted-foreground"}` })}>
+                    {period.key === "all" ? "All" : period.key.toUpperCase()}
+                  </a>
+                );
+              })}
+            </nav>
           )}
         </div>
-
-        {command.providerIntegrity && (
-          <ProviderIntegrityNotice
-            integrity={command.providerIntegrity}
-            dataHealthHref={analyticsSectionHref("data-health", currentAnalyticsUrl())}
-          />
-        )}
 
         {section === "audience" ? (
           <p className="border-l-2 border-[var(--border)] pl-3 text-sm text-[var(--muted-foreground)]">
@@ -212,45 +199,50 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
             hasActiveFilters={hasActiveFilters}
           />
         )}
+        {command.providerIntegrity && (
+          <ProviderIntegrityNotice
+            integrity={command.providerIntegrity}
+            dataHealthHref={analyticsSectionHref("data-health", currentAnalyticsUrl())}
+          />
+        )}
 
         <DataFreshnessBanner command={command} />
 
         {section === "overview" && (
-          <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <HeroMetric
+          <div className="divide-y divide-border border-y border-border">
+            <MetricRow
               label={command.providerIntegrity ? "Selected recording · reported daily streams" : "Selected-period combined streams"}
               value={dailySourceAvailability.available ? formatNumber(selectedPeriod.streamTotal) : "Unavailable"}
               delta={dailySourceAvailability.available ? selectedPeriod.changePct : null}
-              meta={dailySourceAvailability.available ? dailySourceMeta : [dailySourceAvailability.reason, ...dailySourceMeta]}
-              strong
+              note={dailySourceAvailability.reason}
+              meta={dailySourceMeta}
             />
-            <HeroMetric
+            <MetricRow
               label={catalogueMetricLabel}
               value={trackTotalsAvailability.available ? formatNumber(command.catalog.totalStreams) : "Unavailable"}
-              meta={trackTotalsAvailability.available ? trackTotalsMeta : [trackTotalsAvailability.reason, ...trackTotalsMeta]}
+              note={trackTotalsAvailability.reason}
+              meta={trackTotalsMeta}
             />
-            <HeroMetric
+            <MetricRow
               label="Top mover"
               value={trackTotalsAvailability.available ? command.catalog.topMover?.trackTitle ?? "—" : "Unavailable"}
               delta={trackTotalsAvailability.available ? command.catalog.topMover?.streamsGrowth ?? null : null}
-              meta={trackTotalsAvailability.available ? trackTotalsMeta : [trackTotalsAvailability.reason, ...trackTotalsMeta]}
+              note={trackTotalsAvailability.reason}
+              meta={trackTotalsMeta}
             />
-            <HeroMetric
+            <MetricRow
               label="Top city"
               value={geoAvailability.available ? command.markets.topCity?.city ?? "—" : "Unavailable"}
-              delta={null}
-              meta={geoAvailability.available
-                ? command.markets.topCity ? [`${formatNumber(command.markets.topCity.streams)} streams`, ...geoMeta] : geoMeta
-                : [geoAvailability.reason, ...geoMeta]}
+              note={!geoAvailability.available ? geoAvailability.reason : command.markets.topCity ? `${formatNumber(command.markets.topCity.streams)} streams` : undefined}
+              meta={geoMeta}
             />
-            <HeroMetric
+            <MetricRow
               label="Top source"
               value={dailySourceAvailability.available
                 ? selectedPeriod.topSource ? `${titleCase(selectedPeriod.topSource.platform)} · ${selectedPeriod.topSource.source}` : "—"
                 : "Unavailable"}
-              meta={dailySourceAvailability.available
-                ? selectedPeriod.topSource ? [`${formatAnalyticsPercent(selectedPeriod.topSource.sharePct)} share`, ...dailySourceMeta] : ["No source data", ...dailySourceMeta]
-                : [dailySourceAvailability.reason, ...dailySourceMeta]}
+              note={!dailySourceAvailability.available ? dailySourceAvailability.reason : selectedPeriod.topSource ? `${formatAnalyticsPercent(selectedPeriod.topSource.sharePct)} share` : "No source data"}
+              meta={dailySourceMeta}
             />
           </div>
         )}
@@ -259,7 +251,7 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
       {section === "overview" && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {availableInsights.map((insight) => <InsightCard key={insight.label} insight={insight} />)}
-          {availableInsights.length === 0 && <p className="text-sm text-muted-foreground">Recommendations require current, reconciled source data and verified recording coverage.</p>}
+          {availableInsights.length === 0 && <p className="col-span-full text-sm text-muted-foreground">Recommendations require current, reconciled source data and verified recording coverage.</p>}
         </div>
       )}
 
@@ -267,7 +259,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
         <div className="grid gap-6 xl:grid-cols-2">
           <Panel
             title="Daily streams trend"
-            eyebrow={periodWindow(selectedPeriod)}
             description="Reported Spotify and Apple daily streams for the exported recording scope. Gaps and differing provider cutoffs can make this sum incomplete."
             metadata={dailySourceMeta}
           >
@@ -275,7 +266,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
           </Panel>
           <Panel
             title="Reported combined catalogue rows (unverified)"
-            eyebrow="Source evidence"
             description="Combined-platform counts and growth within the export window; platform buttons do not change these catalogue values. Recording coverage and provider agreement are unverified."
             metadata={trackTotalsMeta}
           >
@@ -288,7 +278,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
         <div className="grid gap-6 xl:grid-cols-2">
           <Panel
             title="Reported cities"
-            eyebrow="Partial geographic coverage"
             description="Cities with the strongest stream/superfan concentration."
             metadata={geoMeta}
           >
@@ -296,7 +285,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
           </Panel>
           <Panel
             title="Shazam demand"
-            eyebrow="Offline/curiosity signal"
             description="Cities where people actively identify tracks."
             metadata={shazamMeta}
           >
@@ -309,7 +297,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
         <div className="grid gap-6 xl:grid-cols-2">
           <Panel
             title="Discovery source mix"
-            eyebrow="Channel split"
             description="Separates algorithmic/radio lift from collection, playlist, search, and Apple discovery."
             metadata={dailySourceMeta}
           >
@@ -317,7 +304,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
           </Panel>
           <Panel
             title="Playlist opportunities"
-            eyebrow="Placement impact"
             description="Top playlist stream contribution. Position fields show where follow-up may be possible."
             metadata={playlistMeta}
           >
@@ -345,34 +331,22 @@ function DataFreshnessBanner({ command }: { command: AnalyticsCommandCenter }) {
   const label = lastSeenAt ? formatLongDate(lastSeenAt) : "No imported rows yet";
   const staleRows = sourceRows.filter((row) => row.stale);
   const staleSource = staleRows[0]?.label ?? "source rows";
-  const secondaryTextClass = stale
-    ? "text-amber-950/80 dark:text-amber-100/85"
-    : "text-[var(--foreground)]/80";
+  const status = !lastSeenAt ? "No import timestamp" : stale ? "Stale import" : "Current import";
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 border px-3 py-2.5 text-sm ${stale ? "border-amber-500/40 bg-amber-500/10" : "border-border bg-muted/20"}`} role="status">
-      <div>
-        <span className="font-medium">Sisense import</span>
-        <span className={`ml-2 ${secondaryTextClass}`}>Last seen {label}</span>
-        <div className={`mt-1 flex flex-wrap gap-1.5 text-xs ${secondaryTextClass}`}>
-          <span>Source window: {command.dataWindow.from && command.dataWindow.to ? `${command.dataWindow.from} – ${command.dataWindow.to}` : "no dated rows"}</span>
-          <span>·</span>
-          <span>Stale after {ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours</span>
-        </div>
-        {stale ? (
-          <p className={`mt-1 text-xs ${secondaryTextClass}`}>These exports use different recording and artist scopes. Review the source scope and reporting dates before comparing figures.</p>
-        ) : null}
+    <details className="min-w-0 text-sm">
+      <summary className="w-fit cursor-pointer rounded-md py-2 font-medium focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11">
+        Sisense import <span className="ml-2 font-normal text-muted-foreground">{status}{lastSeenAt && ` · ${label}`}</span>
+      </summary>
+      <div className="max-w-prose space-y-1 pb-3 text-sm text-muted-foreground">
+        <p>Source window: {command.dataWindow.from && command.dataWindow.to ? `${command.dataWindow.from} – ${command.dataWindow.to}` : "no dated rows"}. Stale after {ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours.</p>
+        <p>Latest run: {latestRun ?? "unknown"}</p>
+        {stale && <>
+          <p>These exports use different recording and artist scopes. Review the source scope and reporting dates before comparing figures.</p>
+          <p className="break-words">Affected source: <strong>{staleSource}</strong>. Open <a href={syncRunsHref} className="underline underline-offset-2">sync runs</a> for remediation details.</p>
+        </>}
       </div>
-      {stale ? (
-        <p className="max-w-[26rem] text-xs text-amber-700 dark:text-amber-200">
-          Affected source: <strong>{staleSource}</strong>. Open
-          {" "}
-          <a href={syncRunsHref} className="underline underline-offset-2">sync runs</a> for remediation details.
-        </p>
-      ) : (
-        <span className={`text-xs ${secondaryTextClass}`}>Latest run: {latestRun ?? "unknown"}</span>
-      )}
-    </div>
+    </details>
   );
 }
 
@@ -406,7 +380,7 @@ function buildReportingMeta({
   sourceLabel: string;
   reportingLabel: string;
   scopeLabel: string;
-}): MetadataNode[] {
+}): ReportingMeta {
   const sourceLastSeenAt = sourceWidgetKeys.length
     ? maxLastSeenAt(command.dataHealth.widgetRows
       .filter((widget) => sourceWidgetKeys.includes(widget.widgetKey))
@@ -415,16 +389,17 @@ function buildReportingMeta({
   const affectedSourceRows = command.dataHealth.widgetRows
     .filter((widget) => sourceWidgetKeys.includes(widget.widgetKey) && widget.rowCount > 0)
     .filter((widget) => isStale(widget.lastSeenAt));
-  const isSourceStale = isStale(sourceLastSeenAt);
+  const isSourceStale = affectedSourceRows.length > 0 || isStale(sourceLastSeenAt);
   const staleSourceLabels = affectedSourceRows.map((widget) => widgetKeyToLabel(widget.widgetKey));
   const staleSourceLabelText = staleSourceLabels.join(", ");
 
-  return [
+  const freshness = !sourceLastSeenAt ? "unknown" : isSourceStale ? "stale" : "current";
+  const notes: ReactNode[] = [
     `Source: ${sourceLabel}`,
     `Reporting: ${reportingLabel}`,
     scopeLabel,
     <span key={`freshness-${sourceLabel}`}>
-      Import freshness: <span className={isSourceStale ? "font-medium text-amber-700 dark:text-amber-300" : "font-medium text-green-700 dark:text-green-300"}>{isSourceStale ? "stale" : "current"}</span>.
+      Import freshness: <strong>{freshness}</strong>.
       {isSourceStale && staleSourceLabels.length
         ? (
           <span>
@@ -439,6 +414,7 @@ function buildReportingMeta({
     `Last seen: ${formatLongDate(sourceLastSeenAt)}`,
     `Stale threshold: ${ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours`,
   ];
+  return { caption: `${reportingLabel} · Import ${freshness === "unknown" ? "freshness unknown" : freshness}`, notes };
 }
 
 function sourceAvailability(
@@ -501,11 +477,8 @@ function FilterBar({
     if (merged.platforms?.length) params.set("platform", merged.platforms.join(","));
     else params.delete("platform");
 
-    window.location.assign(`${window.location.pathname}?${params.toString()}`);
-  }
-
-  function clearAll() {
-    window.location.assign(window.location.pathname);
+    const query = params.toString();
+    window.location.assign(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
   }
 
   function togglePlatform(platform: AnalyticsPlatform) {
@@ -516,28 +489,36 @@ function FilterBar({
   }
 
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-3">
-      <span className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Filter</span>
-
-      <label className="flex items-center gap-1.5 text-sm">
+    <details className="min-w-0 border-y border-border">
+      <summary className="cursor-pointer rounded-md py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+        Filters <span className="ml-2 break-words font-normal text-muted-foreground">{[
+          activeFilters.artistId ? artists.find(a => a.id === activeFilters.artistId)?.label ?? "Selected artist" : "All artists",
+          activeFilters.releaseId ? releases.find(r => r.id === activeFilters.releaseId)?.label ?? "Selected release" : "All releases",
+          selectedPlatforms.length ? selectedPlatforms.map(titleCase).join(" + ") : "All platforms",
+        ].join(" · ")}</span>
+      </summary>
+      <div className="flex flex-wrap items-end gap-3 pb-4">
+      <label className="grid min-w-0 gap-1 text-sm max-sm:w-full">
         <span className="text-[var(--muted-foreground)]">Artist</span>
         <AppSelect
           value={activeFilters.artistId ?? ""}
           onValueChange={(value) => applyFilter({ artistId: value || undefined, releaseId: undefined })}
           options={[{ value: "", label: "All artists" }, ...artists.map((artist) => ({ value: artist.id, label: artist.label }))]}
           aria-label="Filter analytics by artist"
-          className="h-9 min-w-40"
+          placeholder="All artists"
+          className="h-9 max-w-full min-w-0 max-md:h-11 sm:w-48 [&>span:first-child]:truncate"
         />
       </label>
 
-      <label className="flex items-center gap-1.5 text-sm">
+      <label className="grid min-w-0 gap-1 text-sm max-sm:w-full">
         <span className="text-[var(--muted-foreground)]">Release</span>
         <AppSelect
           value={activeFilters.releaseId ?? ""}
           onValueChange={(value) => applyFilter({ releaseId: value || undefined })}
           options={[{ value: "", label: activeFilters.artistId ? "All artist releases" : "All releases" }, ...releases.map((release) => ({ value: release.id, label: release.label }))]}
           aria-label="Filter analytics by release"
-          className="h-9 min-w-44"
+          placeholder={activeFilters.artistId ? "All artist releases" : "All releases"}
+          className="h-9 max-w-full min-w-0 max-md:h-11 sm:w-60 [&>span:first-child]:truncate"
         />
       </label>
 
@@ -548,11 +529,9 @@ function FilterBar({
             key={platform}
             type="button"
             onClick={() => togglePlatform(platform)}
-            className={`rounded-full border px-3 py-1.5 text-sm transition ${
-              selectedPlatforms.includes(platform)
-                ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
-                : "border-[var(--border)] bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-            }`}
+            aria-pressed={selectedPlatforms.includes(platform)}
+            variant={selectedPlatforms.includes(platform) ? "default" : "outline"}
+            className="h-9 max-md:h-11"
           >
             {titleCase(platform)}
           </Button>
@@ -560,51 +539,50 @@ function FilterBar({
       </div>
 
       {hasActiveFilters && (
-        <Button variant="outline"
+        <Button variant="ghost"
           type="button"
-          onClick={clearAll}
-          className="rounded-full border border-[var(--border)] bg-[var(--background)] px-4 py-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--foreground)] transition"
+          onClick={() => applyFilter({ artistId: undefined, releaseId: undefined, platforms: undefined })}
+          className="max-md:h-11"
         >
           Clear all filters
         </Button>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
 
-function HeroMetric({
-  label,
-  value,
-  delta,
-  meta,
-  strong = false,
-}: {
+function MetricRow({ label, value, delta, note, meta }: {
   label: string;
   value: string;
   delta?: number | null;
-  meta?: MetadataNode | MetadataNode[];
-  strong?: boolean;
+  note?: string;
+  meta: ReportingMeta;
 }) {
   return (
-    <div className="min-w-0 bg-muted/18 p-4">
-      <p className="text-xs break-words text-[var(--muted-foreground)]">{label}</p>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className={`break-words font-semibold tracking-tight ${strong ? "text-3xl" : "text-xl"}`} title={value}>{value}</p>
-        {delta !== undefined && delta !== null && (
-          <span className={`shrink-0 text-xs font-semibold ${analyticsGrowthClass(delta)}`}>{delta > 0 ? "↑" : delta < 0 ? "↓" : "·"} {formatAnalyticsPercent(Math.abs(delta))}</span>
-        )}
-      </div>
-      {meta && (
-        <div className="mt-3 flex min-w-0 flex-col gap-1 text-xs text-[var(--muted-foreground)]">
-          {Array.isArray(meta)
-            ? meta.map((item, index) => (
-              <span key={`hero-meta-${index}`} className="break-words">
-                {typeof item === "string" ? <span title={item}>{item}</span> : item}
-              </span>
-            ))
-            : <span className="break-words">{typeof meta === "string" ? <span title={meta}>{meta}</span> : meta}</span>}
-        </div>
-      )}
+    <details className="group/metric">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 rounded-md px-2 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] [&::-webkit-details-marker]:hidden">
+        <span className="break-words text-sm font-medium">{label}</span>
+        <span className="col-start-1 min-w-0 sm:col-start-2 sm:row-start-1">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className={value === "Unavailable" ? "text-sm text-muted-foreground" : "break-words text-lg font-semibold tabular-nums"}>{value}</span>
+            {delta != null && <span className={`text-xs font-semibold ${analyticsGrowthClass(delta)}`}>{delta > 0 ? "↑" : delta < 0 ? "↓" : "·"} {formatAnalyticsPercent(Math.abs(delta))}</span>}
+          </span>
+          {note && <span className="mt-0.5 block text-sm text-muted-foreground">{note}</span>}
+        </span>
+        <span className="col-start-2 row-start-1 flex items-center gap-1 text-xs text-muted-foreground sm:col-start-3">
+          Source notes <ChevronDown aria-hidden="true" className="size-4 group-open/metric:rotate-180" />
+        </span>
+      </summary>
+      <ReportingNotes notes={meta.notes} />
+    </details>
+  );
+}
+
+function ReportingNotes({ notes }: { notes: ReactNode[] }) {
+  return (
+    <div className="mb-3 ml-2 space-y-1 border-l border-border pl-3 text-sm text-muted-foreground">
+      {notes.map((item, index) => <p className="break-words" key={index}>{item}</p>)}
     </div>
   );
 }
@@ -630,34 +608,25 @@ function InsightCard({ insight }: { insight: AnalyticsInsightCard }) {
 
 function Panel({
   title,
-  eyebrow,
   description,
   metadata,
   children,
 }: {
   title: string;
-  eyebrow: string;
   description: string;
-  metadata?: MetadataNode | MetadataNode[];
+  metadata: ReportingMeta;
   children: ReactNode;
 }) {
   return (
-    <section className="border-t border-[var(--border)] pt-5">
-      <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-foreground)]">{eyebrow}</p>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1 text-sm text-[var(--muted-foreground)]">{description}</p>
-      {metadata ? (
-        <div className="mt-1 text-xs text-[var(--muted-foreground)]">
-            {Array.isArray(metadata)
-              ? metadata.map((item, index) => (
-              <p key={`panel-meta-${index}`} className="break-words">
-                {typeof item === "string" ? <span title={item}>{item}</span> : item}
-              </p>
-            ))
-            : <p className="break-words">{typeof metadata === "string" ? <span title={metadata}>{metadata}</span> : metadata}</p>}
-        </div>
-      ) : null}
-      <div className="mt-5">{children}</div>
+    <section className="min-w-0 border-t border-border pt-4">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+      <p className="mt-1 max-w-prose text-sm text-muted-foreground">{description}</p>
+      <p className="mt-2 text-sm font-medium">{metadata.caption}</p>
+      <div className="my-4">{children}</div>
+      <details className="text-sm">
+        <summary className="w-fit cursor-pointer rounded-md py-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11">Source notes<span className="sr-only"> for {title}</span></summary>
+        <ReportingNotes notes={metadata.notes} />
+      </details>
     </section>
   );
 }
