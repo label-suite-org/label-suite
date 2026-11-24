@@ -2,10 +2,16 @@ import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { artists, bugs, ops_tasks, releases, royalties_revenue } from "../db/schema";
 import { db } from "../lib/db";
 import { getRoyaltyTotals } from "./royalties";
-import { taskIsOpen, taskIsOverdue } from "./task-deadlines";
+import { taskIsOpen, taskIsOverdue, workspaceToday } from "./task-deadlines";
 
 export async function getDashboardData(orgId: string) {
   const overdue = taskIsOverdue(orgId);
+  const releaseStage = sql<0 | 1 | 2>`case
+    when lower(trim(coalesce(${releases.status}, ''))) in ('released', 'archived') then 2
+    when ${releases.release_date} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      and ${releases.release_date} >= to_char(${workspaceToday(orgId)}, 'YYYY-MM-DD') then 0
+    else 1
+  end`;
 
   const [
     artistCount,
@@ -37,17 +43,20 @@ export async function getDashboardData(orgId: string) {
         release_date: releases.release_date,
         status: releases.status,
         release_missing: releases.release_missing,
+        attention_stage: releaseStage,
         artist_name: artists.name,
       })
       .from(releases)
       .leftJoin(artists, and(eq(releases.artist_id, artists.id), eq(artists.org_id, orgId)))
       .where(and(eq(releases.org_id, orgId), eq(releases.release_ready, false)))
       .orderBy(
-        asc(sql`${releases.release_date} is null`),
-        asc(releases.release_date),
+        asc(releaseStage),
+        asc(sql`case when ${releaseStage} = 0 then ${releases.release_date} end`),
+        sql`case when ${releaseStage} <> 0 then ${releases.release_date} end desc nulls last`,
         asc(releases.title),
+        asc(releases.id),
       )
-      .limit(3),
+      .limit(6),
     db
       .select({
         id: bugs.id,
@@ -64,7 +73,7 @@ export async function getDashboardData(orgId: string) {
         asc(sql`case ${bugs.priority} when 'P0' then 0 when 'P1' then 1 when 'P2' then 2 else 3 end`),
         desc(bugs.updated_at),
       )
-      .limit(5),
+      .limit(6),
     db
       .select({
         id: ops_tasks.id,
@@ -83,12 +92,16 @@ export async function getDashboardData(orgId: string) {
       .leftJoin(releases, and(eq(ops_tasks.linked_release_id, releases.id), eq(releases.org_id, orgId)))
       .where(and(eq(ops_tasks.org_id, orgId), taskIsOpen()))
       .orderBy(
-        asc(sql`case when ${overdue} then 0 else 1 end`),
-        asc(sql`case ${ops_tasks.priority} when 'P0' then 0 when 'P1' then 1 when 'high' then 1 when 'P2' then 2 when 'medium' then 2 else 3 end`),
-        asc(sql`${ops_tasks.due_date} is null`),
+        asc(sql`case
+          when upper(trim(${ops_tasks.priority})) = 'P0' then 0
+          when upper(trim(${ops_tasks.priority})) in ('P1', 'HIGH') then 1
+          when ${overdue} then 2
+          else 3
+        end`),
         asc(ops_tasks.due_date),
+        asc(ops_tasks.id),
       )
-      .limit(4),
+      .limit(6),
     db
       .select({
         id: royalties_revenue.id,
@@ -105,7 +118,7 @@ export async function getDashboardData(orgId: string) {
       .leftJoin(releases, and(eq(royalties_revenue.release_id, releases.id), eq(releases.org_id, orgId)))
       .where(and(eq(royalties_revenue.org_id, orgId), eq(royalties_revenue.paid_out, "unpaid")))
       .orderBy(desc(royalties_revenue.updated_at))
-      .limit(4),
+      .limit(6),
     db
       .select({
         latestRelease: sql<Date | null>`max(${releases.updated_at})`,

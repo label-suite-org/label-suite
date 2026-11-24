@@ -6,7 +6,7 @@ import { buildPersonalDashboardModel } from "./dashboard-view-model";
 const input = {
   artistCount: 1,
   analyticsHasData: true,
-  releaseRows: [{ id: "r1", title: "Fountain", artist_name: "True Blue", release_date: "2026-09-01", status: "scheduled", release_missing: "Cover art" }],
+  releaseRows: [{ id: "r1", title: "Fountain", artist_name: "True Blue", release_date: "2026-10-02", attention_stage: 0 as const, release_missing: "Cover art" }],
   attentionBugs: [{ id: "b1", title: "Track missing audio", description: 'Track "Fountain [Main]" has no audio file.', priority: "P0", source_table: "tracks", updated_at: "2026-08-12" }],
   attentionTasks: [
     { id: "t1", task_name: "Approve distributor delivery", priority: "P1", owner: "Malthe", due_date: "2026-08-11", next_action: null, is_overdue: true, artist_name: "True Blue", release_title: "Fountain" },
@@ -26,17 +26,29 @@ const input = {
 };
 
 describe("personal dashboard view model", () => {
-  it("ranks specific actions and never returns more than five", () => {
-    const model = buildPersonalDashboardModel(input, defaultDashboardPreferences());
-    expect(model.attention).toHaveLength(5);
-    expect(model.attention[0]).toMatchObject({ title: "Approve distributor delivery", domain: "Task" });
-    expect(model.attention[1]).toMatchObject({ title: "Audio file missing", subject: "Fountain [Main]" });
-    expect(model.attention[2]).toMatchObject({ title: "Fountain", domain: "Release" });
+  it("shows the three highest-priority items before historical cleanup", () => {
+    const model = buildPersonalDashboardModel({
+      ...input,
+      releaseRows: [
+        { ...input.releaseRows[0], id: "old", title: "Back catalog single", attention_stage: 2 },
+        ...input.releaseRows,
+      ],
+    }, defaultDashboardPreferences());
+    expect(model.attention.map(({ title }) => title)).toEqual([
+      "Audio file missing",
+      "Fountain",
+      "Approve distributor delivery",
+    ]);
+    expect(model.attention[1].href).toBe("/releases/r1?section=details#release-readiness");
+    expect(model.attention[2].urgency).toBe("urgent");
+    expect(model.sections.find(section => section.id === "releases")?.rows[0].title).toBe("Back catalog single");
   });
 
   it("surfaces degraded analytics with data age and an explicit next action", () => {
     const model = buildPersonalDashboardModel({
       ...input,
+      attentionBugs: [],
+      attentionTasks: [],
       analyticsHealthy: false,
       analyticsRows: [{ key: "analytics-data-health", title: "Analytics data health needs attention", detail: "Sisense evidence is stale.", metric: null, linkUrl: "/analytics#analytics-data-health" }],
     }, defaultDashboardPreferences());
@@ -46,21 +58,18 @@ describe("personal dashboard view model", () => {
     expect(analytics?.meta).toContain("Analytics updated");
   });
 
-  it("keeps distinct action categories visible when one queue is crowded", () => {
-    const crowdedTasks = Array.from({ length: 8 }, (_, index) => ({
-      ...input.attentionTasks[0],
-      id: `crowded-task-${index}`,
-      task_name: `Overdue task ${index + 1}`,
-    }));
-    const model = buildPersonalDashboardModel(
-      { ...input, attentionTasks: crowdedTasks },
-      defaultDashboardPreferences(),
-    );
-
-    expect(model.attention).toHaveLength(5);
-    expect(new Set(model.attention.map((item) => item.domain))).toEqual(
-      new Set(["Task", "Release", "Catalog", "Royalty"]),
-    );
+  it("marks overdue P2 work as overdue, not a blocker, and ranks explicit blockers first", () => {
+    const overdue = { ...input.attentionTasks[1], due_date: "2026-08-11", is_overdue: true };
+    const model = buildPersonalDashboardModel({
+      ...input,
+      attentionBugs: [],
+      attentionTasks: [overdue, { ...input.attentionTasks[0], priority: "P0", is_overdue: false }],
+    }, defaultDashboardPreferences());
+    expect(model.attention.map(({ id, urgency }) => [id, urgency])).toEqual([
+      ["task:t1", "critical"],
+      ["release:r1", "warning"],
+      ["task:t2", "overdue"],
+    ]);
   });
 
   it("returns only selected indicators in personal order", () => {
@@ -79,18 +88,18 @@ describe("personal dashboard view model", () => {
     expect(model.sections.every((section) => section.rows.length <= 3)).toBe(true);
   });
 
-  it("uses consistent item context in attention and section rows", () => {
+  it("shows different records in the lower sections and links directly to catalog issues", () => {
     const model = buildPersonalDashboardModel(
       input,
       { ...defaultDashboardPreferences(), hiddenSectionIds: [] },
     );
-    const taskAttention = model.attention.find((row) => row.id === "task:t1");
-    const taskSection = model.sections.find((section) => section.id === "tasks")?.rows[0];
-    const royaltyAttention = model.attention.find((row) => row.id === "royalty:u1");
-    const royaltySection = model.sections.find((section) => section.id === "royalties")?.rows[0];
-
-    expect(taskAttention?.detail).toBe(taskSection?.detail);
-    expect(royaltyAttention?.detail).toBe(royaltySection?.detail);
+    expect(model.attention.map(row => row.id)).toEqual(["catalog:b1", "release:r1", "task:t1"]);
+    expect(model.attention[0].href).toBe("/today#catalog-issues");
+    expect(model.sections.find(section => section.id === "tasks")?.rows.map(row => row.id)).toEqual(["t2"]);
+    expect(model.sections.find(section => section.id === "releases")?.rows).toEqual([]);
+    expect(model.sections.find(section => section.id === "royalties")?.rows.map(row => row.id)).toEqual(["u1"]);
+    expect(model.sections.find(section => section.id === "catalog")?.href).toBe("/today#catalog-issues");
+    expect(model.indicators.find(pin => pin.id === "catalog_issues")?.href).toBe("/today#catalog-issues");
   });
 
   it("keeps the funding section renderable when stored currency metadata is unsupported", () => {

@@ -254,3 +254,15 @@ at a time.
    actions and section controls to 44px on phones without changing desktop
    density. Verify populated, filtered, empty, read-only, and recoverable error
    states in the integrated routes before marking them complete.
+
+## Dashboard triage
+
+- Needs attention shows at most three items. Explicit blockers and upcoming
+  release checks come first. Routine overdue tasks are labeled Overdue, not
+  Blocker; historical release checks remain available in Releases.
+- Release checks open the record's readiness section. Catalog issues open the
+  issue list on Today. Lower Dashboard sections skip records already in the
+  attention list, and omit summaries already covered by a pinned indicator.
+- Customize sits beside the page title. Reset to defaults changes the draft
+  only; Save dashboard applies it, and Cancel or Escape discards it. Reorder
+  buttons have 44px targets on phones.
