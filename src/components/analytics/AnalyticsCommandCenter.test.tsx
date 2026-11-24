@@ -107,7 +107,7 @@ async function renderAnalytics(
   const root = createRoot(container);
 
   await act(async () => {
-    root.render(<AnalyticsCommandCenterView command={command} section={section} />);
+    root.render(<AnalyticsCommandCenterView command={command} section={section} search={search} />);
   });
 
   return {
@@ -560,11 +560,11 @@ describe("AnalyticsCommandCenter", () => {
       runHistory: [{ status: "completed", completedAt: "2026-06-01T08:00:00.000Z", rowsImported: 4, rowsInserted: 1, rowsUpdated: 0, rowsUnchanged: 0, filesDownloaded: 1, error: null }],
       dailySources: [{ date: "2026-07-05", platform: "spotify", source: "radio", streams: 120 }],
     };
-    const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={buildAnalyticsCommandCenter(staleCommand)} section="discovery" />);
+    const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={buildAnalyticsCommandCenter(staleCommand)} section="overview" />);
 
     expect(html).toContain("Affected source:");
     expect(html).toContain("Sisense playlists");
-    expect(html).toContain(`href="/analytics?section=data-health#analytics-sync-runs"`);
+    expect(html).toContain(`href="#analytics-sync-runs"`);
   });
 
   it("clears object and platform filters without leaving the reporting section or resetting its period", async () => {
@@ -580,7 +580,7 @@ describe("AnalyticsCommandCenter", () => {
     const root = createRoot(container);
 
     await act(async () => {
-      root.render(<AnalyticsCommandCenterView command={command} section="trends" />);
+      root.render(<AnalyticsCommandCenterView command={command} section="overview" />);
     });
 
     const clearButton = [...container.querySelectorAll("button")]
@@ -603,7 +603,7 @@ describe("AnalyticsCommandCenter", () => {
         filter: { artistId: "artist-a", platforms: ["spotify"] },
       },
       "?section=trends&period=30d&artist=artist-a&platform=spotify",
-      "trends",
+      "overview",
     );
 
     const releaseFilter = container.querySelector('button[aria-label="Filter analytics by release"]');
@@ -638,11 +638,11 @@ it("offers an import entry point for missing data and retains failed-import guid
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
   expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
   expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
-  expect(container.querySelector('a[href="/analytics?section=data-health"]')?.textContent).toBe("Import analytics");
+  expect(container.querySelector('a[href="#data-health"]')?.textContent).toBe("Import analytics");
 
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
   expect(container.querySelector("h3")?.textContent).toBe("Latest import failed");
-  expect(container.querySelector('a[href="/analytics?section=data-health#analytics-sync-runs"]')?.textContent).toBe("Review import");
+  expect(container.querySelector('a[href="#analytics-sync-runs"]')?.textContent).toBe("Review import");
 });
 
 
@@ -659,7 +659,7 @@ it("keeps the overview warning and scoped Data Health link visible while reconci
     expect(notice.querySelector(":scope > div")?.textContent).toContain("Artist totals and recommendations are withheld");
     const link = notice.querySelector("a")!;
     expect(link.textContent).toBe("Open Data Health");
-    expect(link.getAttribute("href")).toBe("/analytics?section=data-health&artist=artist-a&release=release-a&platform=spotify&period=7d");
+    expect(link.getAttribute("href")).toBe("#data-health");
     expect(link.closest("details")).toBeNull();
     const metric = [...container.querySelectorAll("summary")].find((node) => node.textContent?.startsWith("Selected recording · reported daily streams"));
     expect(metric).toBeDefined();

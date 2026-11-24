@@ -19,8 +19,6 @@ import { analyticsGrowthClass, formatAnalyticsPercent } from "./utils";
 import { Select as AppSelect } from "../ui/select";
 import {
   ANALYTICS_IMPORT_STALE_AFTER_HOURS,
-  analyticsSectionHref,
-  analyticsSyncRunsHref,
   type AnalyticsSection,
 } from "../../lib/analytics-workspace";
 
@@ -36,6 +34,7 @@ type CommandCenterSection = Extract<
 interface Props {
   command: AnalyticsCommandCenter;
   section: CommandCenterSection;
+  search?: string;
 }
 
 interface ReportingMeta {
@@ -50,25 +49,25 @@ const sectionCopy = {
   discovery: { title: "Discovery", description: "Streaming sources, playlists, and discovery opportunities." },
 } as const;
 
-export default function AnalyticsCommandCenterView({ command, section }: Props) {
-  const url = currentAnalyticsUrl();
-  const requestedPeriod = url.searchParams.get("period");
+export default function AnalyticsCommandCenterView({ command, section, search = "" }: Props) {
+  const params = new URLSearchParams(search);
+  const requestedPeriod = params.get("period");
   const selectedPeriod = command.periods.find((period) => period.key === requestedPeriod)
     ?? command.periods.find((period) => period.key === command.defaultPeriod)
     ?? command.periods[0];
   const sectionHeading = (
     <div className="space-y-1">
-      <h2 id="analytics-command-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 id={`analytics-${section}-heading`} className="text-xl font-semibold tracking-tight sm:text-2xl">
         {sectionCopy[section].title}
       </h2>
       <p className="max-w-prose text-sm text-muted-foreground">{sectionCopy[section].description}</p>
     </div>
   );
 
-  if (command.dataHealth.totalRows === 0) {
+  if (section === "overview" && command.dataHealth.totalRows === 0) {
     const failed = command.dataHealth.latestRunStatus === "failed";
     return (
-      <section aria-labelledby="analytics-command-heading" className="space-y-3">
+      <section aria-labelledby={`analytics-${section}-heading`} className="space-y-3">
         {sectionHeading}
         <EmptyState>
           <EmptyHeader>
@@ -82,7 +81,7 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <a href={failed ? analyticsSyncRunsLink() : analyticsSectionHref("data-health", currentAnalyticsUrl())} className={buttonVariants()}>
+            <a href={failed ? "#analytics-sync-runs" : "#data-health"} className={buttonVariants()}>
               {failed ? "Review import" : "Import analytics"}
             </a>
             {!command.availableArtists.length && (
@@ -161,7 +160,7 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
       ? "Selected release combined streams"
       : "Catalogue combined streams";
   return (
-    <section aria-labelledby="analytics-command-heading" className="space-y-6">
+    <section aria-labelledby={`analytics-${section}-heading`} className="space-y-6">
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {sectionHeading}
@@ -169,14 +168,15 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
             <span className="text-sm font-medium text-muted-foreground">
               All available audience data
             </span>
-          ) : (
+          ) : section === "overview" ? (
             <nav aria-label="Reporting period" className="flex w-fit rounded-lg border border-border bg-background p-1">
               {command.periods.map((period) => {
-                const params = new URLSearchParams(url.search);
-                params.set("period", period.key);
+                const periodParams = new URLSearchParams(params);
+                periodParams.delete("section");
+                periodParams.set("period", period.key);
                 const current = selectedPeriod.key === period.key;
                 return (
-                  <a key={period.key} href={`${url.pathname}?${params}${url.hash}`}
+                  <a key={period.key} href={`/analytics?${periodParams}#overview`}
                     aria-current={current ? "true" : undefined}
                     className={buttonVariants({ variant: current ? "secondary" : "ghost", className: `min-w-11 max-md:min-h-11 ${current ? "text-foreground" : "text-muted-foreground"}` })}>
                     {period.key === "all" ? "All" : period.key.toUpperCase()}
@@ -184,29 +184,29 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
                 );
               })}
             </nav>
-          )}
+          ) : null}
         </div>
 
         {section === "audience" ? (
           <p className="border-l-2 border-[var(--border)] pl-3 text-sm text-[var(--muted-foreground)]">
             Audience is a catalogue-wide snapshot. The imported files have no per-row dates or artist/release links, so period and object filters are unavailable.
           </p>
-        ) : (
+        ) : section === "overview" ? (
           <FilterBar
             artists={command.availableArtists}
             releases={command.availableReleases}
             activeFilters={command.activeFilters}
             hasActiveFilters={hasActiveFilters}
           />
-        )}
-        {command.providerIntegrity && (
+        ) : null}
+        {section === "overview" && command.providerIntegrity && (
           <ProviderIntegrityNotice
             integrity={command.providerIntegrity}
-            dataHealthHref={analyticsSectionHref("data-health", currentAnalyticsUrl())}
+            dataHealthHref="#data-health"
           />
         )}
 
-        <DataFreshnessBanner command={command} />
+        {section === "overview" && <DataFreshnessBanner command={command} />}
 
         {section === "overview" && (
           <div className="divide-y divide-border border-y border-border">
@@ -316,7 +316,6 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
 }
 
 function DataFreshnessBanner({ command }: { command: AnalyticsCommandCenter }) {
-  const syncRunsHref = analyticsSyncRunsLink();
   const sourceRows = command.dataHealth.widgetRows
     .map((widget) => ({
       ...widget,
@@ -343,7 +342,7 @@ function DataFreshnessBanner({ command }: { command: AnalyticsCommandCenter }) {
         <p>Latest run: {latestRun ?? "unknown"}</p>
         {stale && <>
           <p>These exports use different recording and artist scopes. Review the source scope and reporting dates before comparing figures.</p>
-          <p className="break-words">Affected source: <strong>{staleSource}</strong>. Open <a href={syncRunsHref} className="underline underline-offset-2">sync runs</a> for remediation details.</p>
+          <p className="break-words">Affected source: <strong>{staleSource}</strong>. Open <a href="#analytics-sync-runs" className="underline underline-offset-2">sync runs</a> for remediation details.</p>
         </>}
       </div>
     </details>
@@ -406,7 +405,7 @@ function buildReportingMeta({
             {" "}
             Affected source{staleSourceLabels.length > 1 ? "s" : ""}:{" "}
             <strong>{staleSourceLabelText}</strong>. Open{" "}
-            <a href={analyticsSyncRunsLink()} className="underline underline-offset-2">sync runs</a> for remediation details.
+            <a href="#analytics-sync-runs" className="underline underline-offset-2">sync runs</a> for remediation details.
           </span>
         )
         : null}
@@ -438,14 +437,6 @@ function sourceAvailability(
     return { available: false, reason: "Source data is incomplete." };
   }
   return { available: false, reason: "Source data is unavailable." };
-}
-
-function currentAnalyticsUrl(): URL {
-  return new URL(typeof window === "undefined" ? "/analytics" : window.location.href, "https://label-suite.internal");
-}
-
-function analyticsSyncRunsLink(): string {
-  return analyticsSyncRunsHref(currentAnalyticsUrl());
 }
 
 function FilterBar({

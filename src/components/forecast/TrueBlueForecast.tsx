@@ -239,10 +239,10 @@ export default function TrueBlueForecast() {
 
   const labelStyle = "text-xs font-bold text-muted-foreground block mb-1";
 
-  if (!loaded) return <p role="status" className="text-sm text-muted-foreground">Loading forecast…</p>;
-
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="relative min-w-0">
+      {!loaded && <p role="status" className="absolute top-0 text-sm text-muted-foreground">Loading forecast…</p>}
+      <div className={`min-w-0 space-y-6 ${loaded ? "" : "invisible"}`}>
       <section aria-labelledby="forecast-values-heading" className="space-y-2">
         <h3 id="forecast-values-heading" className="text-sm font-medium">
           Latest values · {addedMonths.length ? `${fmtM(addedMonths[addedMonths.length - 1].month)} browser entry` : "Jun 2026 baseline"}
@@ -444,6 +444,7 @@ export default function TrueBlueForecast() {
       <p className="text-xs text-muted-foreground border-t border-border pt-4 leading-relaxed">
         <b>Methodology.</b> Forecasts use linear trend projection for followers, a near-flat baseline for monthly active listeners (plateaued in late 2025), and a scenario band around recent monthly streams. Tour uplift is illustrative. Projections are not provider-reported results.
       </p>
+    </div>
     </div>
   );
 }

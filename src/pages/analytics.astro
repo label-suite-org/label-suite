@@ -37,7 +37,7 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { ANALYTICS_FORECAST_BASELINE, ANALYTICS_SECTIONS, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
+import { ANALYTICS_FORECAST_BASELINE, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
 import { buttonVariants } from "../components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
@@ -48,9 +48,6 @@ const sandboxState = resolveAnalyticsSandboxRuntimeState({ env: process.env, isD
 
 const url = new URL(Astro.request.url);
 const activeSection = parseAnalyticsSection(url.searchParams.get("section"));
-const sectionLabel = activeSection === "overview"
-  ? undefined
-  : ANALYTICS_SECTIONS.find(({ id }) => id === activeSection)?.label;
 const artistParam = url.searchParams.get("artist") || undefined;
 const releaseParam = url.searchParams.get("release") || undefined;
 const platformParam = url.searchParams.get("platform");
@@ -101,45 +98,30 @@ const [
   releaseParam ? Promise.resolve([]) : listNativeMusicCatalogues(orgId, artistParam),
 ]);
 
-const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastScope(url, artists) : null;
+const forecastScope = resolveAnalyticsForecastScope(url, artists);
 ---
 
-<AppLayout title={sectionLabel ? `${sectionLabel} · Analytics` : "Analytics"}>
-  <div class="space-y-6">
+<AppLayout title="Analytics">
+  <div class="min-w-0 space-y-10">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>
       {sandboxState.enabled && <AnalyticsSandboxBanner />}
-      <AnalyticsWorkspaceNav activeSection={activeSection} currentUrl={url} />
+      <AnalyticsWorkspaceNav />
     </div>
 
-    {activeSection === "overview" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="overview" />
+    <div id="overview" class="space-y-6">
+        <AnalyticsCommandCenterView client:load command={commandCenter} section="overview" search={url.search} />
         <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
-        <AnalyticsOperations client:only="react" royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
-      </>
-    )}
+        <AnalyticsOperations client:visible royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
+    </div>
 
-    {activeSection === "trends" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="trends" />
-      </>
-    )}
+    {(["trends", "audience", "discovery"] as const).map(section => (
+      <div id={section} class="border-t border-border pt-6">
+        <AnalyticsCommandCenterView command={commandCenter} section={section} search={url.search} />
+      </div>
+    ))}
 
-    {activeSection === "audience" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="audience" />
-      </>
-    )}
-
-    {activeSection === "discovery" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="discovery" />
-      </>
-    )}
-
-    {forecastScope && (
-      <section aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6">
+      <section id="forecast" aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6 border-t border-border pt-6">
         <div class="space-y-1">
           <h2 id="analytics-forecast-heading" class="text-lg font-semibold tracking-tight">
             {forecastScope.status === "available" ? `${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Forecast"}
@@ -152,9 +134,7 @@ const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastSco
           )}
         </div>
         {forecastScope.status === "available" ? (
-          <TrueBlueForecast client:only="react">
-            <p slot="fallback" role="status" class="text-sm text-muted-foreground">Loading forecast…</p>
-          </TrueBlueForecast>
+          <TrueBlueForecast client:visible />
         ) : (
           <Empty className="items-start px-0 text-left">
             <EmptyHeader className="items-start">
@@ -173,10 +153,8 @@ const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastSco
           </Empty>
         )}
       </section>
-    )}
 
-    {activeSection === "data-health" && (
-      <section aria-labelledby="analytics-data-health-heading" class="space-y-8">
+      <section id="data-health" aria-labelledby="analytics-data-health-heading" class="space-y-8 border-t border-border pt-6">
         <div>
           <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Trust and remediation</p>
           <h2 id="analytics-data-health-heading" class="mt-1 text-2xl font-semibold tracking-tight">Data Health</h2>
@@ -187,11 +165,11 @@ const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastSco
         <div id="native-music-import">
           <NativeMusicImport client:load artists={artists} selectedArtistId={artistParam} />
         </div>
-        <SpotifyCsvImport client:only="react" artists={artists} latestImports={latestSpotifyAudienceImports} />
-        <SisenseTrackSnapshotImport client:only="react" artists={artists} latestImports={latestSisenseTrackSnapshotImports} />
-        <AnalyticsDataQuality client:only="react" report={dataQuality} />
+        <SpotifyCsvImport client:visible artists={artists} latestImports={latestSpotifyAudienceImports} />
+        <SisenseTrackSnapshotImport client:visible artists={artists} latestImports={latestSisenseTrackSnapshotImports} />
+        <AnalyticsDataQuality client:visible report={dataQuality} />
         <div id="analytics-sync-runs">
-          <SyncRunsLog client:only="react" runs={runHistory} />
+          <SyncRunsLog client:visible runs={runHistory} />
         </div>
         <details class="group border-t border-[var(--border)] pt-5">
           <summary class="cursor-pointer list-none">
@@ -225,6 +203,11 @@ const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastSco
           </div>
         </details>
       </section>
-    )}
   </div>
+  <script is:inline define:vars={{ activeSection }}>
+    // Older bookmarks use ?section=. Preserve specific targets such as an import form.
+    if (activeSection !== "overview" && !location.hash) {
+      location.replace(`#${activeSection}`);
+    }
+  </script>
 </AppLayout>

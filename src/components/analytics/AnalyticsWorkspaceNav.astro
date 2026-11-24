@@ -1,78 +1,11 @@
 ---
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { buttonVariants } from "../ui/button";
-import {
-  ANALYTICS_SECTIONS,
-  analyticsSectionHref,
-  type AnalyticsSection,
-} from "../../lib/analytics-workspace";
-
-interface Props {
-  activeSection: AnalyticsSection;
-  currentUrl: URL;
-}
-
-const { activeSection, currentUrl } = Astro.props;
-const scrollButton = buttonVariants({ variant: "ghost", size: "icon", className: "size-11 self-start" });
+import { ANALYTICS_SECTIONS } from "../../lib/analytics-workspace";
 ---
 
-<nav aria-label="Analytics sections" class="flex min-w-0 items-start border-b border-border" data-analytics-nav>
-  <button type="button" hidden aria-label="Scroll sections left" aria-controls="analytics-section-list" class={scrollButton}>
-    <ChevronLeft aria-hidden="true" />
-  </button>
-  <div id="analytics-section-list" class="min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
-  <ul class="m-0 flex w-max list-none gap-1 p-0">
-    {ANALYTICS_SECTIONS.map((section) => (
-      <li>
-        <a
-          href={analyticsSectionHref(section.id, currentUrl)}
-          aria-current={section.id === activeSection ? "page" : undefined}
-          class:list={[
-            "block border-b-2 px-3 py-3 text-sm font-medium transition-colors",
-            section.id === activeSection
-              ? "border-primary text-primary"
-              : "border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
-          ]}
-        >
-          {section.label}
-        </a>
-      </li>
+<nav aria-label="Jump to analytics section" class="border-b border-border">
+  <ul class="m-0 flex list-none flex-wrap gap-x-1 p-0">
+    {ANALYTICS_SECTIONS.map(({ id, label }) => (
+      <li><a href={`#${id}`} class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">{label}</a></li>
     ))}
   </ul>
-  </div>
-  <button type="button" hidden aria-label="Scroll sections right" aria-controls="analytics-section-list" class={scrollButton}>
-    <ChevronRight aria-hidden="true" />
-  </button>
 </nav>
-
-<script>
-  const nav = document.querySelector<HTMLElement>("[data-analytics-nav]")!;
-  const strip = nav.querySelector<HTMLElement>("#analytics-section-list")!;
-  const list = strip.querySelector("ul")!;
-  const [previous, next] = nav.querySelectorAll("button");
-
-  function updateButtons() {
-    previous.disabled = strip.scrollLeft <= 1;
-    next.disabled = strip.scrollWidth - strip.clientWidth - strip.scrollLeft <= 1;
-  }
-
-  function fit() {
-    const fits = list.offsetWidth <= nav.clientWidth;
-    previous.hidden = next.hidden = fits;
-    const current = list.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!fits && current) {
-      const link = current.getBoundingClientRect();
-      const view = strip.getBoundingClientRect();
-      strip.scrollLeft += Math.min(0, link.left - view.left) + Math.max(0, link.right - view.right);
-    }
-    updateButtons();
-  }
-
-  previous.addEventListener("click", () => strip.scrollBy({ left: -strip.clientWidth }));
-  next.addEventListener("click", () => strip.scrollBy({ left: strip.clientWidth }));
-  strip.addEventListener("scroll", updateButtons, { passive: true });
-  const resize = new ResizeObserver(fit);
-  resize.observe(nav);
-  resize.observe(list);
-  fit();
-</script>
