@@ -6,10 +6,23 @@ import { getGrantsWorklist } from "../server/grants-worklist";
 import { serializeClientCapabilities } from "../server/tenant";
 const initialApplicationId = Astro.url.searchParams.get("application");
 const initialGrantId = Astro.url.searchParams.get("grant");
+const initialProjectId = Astro.url.searchParams.get("project");
 const orgId = Astro.locals.orgId!;
 const currentUserName = Astro.locals.user?.name ?? null;
 const capabilities = serializeClientCapabilities(Astro.locals.membershipRole ?? "member");
 const initialNewApplicationProjectId = Astro.url.searchParams.get("newApplicationProjectId");
 const [workspace, initialWorklist] = await Promise.all([getGrantsWorkspace(orgId), getGrantsWorklist(orgId)]);
 ---
-<AppLayout title={"Grants & funding"}><GrantsFundingCockpit client:load initialApplicationId={initialApplicationId} initialGrantId={initialGrantId} workspace={workspace} initialWorklist={initialWorklist} initialNewApplicationProjectId={initialNewApplicationProjectId} currentUserName={currentUserName} canMutate={capabilities["fundraising.mutate"]} /></AppLayout>
+<AppLayout title={"Grants & funding"}>
+  <GrantsFundingCockpit
+    client:load
+    initialApplicationId={initialApplicationId}
+    initialGrantId={initialGrantId}
+    initialProjectId={initialProjectId}
+    workspace={workspace}
+    initialWorklist={initialWorklist}
+    initialNewApplicationProjectId={initialNewApplicationProjectId}
+    currentUserName={currentUserName}
+    canMutate={capabilities["fundraising.mutate"]}
+  />
+</AppLayout>

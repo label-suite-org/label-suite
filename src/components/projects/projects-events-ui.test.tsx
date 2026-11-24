@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { buildEventPayload, EventFormDrawer, initialEventDraft, transitionEventDraft, validateEventDraft } from "./EventFormDrawer";
 import { buildProjectPayload, initialProjectDraft, ProjectFormDialog, transitionProjectDraft } from "./ProjectFormDialog";
-import ProjectWorkspace from "./ProjectWorkspace";
+import ProjectWorkspace, { type ProjectWorkspaceRecord } from "./ProjectWorkspace";
 import { ProjectOverview } from "./ProjectOverview";
 import ProjectsEventsWorkspace from "./ProjectsEventsWorkspace";
 import { ProjectEventDetail, transitionEventProject, patchEventProject, buildEventProjectPatch } from "./ProjectEventDetail";
@@ -40,7 +40,7 @@ describe("Events workspace", () => {
     expect(detail).not.toContain("Edit event");
   });
 
-  it("renders canonical workspace tabs and create actions", () => {
+  it("renders canonical workspace links and create actions", () => {
     const html = renderToStaticMarkup(
       <ProjectsEventsWorkspace canMutate={true} projects={[]} events={[]} initialView="events" />,
     );
@@ -48,6 +48,8 @@ describe("Events workspace", () => {
     expect(html).toContain("Events");
     expect(html).toContain('href="/events"');
     expect(html).toContain('href="/projects?view=projects"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toContain('role="tab"');
     expect(html).toContain("New project");
     expect(html).toContain("New event");
   });
@@ -60,6 +62,18 @@ describe("Events workspace", () => {
     expect(html).toContain(">Projects</h1>");
     expect(html).toContain('href="/events?view=events"');
     expect(html).toContain('href="/projects"');
+  });
+
+  it("distinguishes unavailable and zero baseline gaps in the portfolio", () => {
+    const project = { id: "project-1", name: "Fountain video", project_type: "production", total_planned: 500, currency: "EUR" };
+    const html = renderToStaticMarkup(
+      <ProjectsEventsWorkspace canMutate={false} initialView="projects" events={[]} projects={[
+        { ...project, baseline_funding: null },
+        { ...project, id: "project-2", name: "Tour film", baseline_funding: 500 },
+      ]} />,
+    );
+    expect(html).toMatch(/Fountain video.*?Gap vs\. baseline: <span[^>]*>Cannot calculate<\/span>/);
+    expect(html).toMatch(/Tour film.*?Gap vs\. baseline: <span[^>]*>€0<\/span>/);
   });
 
   it("builds project payload for new budget-like projects", () => {
@@ -130,20 +144,23 @@ describe("Events workspace", () => {
 });
 
 describe("Project workspace", () => {
-  const project = {
+  const project: ProjectWorkspaceRecord = {
     id: "project-1", name: "Fountain video", project_type: "tour", status: "active", currency: "EUR",
     events: [{ id: "event-a", title: "Vega", event_type: "concert", start_date: "2026-08-20" }],
     tasks: [{ id: "task-1", task_name: "Finalize master", status: "todo" }],
     people: [{ id: "person-1", name: "Malthe", kind: "contact" }],
     documents: [{ id: "document-1", name: "Press kit" }],
     mediaAssets: [{ id: "asset-1", asset_name: "Cover art" }],
-    grantApplications: [{ id: "grant-1", grant_name: "Nordic Arts", status: "submitted", outcome: "pending", amount_requested: 5000, amount_awarded: 2500 }],
+    grantApplications: [
+      { id: "grant-1", grant_name: "Nordic Arts", grant_currency: "DKK", status: "submitted", outcome: "pending", amount_requested: 5000, amount_awarded: 2500 },
+      { id: "grant-2", grant_name: "Local Arts", grant_currency: null, status: "draft", outcome: null, amount_requested: 100, amount_awarded: null },
+    ],
   };
 
-  it("renders the project detail model including supported pickers and grant context", () => {
+  it("puts the selected project view before related record counts and grant context", () => {
     const html = renderToStaticMarkup(
       <ProjectWorkspace
-        workspace={project as any}
+        workspace={project}
         initialTab="tasks"
         options={{
           artists: [{ id: "artist-1", name: "True Blue" }],
@@ -156,12 +173,37 @@ describe("Project workspace", () => {
     );
 
     expect(html).toContain('href="/projects"');
-    expect(html).toContain('aria-selected="true" href="/projects/project-1?tab=tasks"');
-    expect(html).toContain("Supported pickers");
-    expect(html).toContain("Artists (1)");
-    expect(html).toContain("Grant context");
+    expect(html).toMatch(/<a(?=[^>]*href="\/projects\/project-1\?tab=tasks")(?=[^>]*aria-current="page")[^>]*>Tasks<\/a>/);
+    expect(html).not.toContain('role="tab"');
+    expect(html.indexOf("Project workspace")).toBeLessThan(html.indexOf("Project tasks"));
+    expect(html.indexOf("Project tasks")).toBeLessThan(html.indexOf("Grant context"));
+    expect(html.indexOf("Project tasks")).toBeLessThan(html.indexOf("Related records in this workspace"));
+    expect(html).toContain("Finalize master");
     expect(html).toContain("Nordic Arts");
-    expect(html).toContain("€");
+  });
+
+  it.each([
+    { total_planned: null, baseline_funding: 0, planned: "Not recorded", baseline: "€0" },
+    { total_planned: 0, baseline_funding: null, planned: "€0", baseline: "Not recorded" },
+    { total_planned: 400, baseline_funding: 0, planned: "€400", baseline: "€0", gap: "€400" },
+    { total_planned: 0, baseline_funding: 0, planned: "€0", baseline: "€0", gap: "€0" },
+  ])("shows the recorded money values $planned / $baseline without assuming coverage", ({ total_planned, baseline_funding, planned, baseline, gap }) => {
+    const html = renderToStaticMarkup(<ProjectWorkspace workspace={{ ...project, total_planned, baseline_funding }} initialTab="money" />);
+
+    const amounts = [...html.matchAll(/<dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(([, label, value]) => [label, value]);
+    expect(amounts).toEqual([
+      ["Planned budget", planned],
+      ["Baseline funding", baseline],
+      ["Gap vs. baseline", gap ?? "Cannot calculate"],
+    ]);
+    expect(html).not.toContain("Covered");
+    expect(html).toContain('href="/budget?project=project-1"');
+    expect(html).toContain('href="/grants?project=project-1"');
+    expect(html).toContain("Linked grant applications");
+    expect(html).toContain("Nordic Arts");
+    expect(html).toMatch(/Awarded: DKK\s+2,500/);
+    expect(html).toContain("Requested: 100 (currency not recorded)");
+    expect(html).toContain("Awarded: Not recorded");
   });
 });
 

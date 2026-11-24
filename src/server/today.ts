@@ -17,6 +17,7 @@ import {
 import { db } from "../lib/db";
 import { callIsTodayOrFuture, taskIsOpen, taskIsOverdue, workspaceToday } from "./task-deadlines";
 import { observeOperation } from "./observability";
+import { listBlockedReleases } from "./release-readiness-queue";
 
 const taskContact = alias(contacts, "today_task_contact");
 const taskOwner = alias(contacts, "today_task_owner");
@@ -85,17 +86,7 @@ async function loadTodayHubData(orgId: string) {
       .where(and(eq(bugs.org_id, orgId), eq(bugs.status, "logged")))
       .orderBy(asc(bugs.priority))
       .limit(10),
-    db
-      .select({
-        id: releases.id,
-        title: releases.title,
-        release_date: releases.release_date,
-        artist_name: artists.name,
-      })
-      .from(releases)
-      .leftJoin(artists, and(eq(releases.artist_id, artists.id), eq(artists.org_id, orgId)))
-      .where(and(eq(releases.org_id, orgId), eq(releases.release_ready, false)))
-      .orderBy(asc(releases.release_date)),
+    listBlockedReleases(orgId),
     db
       .select({
         id: reporting_weeks.id,

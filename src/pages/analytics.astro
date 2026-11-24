@@ -37,8 +37,10 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { ANALYTICS_SECTIONS, parseAnalyticsSection } from "../lib/analytics-workspace";
+import { ANALYTICS_FORECAST_BASELINE, ANALYTICS_SECTIONS, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
+import { buttonVariants } from "../components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 
 const orgId = Astro.locals.orgId!;
 const spotifyImportService = createSpotifyAnalyticsImportService();
@@ -98,10 +100,12 @@ const [
   createProductionSisenseTrackSnapshotService().listLatestByArtist(orgId),
   releaseParam ? Promise.resolve([]) : listNativeMusicCatalogues(orgId, artistParam),
 ]);
+
+const forecastScope = activeSection === "forecast" ? resolveAnalyticsForecastScope(url, artists) : null;
 ---
 
 <AppLayout title={sectionLabel ? `${sectionLabel} · Analytics` : "Analytics"}>
-  <div class="space-y-10">
+  <div class="space-y-6">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>
       {sandboxState.enabled && <AnalyticsSandboxBanner />}
@@ -110,8 +114,8 @@ const [
 
     {activeSection === "overview" && (
       <>
-        <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
         <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="overview" />
+        <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
         <AnalyticsOperations client:only="react" royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
       </>
     )}
@@ -134,16 +138,40 @@ const [
       </>
     )}
 
-    {activeSection === "forecast" && (
-      <section aria-labelledby="analytics-forecast-heading" class="space-y-6">
-        <div>
-          <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Scenario planning</p>
-          <h2 id="analytics-forecast-heading" class="mt-1 text-2xl font-semibold tracking-tight">Forecast</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Local planning scenarios based on the displayed historical baseline. Forecasts are editable projections, not imported source truth.
-          </p>
+    {forecastScope && (
+      <section aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6">
+        <div class="space-y-1">
+          <h2 id="analytics-forecast-heading" class="text-lg font-semibold tracking-tight">
+            {forecastScope.status === "available" ? `${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Forecast"}
+          </h2>
+          {forecastScope.status === "available" && (
+            <p class="max-w-prose text-sm text-muted-foreground">
+              Artist-wide baseline: {ANALYTICS_FORECAST_BASELINE.source} · {ANALYTICS_FORECAST_BASELINE.period}.
+              Forecast assumptions and manually added months are kept in this browser only, not in imported analytics.
+            </p>
+          )}
         </div>
-        <TrueBlueForecast client:only="react" />
+        {forecastScope.status === "available" ? (
+          <TrueBlueForecast client:only="react">
+            <p slot="fallback" role="status" class="text-sm text-muted-foreground">Loading forecast…</p>
+          </TrueBlueForecast>
+        ) : (
+          <Empty className="items-start px-0 text-left">
+            <EmptyHeader className="items-start">
+              <EmptyTitle><h3>No forecast for this scope</h3></EmptyTitle>
+              <EmptyDescription>
+                {forecastScope.status === "unsupported-scope"
+                  ? `The ${ANALYTICS_FORECAST_BASELINE.artist} baseline covers the artist across releases on Spotify. It does not apply to the selected filters.`
+                  : "No supported historical baseline is available in this workspace."}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent className="items-start">
+              <a href={forecastScope.href} class={buttonVariants({ variant: "outline", className: "max-md:min-h-11" })}>
+                {forecastScope.status === "unsupported-scope" ? `View ${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Back to Analytics Overview"}
+              </a>
+            </EmptyContent>
+          </Empty>
+        )}
       </section>
     )}
 

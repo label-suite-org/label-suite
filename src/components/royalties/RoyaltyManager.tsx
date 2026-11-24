@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 import { RoyaltyForm, type RoyaltyRecord } from "./RoyaltyForm";
 import { StatementImport } from "./StatementImport";
 import { PayoutView } from "./PayoutView";
@@ -24,7 +25,19 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 type ViewMode = "grouped" | "flat";
-type ActiveTab = "overview" | "statementRuns" | "trackRevenue" | "payouts" | "dataQuality";
+const tabs = [
+  { id: "overview", label: "Overview" },
+  { id: "statement-runs", label: "Statement Runs" },
+  { id: "track-revenue", label: "Track Revenue" },
+  { id: "payouts", label: "Payouts" },
+  { id: "data-quality", label: "Data Quality" },
+] as const;
+type ActiveTab = typeof tabs[number]["id"];
+
+function readRoyaltyTab(params: URLSearchParams): ActiveTab {
+  const requested = params.get("tab");
+  return tabs.find(tab => tab.id === requested)?.id ?? "overview";
+}
 
 function formatMoney(value: string | number | null | undefined, currency?: string): string {
   if (value == null) return "—";
@@ -49,6 +62,7 @@ export function RoyaltyManager({
   artists,
   releases,
   canMutate = true,
+  initialSearch = "",
 }: {
   dashboard: RoyaltiesDashboard;
   pipeline: Awaited<ReturnType<typeof getRoyaltyPipelineSummary>>;
@@ -57,6 +71,7 @@ export function RoyaltyManager({
   artists: Array<{ id: string; name: string }>;
   releases: Array<{ id: string; title: string }>;
   canMutate?: boolean;
+  initialSearch?: string;
 }) {
   const [pipeline, setPipeline] = useState(initialPipeline);
   async function refreshPipeline() {
@@ -70,7 +85,7 @@ export function RoyaltyManager({
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterSource, setFilterSource] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [activeTab, setActiveTab] = useWorkspaceTab(() => readRoyaltyTab(new URLSearchParams(initialSearch)), readRoyaltyTab);
   const [viewMode, setViewMode] = useState<ViewMode>("grouped");
 
   const sources = useMemo(() => {
@@ -122,27 +137,20 @@ export function RoyaltyManager({
 
   const editing = records.find((record) => record.id === editingId);
   const isGrouped = viewMode === "grouped";
-  const tabs: Array<{ id: ActiveTab; label: string }> = [
-    { id: "overview", label: "Overview" },
-    { id: "statementRuns", label: "Statement Runs" },
-    { id: "trackRevenue", label: "Track Revenue" },
-    { id: "payouts", label: "Payouts" },
-    { id: "dataQuality", label: "Data Quality" },
-  ];
 
   return (
     <div className="space-y-6">
       {canMutate ? (
         <div className="flex flex-wrap gap-2">
           <StatementImport onImported={() => window.location.reload()} />
-          <Button variant="outline" onClick={() => setCreating(true)}>Add record</Button>
+          <Button variant="outline" className="max-md:min-h-11" onClick={() => setCreating(true)}>Add record</Button>
         </div>
       ) : <p className="text-sm text-muted-foreground">Read-only for fundraiser</p>}
 
       <Tabs value={activeTab} onValueChange={value => setActiveTab(value as ActiveTab)} className="min-w-0 gap-6">
         <div className="overflow-x-auto">
-          <TabsList variant="line" aria-label="Royalties sections" className="min-w-full justify-start border-b px-1 group-data-horizontal/tabs:h-10">
-            {tabs.map(tab => <TabsTrigger key={tab.id} value={tab.id} className="flex-none px-2.5">{tab.label}</TabsTrigger>)}
+          <TabsList variant="line" aria-label="Royalties sections" className="min-w-full justify-start border-b px-1 py-0 group-data-horizontal/tabs:h-11 md:group-data-horizontal/tabs:h-10">
+            {tabs.map(tab => <TabsTrigger key={tab.id} value={tab.id} className="h-11 flex-none px-2.5 md:h-8">{tab.label}</TabsTrigger>)}
           </TabsList>
         </div>
 
@@ -159,12 +167,12 @@ export function RoyaltyManager({
           </section>
         </TabsContent>
 
-        <TabsContent value="statementRuns" className="space-y-8">
+        <TabsContent value="statement-runs" className="space-y-8">
           <StatementReview canMutate={canMutate} onChanged={refreshPipeline} />
           <StatementRunsView dashboard={dashboard} />
         </TabsContent>
 
-        <TabsContent value="trackRevenue" className="min-w-0 space-y-6">
+        <TabsContent value="track-revenue" className="min-w-0 space-y-6">
           <p className="text-sm text-muted-foreground">{records.length.toLocaleString()} imported reporting rows</p>
           <div role="group" aria-label="Track revenue view" className="flex items-center gap-2">
             <Button
@@ -276,7 +284,7 @@ export function RoyaltyManager({
           )}
         </TabsContent>
         <TabsContent value="payouts"><PayoutView preview={payoutPreview} /></TabsContent>
-        <TabsContent value="dataQuality"><RoyaltyDataQualityPanel dashboard={dashboard} /></TabsContent>
+        <TabsContent value="data-quality"><RoyaltyDataQualityPanel dashboard={dashboard} /></TabsContent>
       </Tabs>
 
       {canMutate && creating && (

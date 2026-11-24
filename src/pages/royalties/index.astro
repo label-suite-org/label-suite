@@ -33,6 +33,7 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
       artists={artistRows}
       releases={releaseRows}
       canMutate={canMutate}
+      initialSearch={Astro.url.search}
     />
   </div>
 </AppLayout>

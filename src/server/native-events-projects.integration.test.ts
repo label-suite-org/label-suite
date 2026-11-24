@@ -63,6 +63,49 @@ describe.skipIf(!enabled)("native Event and Project PostgreSQL fixture", () => {
     }
   });
 
+  it("ranks blocked releases on Today by the workspace date and keeps Dashboard's top six in the same order", async () => {
+    // Load DB-backed readers only after beforeAll validates the disposable target.
+    const { getTodayHubData } = await import("./today");
+    const { getDashboardData } = await import("./dashboard");
+    const [original] = await sql!`select timezone from label_suite.orgs where id=${orgB}`;
+    try {
+      const [workspace] = await sql!`update label_suite.orgs set timezone = case
+        when (now() at time zone 'Pacific/Kiritimati')::date <> (now() at time zone 'UTC')::date
+          then 'Pacific/Kiritimati' else 'Pacific/Pago_Pago' end
+        where id=${orgB} returning timezone`;
+      await sql!`insert into label_suite.releases (id, org_id, title, status, release_date, release_ready, release_missing)
+        select ${`${orgB}-readiness-`} || fixture.title, ${orgB}, fixture.title, fixture.status,
+          coalesce(fixture.date_text, to_char(today.date + fixture.day_offset, 'YYYY-MM-DD')),
+          fixture.ready, 'Cover art'
+        from (select (now() at time zone ${workspace.timezone})::date as date) today
+        cross join (values
+          ('today', 'scheduled', 0, null, false),
+          ('future', 'scheduled', 2, null, false),
+          ('past', 'draft', -1, null, false),
+          ('invalid date', 'draft', null, '9999-13-40', false),
+          ('undated', 'draft', null, null, false),
+          ('released', 'released', 3, null, false),
+          ('archived', 'archived', null, null, false),
+          ('ready', 'scheduled', 0, null, true)
+        ) fixture(title, status, day_offset, date_text, ready)`;
+
+      const { blockedRows } = await getTodayHubData(orgB);
+      expect(blockedRows.map(({ title, attention_stage }) => [title, attention_stage])).toEqual([
+        ["today", 0], ["future", 0], ["invalid date", 1], ["past", 1], ["undated", 1],
+        ["released", 2], ["archived", 2],
+      ]);
+      expect(blockedRows[0].release_missing).toBe("Cover art");
+
+      const { attentionReleases } = await getDashboardData(orgB);
+      expect(attentionReleases.map(({ title }) => title)).toEqual(
+        ["today", "future", "invalid date", "past", "undated", "released"],
+      );
+    } finally {
+      await sql!`delete from label_suite.releases where org_id=${orgB} and id like ${`${orgB}-readiness-%`}`;
+      await sql!`update label_suite.orgs set timezone=${original.timezone} where id=${orgB}`;
+    }
+  });
+
   it("returns decodable canonical detail after native create and update", async () => {
     const project = await service.createNativeProject(orgA, { name: "Native created project", description: "Original goal" }, userA);
     expect(project).toMatchObject({ record_type: "project", goal: "Original goal", revision: expect.any(String), relationships: { events: [], tasks: [] } });

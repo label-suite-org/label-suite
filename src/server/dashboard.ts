@@ -2,16 +2,11 @@ import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { artists, bugs, ops_tasks, releases, royalties_revenue } from "../db/schema";
 import { db } from "../lib/db";
 import { getRoyaltyTotals } from "./royalties";
-import { taskIsOpen, taskIsOverdue, workspaceToday } from "./task-deadlines";
+import { taskIsOpen, taskIsOverdue } from "./task-deadlines";
+import { listBlockedReleases } from "./release-readiness-queue";
 
 export async function getDashboardData(orgId: string) {
   const overdue = taskIsOverdue(orgId);
-  const releaseStage = sql<0 | 1 | 2>`case
-    when lower(trim(coalesce(${releases.status}, ''))) in ('released', 'archived') then 2
-    when ${releases.release_date} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-      and ${releases.release_date} >= to_char(${workspaceToday(orgId)}, 'YYYY-MM-DD') then 0
-    else 1
-  end`;
 
   const [
     artistCount,
@@ -36,27 +31,7 @@ export async function getDashboardData(orgId: string) {
       .where(and(eq(ops_tasks.org_id, orgId), taskIsOpen())),
     db.select({ value: count() }).from(ops_tasks)
       .where(and(eq(ops_tasks.org_id, orgId), overdue)),
-    db
-      .select({
-        id: releases.id,
-        title: releases.title,
-        release_date: releases.release_date,
-        status: releases.status,
-        release_missing: releases.release_missing,
-        attention_stage: releaseStage,
-        artist_name: artists.name,
-      })
-      .from(releases)
-      .leftJoin(artists, and(eq(releases.artist_id, artists.id), eq(artists.org_id, orgId)))
-      .where(and(eq(releases.org_id, orgId), eq(releases.release_ready, false)))
-      .orderBy(
-        asc(releaseStage),
-        asc(sql`case when ${releaseStage} = 0 then ${releases.release_date} end`),
-        sql`case when ${releaseStage} <> 0 then ${releases.release_date} end desc nulls last`,
-        asc(releases.title),
-        asc(releases.id),
-      )
-      .limit(6),
+    listBlockedReleases(orgId, 6),
     db
       .select({
         id: bugs.id,

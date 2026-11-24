@@ -655,27 +655,51 @@ it("offers an import entry point for missing data and retains failed-import guid
   const empty = buildAnalyticsCommandCenter({ ...baseInput, tracks: [], cities: [], playlists: [], shazams: [], widgets: [], runHistory: [], totalRows: 0, totalWidgets: 0, totalLinkedTracks: 0, lastSeenAt: null });
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
-  expect(container.querySelector("h2")?.textContent).toBe("No analytics data yet");
+  expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
+  expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
   expect(container.querySelector('a[href="/analytics?section=data-health"]')?.textContent).toBe("Import analytics");
 
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
-  expect(container.querySelector("h2")?.textContent).toBe("Latest import failed");
+  expect(container.querySelector("h3")?.textContent).toBe("Latest import failed");
   expect(container.querySelector('a[href="/analytics?section=data-health#analytics-sync-runs"]')?.textContent).toBe("Review import");
 });
 
 
-it("shows the provider conflict and recording scope instead of an artist headline", () => {
-  const command = buildAnalyticsCommandCenter({ ...baseInput, providerIntegrity: {
+it("keeps the overview warning and scoped Data Health link visible while reconciliation evidence is collapsed", async () => {
+  const { container, root } = await renderAnalytics({ ...baseInput, providerIntegrity: {
     status: "conflicting", artist: "Fixture Artist", track: "Recording A", dateRange: "14 Days", aggregation: "Daily", unmatchedCatalogueRows: 2,
     conflicts: [{ platform: "apple", reportedCatalogueSum: 20, dailyTrackSum: 75, difference: 55 }],
     reporting: [{ widgetKey: "apple-streams-source", from: "2026-07-01", through: "2026-07-02" }],
-  } });
-  const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={command} section="overview" />);
-  expect(html).toContain("Provider totals conflict");
-  expect(html).toContain("Recording A");
-  expect(html).toContain("daily exceeds catalogue by 55");
-  expect(html).toContain("not worldwide totals");
-  expect(html).toContain("These are not lifetime counts");
-  expect(html).toContain("Artist totals are unverified");
-  expect(html).toContain("Catalogue rows retain combined-platform counts when a platform is selected.");
+  } }, "?section=overview&artist=artist-a&release=release-a&platform=spotify&period=7d");
+  try {
+    expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
+    const notice = container.querySelector("aside")!;
+    expect(notice.querySelector(":scope > div")?.textContent).toContain("Provider totals conflict");
+    expect(notice.querySelector(":scope > div")?.textContent).toContain("Artist totals and recommendations are withheld");
+    const link = notice.querySelector("a")!;
+    expect(link.textContent).toBe("Open Data Health");
+    expect(link.getAttribute("href")).toBe("/analytics?section=data-health&artist=artist-a&release=release-a&platform=spotify&period=7d");
+    expect(link.closest("details")).toBeNull();
+    const metric = [...container.querySelectorAll("p")].find((node) => node.textContent === "Selected recording · reported daily streams");
+    expect(metric).toBeDefined();
+    expect(notice.compareDocumentPosition(metric!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const details = notice.querySelector("details")!;
+    const summary = details.querySelector("summary")!;
+    expect(details.open).toBe(false);
+    expect(summary.textContent).toContain("Source and reconciliation details");
+    summary.click();
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain("Recording A");
+    expect(details.textContent).toContain("daily exceeds catalogue by 55");
+    expect(details.textContent).toContain("Apple daily coverage: 2026-07-01 through 2026-07-02.");
+    expect(details.textContent).toContain("not worldwide totals");
+    expect(details.textContent).toContain("These are not lifetime counts");
+    expect(details.textContent).toContain("Catalogue rows retain combined-platform counts when a platform is selected.");
+    summary.click();
+    expect(details.open).toBe(false);
+    expect(container.textContent).toContain("Artist totals are unverified");
+  } finally {
+    await cleanup(container, root);
+  }
 });

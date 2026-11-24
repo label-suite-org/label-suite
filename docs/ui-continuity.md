@@ -279,7 +279,7 @@ Private captures and fixture identifiers stay outside source control.
 | Daily work | Dashboard, Today, Tasks, Events and Projects indices and records | Dashboard's short priority list is a good baseline. The phone Event agenda now starts with dates and events; the Filters disclosure preserves values and shows how many are active. |
 | Catalog and outreach | Artists, artist record and archive manager; Releases, readiness and Track Manager; Catalog, Works, Campaigns, Radio Plugging, Radio Stations, Sync and scoped Pitches | Preserve the artwork-led artist/release grids and the record-level context. Stale pitch links now show a recovery path and retain the correct HTTP status. Local storage signing was unavailable for some managed artwork; blank artwork is not a verified catalog-record omission. |
 | Directory and files | Contacts, Documents, Media Assets | Contacts no longer overflows or opens an unrelated record beside an empty People list. On phones the directory and selected record are separate views; Back restores row focus and filters. Documents and Media Assets now identify the page above their tools. |
-| Reporting and operations | Analytics Overview, Forecast, Data Health, Budget, Grants, Royalties, Integrations, Data Quality | Provider coverage warnings must stay explicit. On phones the Analytics Overview disclosure is long enough to push the next action below the first screen. Keep verified observations, projections and unresolved reconciliation distinct. |
+| Reporting and operations | Analytics Overview, Forecast, Data Health, Budget, Grants, Royalties, Integrations, Data Quality | Analytics Overview now keeps the warning and Data Health link visible and discloses the detailed provenance on demand. Verified observations, projections, and unresolved reconciliation stay distinct. |
 | Workspace and public entry | Settings, Help, home redirect, sign-in, sign-up, reset, invite, native handoff/sign-in, artist archive, fan privacy/confirm/unsubscribe, drop, press, listening and payee routes | Browser tabs now identify the workspace page or record rather than repeating the app name. A non-payee gets an explicit access-denied view; no balances are shown. Only invalid or unbound link states were reviewed for routes without a valid private token or published public fixture. |
 
 On phones a primary destination or one of its records highlights its own tab,
@@ -293,3 +293,29 @@ and 1440px; phone navigation on index and detail routes; page titles across
 navigation, refresh and Back; and correct 400/403/404 recovery alongside the
 valid campaign-to-new-pitch journey. A populated payee portal, valid external
 links and physical-device behavior were not verified in this preview.
+
+### Continuity fixes after the cross-page review
+
+- Today and Dashboard use the same workspace-date order for blocked releases:
+  upcoming first, then active work, then historical checks. Today shows the
+  blocker reason, offers a phone jump link, and keeps the return from release
+  readiness. Historical checks remain available in a disclosure.
+- Data Quality distinguishes an unconfigured evidence source, no recorded
+  issues, and filtered-out issues. The last state offers Clear filters; an
+  empty queue does not imply that the data has been checked.
+- Analytics keeps the provider warning and Data Health action visible while
+  leaving full evidence and conflicts in an expandable section. Forecast names
+  its fixed artist, source, date range, and local edits; other artists, release
+  scopes, and Apple-only views do not silently reuse that forecast.
+- Project view links come before supporting reference details. Project Money
+  and the portfolio distinguish missing amounts from a recorded zero. The
+  Grants link opens a project-filtered worklist; fundraising setup is available
+  on demand without clearing the forms when collapsed.
+- Artist, Work, and Royalties keep the selected section in the URL and restore
+  it on reload, Back, and Forward. Work's existing correction links still
+  focus the required split and preserve the return to the track.
+
+Verified on the existing local dev server in one Orca tab, including 390px
+views and keyboard navigation. The Today release ordering regression also ran
+on an isolated, migrated PostgreSQL fixture. No provider or production
+configuration was changed.

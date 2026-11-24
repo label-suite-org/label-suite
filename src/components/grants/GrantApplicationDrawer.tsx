@@ -429,9 +429,9 @@ export function GrantApplicationDrawer({
             {error && <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-4 sm:px-7">
-            <Button variant="outline" type="button" onClick={onClose} disabled={saving} className="h-10 border border-border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50">Cancel</Button>
-            <Button type="submit" disabled={saving} className="inline-flex h-10 items-center gap-2 bg-foreground px-4 text-sm font-medium text-background hover:opacity-90 disabled:opacity-60">{saving && <LoaderCircle className="size-4 animate-spin" />}{saving ? "Saving…" : editing ? "Save changes" : "Create application"}</Button>
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-4 sm:px-7">
+            <Button variant="outline" type="button" onClick={onClose} disabled={saving} className="h-11 px-4 sm:h-10">Cancel</Button>
+            <Button type="submit" disabled={saving} className="h-11 gap-2 px-4 sm:h-10">{saving && <LoaderCircle className="size-4 animate-spin" />}{saving ? "Saving…" : editing ? "Save changes" : "Create application"}</Button>
           </div>
         </form>
       </aside>

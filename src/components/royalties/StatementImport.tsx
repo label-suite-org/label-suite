@@ -38,7 +38,7 @@ export function StatementImport({ onImported }: { onImported: () => void }) {
         onImported();
       }
     }}>
-      <DialogTrigger render={<Button />}>Import Statement</DialogTrigger>
+      <DialogTrigger render={<Button className="max-md:min-h-11" />}>Import Statement</DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={status !== "importing"}>
         <DialogHeader className="pr-8">
           <DialogTitle>Import statement</DialogTitle>

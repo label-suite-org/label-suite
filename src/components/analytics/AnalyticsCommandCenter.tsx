@@ -19,6 +19,7 @@ import { analyticsGrowthClass, formatAnalyticsPercent } from "./utils";
 import { Select as AppSelect } from "../ui/select";
 import {
   ANALYTICS_IMPORT_STALE_AFTER_HOURS,
+  analyticsSectionHref,
   analyticsSyncRunsHref,
   type AnalyticsSection,
 } from "../../lib/analytics-workspace";
@@ -40,7 +41,7 @@ interface Props {
 type MetadataNode = string | ReactNode;
 
 const sectionCopy = {
-  overview: { title: "Overview", description: "Key movement and decisions across the selected analytics scope." },
+  overview: { title: "Analytics Overview", description: "Key movement and decisions across the selected analytics scope." },
   trends: { title: "Trends", description: "Daily movement and catalogue momentum for the selected period." },
   audience: { title: "Audience", description: "Markets, listener composition, and demand signals." },
   discovery: { title: "Discovery", description: "Streaming sources, playlists, and discovery opportunities." },
@@ -56,14 +57,23 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
     () => command.periods.find((period) => period.key === periodKey) ?? command.periods[0],
     [command.periods, periodKey],
   );
+  const sectionHeading = (
+    <div className="space-y-1">
+      <h2 id="analytics-command-heading" className="text-lg font-semibold tracking-tight">
+        {sectionCopy[section].title}
+      </h2>
+      <p className="max-w-prose text-sm text-muted-foreground">{sectionCopy[section].description}</p>
+    </div>
+  );
 
   if (command.dataHealth.totalRows === 0) {
     const failed = command.dataHealth.latestRunStatus === "failed";
     return (
-      <section aria-labelledby="analytics-empty-title">
+      <section aria-labelledby="analytics-command-heading" className="space-y-3">
+        {sectionHeading}
         <EmptyState>
           <EmptyHeader>
-            <EmptyTitle><h2 id="analytics-empty-title">{failed ? "Latest import failed" : "No analytics data yet"}</h2></EmptyTitle>
+            <EmptyTitle><h3>{failed ? "Latest import failed" : "No analytics data yet"}</h3></EmptyTitle>
             <EmptyDescription>
               {failed
                 ? "No analytics rows are available. Review the latest import before trying again."
@@ -73,7 +83,7 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <a href={failed ? analyticsSyncRunsLink() : "/analytics?section=data-health"} className={buttonVariants()}>
+            <a href={failed ? analyticsSyncRunsLink() : analyticsSectionHref("data-health", currentAnalyticsUrl())} className={buttonVariants()}>
               {failed ? "Review import" : "Import analytics"}
             </a>
             {!command.availableArtists.length && (
@@ -150,25 +160,16 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
       ? "Selected release combined streams"
       : "Catalogue combined streams";
   return (
-    <section className="space-y-8">
-      {command.providerIntegrity && <ProviderIntegrityNotice integrity={command.providerIntegrity} />}
-      <div className="space-y-7 border-b border-[var(--border)] pb-7">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
-              Analytics workspace
-            </p>
-            <h2 className="text-3xl font-semibold tracking-tight text-[var(--foreground)]">{sectionCopy[section].title}</h2>
-            <p className="max-w-3xl text-sm text-[var(--muted-foreground)]">
-              {sectionCopy[section].description}
-            </p>
-          </div>
+    <section aria-labelledby="analytics-command-heading" className="space-y-6">
+      <div className="space-y-4 border-b border-border pb-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          {sectionHeading}
           {section === "audience" ? (
             <span className="border border-[var(--border)] bg-[var(--muted)]/30 px-3 py-2 text-sm font-medium text-[var(--foreground)]">
               All available audience data
             </span>
           ) : (
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap gap-2 lg:justify-end">
               {command.periods.map((period) => (
                 <Button
                   key={period.key}
@@ -191,6 +192,13 @@ export default function AnalyticsCommandCenterView({ command, section }: Props) 
             </div>
           )}
         </div>
+
+        {command.providerIntegrity && (
+          <ProviderIntegrityNotice
+            integrity={command.providerIntegrity}
+            dataHealthHref={analyticsSectionHref("data-health", currentAnalyticsUrl())}
+          />
+        )}
 
         {section === "audience" ? (
           <p className="border-l-2 border-[var(--border)] pl-3 text-sm text-[var(--muted-foreground)]">
@@ -456,14 +464,12 @@ function sourceAvailability(
   return { available: false, reason: "Source data is unavailable." };
 }
 
+function currentAnalyticsUrl(): URL {
+  return new URL(typeof window === "undefined" ? "/analytics" : window.location.href, "https://label-suite.internal");
+}
+
 function analyticsSyncRunsLink(): string {
-  // SAFETY: new URL can throw on malformed locations; fall back to the canonical path.
-  if (typeof window === "undefined") return analyticsSyncRunsHref(new URL("https://label-suite.internal/analytics"));
-  try {
-    return analyticsSyncRunsHref(new URL(window.location.href));
-  } catch {
-    return analyticsSyncRunsHref(new URL("https://label-suite.internal/analytics"));
-  }
+  return analyticsSyncRunsHref(currentAnalyticsUrl());
 }
 
 function FilterBar({

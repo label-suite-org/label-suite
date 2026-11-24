@@ -1,6 +1,7 @@
 /* @vitest-environment jsdom */
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import DataQualityWorkspace, { type DataQualityIssue } from "./DataQualityWorkspace";
 
@@ -9,6 +10,19 @@ const issues: DataQualityIssue[] = ["first", "second"].map((id) => ({
   priority: "P1", status: "open", label_suite_object_type: null, label_suite_object_id: null,
   external_object_type: "track", external_object_id: id, details: {}, created_at: "", updated_at: "",
 }));
+
+it("distinguishes missing integration evidence from an empty issue queue", () => {
+  const targetOptions = { release: [], track: [], work: [], station: [] };
+  const unconfigured = renderToStaticMarkup(<DataQualityWorkspace initialIssues={[]} connections={[]} targetOptions={targetOptions} />);
+  expect(unconfigured).toContain("No integration evidence yet");
+  expect(unconfigured).toContain('href="/integrations"');
+  expect(unconfigured).not.toContain("No matching issues");
+  const configured = renderToStaticMarkup(<DataQualityWorkspace initialIssues={[]}
+    connections={[{ id: "connection", provider_key: "warm", provider_name: "WARM", label: "Test", status: "connected" }]}
+    targetOptions={targetOptions} />);
+  expect(configured).toContain("No recorded issues");
+  expect(configured).not.toContain("No integration evidence yet");
+});
 
 it("keeps each issue's canonical target separate and reports failed actions without losing the selection", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -46,6 +60,13 @@ it("keeps each issue's canonical target separate and reports failed actions with
     expect(host.querySelectorAll("article")).toHaveLength(1);
     const filters = [...host.querySelectorAll("select")].slice(0, 4);
     expect(filters.map((filter) => filter.getAttribute("aria-label"))).toEqual(["Source", "Priority", "Status", "Object type"]);
+    await act(async () => {
+      filters[2].value = "triaged";
+      filters[2].dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(host.textContent).toContain("No matching issues");
+    await act(async () => button(host, "Clear filters").click());
+    expect([...host.querySelectorAll("article")]).toHaveLength(2);
   } finally {
     act(() => root.unmount());
     host.remove();

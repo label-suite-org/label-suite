@@ -12,6 +12,7 @@ import TodayDecisionCards from "../components/analytics/TodayDecisionCards";
 import { formatCoverageMoney } from "../components/funding/money";
 import { Badge } from "../components/ui/badge";
 import { buttonVariants } from "../components/ui/button";
+import { summarizeReleaseBlockers } from "../server/dashboard-presentation";
 
 const orgId = Astro.locals.orgId!;
 const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows }, todayHubData, grantDeadlines, grantsWorklist, fundingCoverage, deliveryIssues] = await Promise.all([
@@ -23,6 +24,12 @@ const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows 
   listDataQualityIssues(orgId, { source: "manual_delivery_export" }).then(rows => rows.filter(row => row.status === "open" || row.status === "triaged")),
 ]);
 const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
+const currentBlockedReleases = blockedRows.filter((release) => release.attention_stage !== 2);
+const historicalBlockedReleases = blockedRows.filter((release) => release.attention_stage === 2);
+const blockedReleaseGroups = [
+  { rows: currentBlockedReleases, historical: false },
+  { rows: historicalBlockedReleases, historical: true },
+];
 ---
 
 <AppLayout title="Today">
@@ -30,9 +37,12 @@ const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
     <h1 class="sr-only">Today</h1>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section id="today-tasks" aria-labelledby="today-tasks-heading" class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
           <h2 id="today-tasks-heading" class="text-lg font-semibold tracking-tight">Tasks ({taskRows.length})</h2>
-          <a href="/ops-tasks" class={buttonVariants({ variant: "ghost" })}>Manage tasks</a>
+          <div class="flex flex-wrap items-center gap-x-2">
+            <a href="#today-blocked-releases" class={buttonVariants({ variant: "outline", className: "min-h-11 lg:hidden" })}>Blocked releases ({blockedRows.length})</a>
+            <a href="/ops-tasks" class={buttonVariants({ variant: "ghost", className: "min-h-11 lg:min-h-0" })}>Manage tasks</a>
+          </div>
         </div>
         {!taskRows.length ? (
           <p class="text-sm text-muted-foreground">No open tasks.</p>
@@ -68,23 +78,43 @@ const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
         )}
       </section>
 
-      <section aria-labelledby="today-blocked-heading" class="space-y-3">
+      <section id="today-blocked-releases" tabindex="-1" aria-labelledby="today-blocked-heading" class="scroll-mt-20 space-y-3">
         <div class="flex min-h-8 items-center">
           <h2 id="today-blocked-heading" class="text-lg font-semibold tracking-tight">Blocked releases ({blockedRows.length})</h2>
         </div>
         {!blockedRows.length ? (
           <p class="text-sm text-muted-foreground">No blocked releases.</p>
         ) : (
-          <ul class="divide-y divide-border border-y border-border" role="list">
-            {blockedRows.map((release) => (
-              <li>
-                <a href={`/releases/${encodeURIComponent(release.id)}?section=details&returnTo=today#release-readiness`} class="block px-2 py-3 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                  <h3 class="break-words font-medium">{release.title}</h3>
-                  <p class="mt-1 break-words text-xs text-muted-foreground">{release.artist_name ? `${release.artist_name} · ` : ""}{release.release_date || "No date"}</p>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <>
+            {!currentBlockedReleases.length && <p class="text-sm text-muted-foreground">No upcoming or active release blockers.</p>}
+            {blockedReleaseGroups.map(({ rows, historical }) => {
+              if (!rows.length) return null;
+              const Group = historical ? "details" : "div";
+              return (
+                <Group>
+                  {historical && (
+                    <summary class="min-h-11 cursor-pointer rounded-lg px-2 py-3 text-sm font-medium hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-8 lg:py-2">
+                      Historical release checks ({rows.length})
+                    </summary>
+                  )}
+                  <ul class="divide-y divide-border border-y border-border" role="list">
+                    {rows.map((release) => {
+                      const blocker = summarizeReleaseBlockers(release.release_missing);
+                      return (
+                        <li>
+                          <a href={`/releases/${encodeURIComponent(release.id)}?section=details&returnTo=today#release-readiness`} class="block px-2 py-3 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                            <h3 class="break-words font-medium">{release.title}</h3>
+                            <p class="mt-1 break-words">{blocker.label}{blocker.detail ? ` · ${blocker.detail}` : ""}</p>
+                            <p class="mt-1 break-words text-xs text-muted-foreground">{release.artist_name ? `${release.artist_name} · ` : ""}{release.release_date?.trim() || "No date"}</p>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Group>
+              );
+            })}
+          </>
         )}
       </section>
     </div>

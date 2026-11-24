@@ -1,5 +1,7 @@
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ProjectFiles, type ProjectDocumentRecord, type ProjectMediaRecord } from "./ProjectFiles";
-import { ProjectMoneySummary } from "./ProjectMoneySummary";
+import { ProjectGrantApplications, ProjectMoneySummary, type GrantApplicationSummary } from "./ProjectMoneySummary";
 import { ProjectOverview } from "./ProjectOverview";
 import { ProjectPeople, type ProjectPersonRecord } from "./ProjectPeople";
 import { ProjectSchedule } from "./ProjectSchedule";
@@ -21,15 +23,6 @@ export type ProjectWorkspaceRecord = ProjectRecord & {
   grantApplications?: GrantApplicationSummary[];
 };
 
-type GrantApplicationSummary = {
-  id: string;
-  grant_name: string | null;
-  status: string | null;
-  outcome: string | null;
-  amount_requested: number | string | null;
-  amount_awarded: number | string | null;
-};
-
 export type ProjectWorkspaceOptions = {
   artists: { id: string; name: string }[];
   releases: { id: string; title: string }[];
@@ -37,21 +30,6 @@ export type ProjectWorkspaceOptions = {
   contacts: { id: string; name: string }[];
   projects: { id: string; name: string }[];
 };
-
-function currencyValue(value: unknown) {
-  return typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : 0;
-}
-
-function formatMoney(value: unknown, currency: string | undefined) {
-  return new Intl.NumberFormat("en", { style: "currency", currency: currency || "USD", maximumFractionDigits: 0 }).format(Number(value || 0));
-}
-
-function grantLabel(application: GrantApplicationSummary, currency: string | undefined) {
-  const status = application.outcome || application.status || "unknown";
-  const amount = currencyValue(application.amount_awarded);
-  if (!amount) return `${status.replaceAll("_", " ")}`;
-  return `${status.replaceAll("_", " ")} · ${formatMoney(amount, currency)}`;
-}
 
 export function resolveProjectTab(projectType: string, requested: string | null | undefined): ProjectTab {
   const tabs = new Set<ProjectTab>(sharedTabs.map(([id]) => id));
@@ -62,39 +40,52 @@ export function resolveProjectTab(projectType: string, requested: string | null 
 
 export default function ProjectWorkspace({ workspace, initialTab, options }: { workspace: ProjectWorkspaceRecord; initialTab?: string | null; options?: ProjectWorkspaceOptions }) {
   const tab = resolveProjectTab(workspace.project_type, initialTab);
-  const tabs = sharedTabs;
-  return <div className="space-y-6">
-    <header><a href="/projects" className="text-sm text-muted-foreground no-underline hover:text-foreground">Projects</a><div className="mt-2 flex flex-wrap items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">{workspace.name}</h1><span className="border border-border px-2 py-1 text-xs capitalize text-muted-foreground">{workspace.project_type.replaceAll("_", " ")}</span><span className="text-xs capitalize text-muted-foreground">{workspace.status || "planning"}</span></div></header>
-    {options && (
-      <section className="border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold">Supported pickers</h2>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-          <span className="rounded border border-border px-2 py-1">Artists ({options.artists.length})</span>
-          <span className="rounded border border-border px-2 py-1">Releases ({options.releases.length})</span>
-          <span className="rounded border border-border px-2 py-1">Contacts ({options.contacts.length})</span>
-          <span className="rounded border border-border px-2 py-1">Campaigns ({options.campaigns.length})</span>
-          <span className="rounded border border-border px-2 py-1">Projects ({options.projects.length})</span>
-        </div>
-      </section>
-    )}
-    {tab !== "money" && workspace.grantApplications?.length ? (
-      <section className="border border-border bg-card p-4">
-        <h2 className="text-sm font-semibold">Grant context</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          {workspace.grantApplications.map((application) => (
-            <li key={application.id}>
-              <span className="font-medium text-foreground">{application.grant_name || "Grant application"}</span> · {grantLabel(application, typeof workspace.currency === "string" ? workspace.currency : undefined)}
-            </li>
-          ))}
-        </ul>
-      </section>
-    ) : null}
-    <nav role="tablist" aria-label="Project workspace" className="flex overflow-x-auto border-b border-border">{tabs.map(([id, title]) => <a key={id} role="tab" aria-selected={tab === id} href={`/projects/${workspace.id}?tab=${id}`} className={`relative inline-flex h-11 shrink-0 items-center px-4 text-sm font-medium no-underline ${tab === id ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{title}{tab === id && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" />}</a>)}</nav>
+  return <div className="min-w-0 space-y-6">
+    <header>
+      <a href="/projects" className="inline-flex h-11 items-center text-sm text-muted-foreground no-underline hover:text-foreground sm:h-auto">Projects</a>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="min-w-0 wrap-break-word text-2xl font-semibold tracking-tight">{workspace.name}</h1>
+        <span className="border border-border px-2 py-1 text-xs capitalize text-muted-foreground">{workspace.project_type.replaceAll("_", " ")}</span>
+        <span className="text-xs capitalize text-muted-foreground">{workspace.status || "planning"}</span>
+      </div>
+    </header>
+    <nav aria-label="Project workspace" className="flex flex-wrap border-b border-border">
+      {sharedTabs.map(([id, title]) => (
+        <a
+          key={id}
+          href={`/projects/${encodeURIComponent(workspace.id)}?tab=${id}`}
+          aria-current={tab === id ? "page" : undefined}
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "h-11 rounded-none border-x-0 border-t-0 border-b-2 px-3 focus-visible:-outline-offset-2 sm:px-4",
+            tab === id ? "border-primary text-primary" : "border-transparent text-muted-foreground",
+          )}
+        >
+          {title}
+        </a>
+      ))}
+    </nav>
     {tab === "overview" && <ProjectOverview project={workspace} />}
     {tab === "schedule" && <ProjectSchedule events={workspace.events} />}
     {tab === "tasks" && <ProjectTasks tasks={workspace.tasks} />}
     {tab === "money" && <ProjectMoneySummary project={workspace} grantApplications={workspace.grantApplications} />}
     {tab === "people" && <ProjectPeople people={workspace.people} />}
     {tab === "files" && <ProjectFiles documents={workspace.documents} mediaAssets={workspace.mediaAssets} />}
+    {tab !== "money" && <ProjectGrantApplications applications={workspace.grantApplications} title="Grant context" />}
+    {options && (
+      <details className="border-y border-border text-sm">
+        <summary className="min-h-11 cursor-pointer content-center py-2 font-medium focus-visible:outline-2 focus-visible:outline-ring sm:min-h-9">
+          Related records in this workspace
+        </summary>
+        <p className="mb-2 text-muted-foreground">Records available to select when linking work.</p>
+        <dl className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-muted-foreground">
+          <div className="flex gap-2"><dt>Artists</dt><dd>{options.artists.length}</dd></div>
+          <div className="flex gap-2"><dt>Releases</dt><dd>{options.releases.length}</dd></div>
+          <div className="flex gap-2"><dt>Contacts</dt><dd>{options.contacts.length}</dd></div>
+          <div className="flex gap-2"><dt>Campaigns</dt><dd>{options.campaigns.length}</dd></div>
+          <div className="flex gap-2"><dt>Projects</dt><dd>{options.projects.length}</dd></div>
+        </dl>
+      </details>
+    )}
   </div>;
 }
