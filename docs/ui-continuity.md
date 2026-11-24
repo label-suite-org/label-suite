@@ -266,3 +266,30 @@ at a time.
 - Customize sits beside the page title. Reset to defaults changes the draft
   only; Save dashboard applies it, and Cancel or Escape discards it. Reorder
   buttons have 44px targets on phones.
+
+## Cross-page preview review
+
+The local web pass opened all 53 Astro page routes or route patterns on
+desktop and phone, plus six view variants (118 captures). This was a page-level
+pass, not acceptance of every record, role, provider, or write operation.
+Private captures and fixture identifiers stay outside source control.
+
+| Area | Observed pages and states | Review finding |
+| --- | --- | --- |
+| Daily work | Dashboard, Today, Tasks, Events and Projects indices and records | Dashboard's short priority list is a good baseline. The phone Event agenda now starts with dates and events; the Filters disclosure preserves values and shows how many are active. |
+| Catalog and outreach | Artists, artist record and archive manager; Releases, readiness and Track Manager; Catalog, Works, Campaigns, Radio Plugging, Radio Stations, Sync and scoped Pitches | Preserve the artwork-led artist/release grids and the record-level context. Stale pitch links now show a recovery path and retain the correct HTTP status. Local storage signing was unavailable for some managed artwork; blank artwork is not a verified catalog-record omission. |
+| Directory and files | Contacts, Documents, Media Assets | Contacts no longer overflows or opens an unrelated record beside an empty People list. On phones the directory and selected record are separate views; Back restores row focus and filters. Documents and Media Assets now identify the page above their tools. |
+| Reporting and operations | Analytics Overview, Forecast, Data Health, Budget, Grants, Royalties, Integrations, Data Quality | Provider coverage warnings must stay explicit. On phones the Analytics Overview disclosure is long enough to push the next action below the first screen. Keep verified observations, projections and unresolved reconciliation distinct. |
+| Workspace and public entry | Settings, Help, home redirect, sign-in, sign-up, reset, invite, native handoff/sign-in, artist archive, fan privacy/confirm/unsubscribe, drop, press, listening and payee routes | Browser tabs now identify the workspace page or record rather than repeating the app name. A non-payee gets an explicit access-denied view; no balances are shown. Only invalid or unbound link states were reviewed for routes without a valid private token or published public fixture. |
+
+On phones a primary destination or one of its records highlights its own tab,
+not More. More remains active for destinations reachable only through that
+menu. The existing menu and primary destinations are unchanged.
+Compact phone headings also identify Tasks, Royalties and both Radio indices;
+desktop keeps accessible headings without duplicating visible navigation.
+
+Integrated verification covered Contacts at 320, 390 and 1440px; Events at 390
+and 1440px; phone navigation on index and detail routes; page titles across
+navigation, refresh and Back; and correct 400/403/404 recovery alongside the
+valid campaign-to-new-pitch journey. A populated payee portal, valid external
+links and physical-device behavior were not verified in this preview.

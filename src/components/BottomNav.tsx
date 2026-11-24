@@ -115,9 +115,7 @@ export function BottomNav() {
       items.findIndex((candidate) => candidate.id === item.id) === index,
   );
 
-  const moreActive = isActive("/settings") || topLevelMoreItems.some((item) =>
-    isMenuActive(currentUrl, item, MORE),
-  );
+  const moreActive = isActive("/settings") || MORE.some((item) => isActive(navItemHref(item, currentUrl)));
 
   function openSearch() {
     window.dispatchEvent(new Event("label-suite:open-command-palette"));

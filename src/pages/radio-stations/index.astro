@@ -13,7 +13,8 @@ const campaigns = await listCampaigns(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Radio Stations">
+  <h1 class="mb-3 text-base font-semibold md:sr-only">Radio Stations</h1>
   <div class="space-y-6">
     <div class="flex items-center gap-3 text-xs text-muted-foreground">
       <span>{stationRows.length} stations loaded</span>

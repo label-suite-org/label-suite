@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Building2, Globe2, Image as ImageIcon, Link2, Mail, MapPin, MessageSquareText, Pencil, Phone, Save, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { Building2, Globe2, Image as ImageIcon, Link2, Mail, MapPin, MessageSquareText, Pencil, Phone, Save, X, type LucideIcon } from "lucide-react";
 import type { CompletenessFilter, DirectoryContact, Organization } from "./contact-types";
 
 import { Input } from "@/components/ui/input";
@@ -135,12 +135,12 @@ export function InlineText({ value, onSave, className, canEdit = true }: { value
     );
   }
 
-  if (!canEdit) return <span className={`inline-block truncate ${className ?? ""}`}>{value}</span>;
+  if (!canEdit) return <span className={`block [overflow-wrap:anywhere] ${className ?? ""}`}>{value}</span>;
 
   return (
-    <Button type="button" onClick={() => setEditing(true)} className={`group inline-flex min-w-0 max-w-full items-center gap-2 text-left ${className ?? ""}`}>
-      <span className="truncate">{value}</span>
-      <Pencil className="size-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+    <Button type="button" variant="ghost" onClick={() => setEditing(true)} className={`h-auto min-h-11 min-w-0 max-w-full justify-start gap-2 whitespace-normal px-0 py-1 text-left hover:bg-transparent hover:text-primary md:min-h-8 ${className ?? ""}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+      <Pencil aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     </Button>
   );
 }
@@ -288,28 +288,27 @@ export function RecordPanel({ createdAt, updatedAt, source }: { createdAt?: stri
 }
 
 export function ControlSelect({
-  icon: Icon,
   label,
   value,
   options,
   onChange,
   className = "",
 }: {
-  icon: LucideIcon;
   label: string;
   value: string;
   options: readonly (readonly [string, string])[];
   onChange: (value: string) => void;
   className?: string;
 }) {
+  const id = useId();
   return (
-    <label className={`relative block ${className}`}>
-      <span className="sr-only">{label}</span>
-      <Icon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+    <div className={`min-w-0 space-y-1 ${className}`}>
+      <label htmlFor={id} className="block text-xs font-medium text-muted-foreground">{label}</label>
       <NativeSelect
+        id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full appearance-none truncate rounded-md border border-border bg-background pl-8 pr-7 text-xs font-medium text-foreground outline-none transition focus:border-foreground focus:ring-2 focus:ring-ring/30"
+        className="w-full min-w-0 bg-card [&>select]:min-h-11 lg:[&>select]:min-h-9"
       >
         {options.map(([optionValue, optionLabel]) => (
           <option key={optionValue} value={optionValue}>
@@ -317,7 +316,6 @@ export function ControlSelect({
           </option>
         ))}
       </NativeSelect>
-      <SlidersHorizontal className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-    </label>
+    </div>
   );
 }

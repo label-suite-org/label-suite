@@ -37,7 +37,7 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { parseAnalyticsSection } from "../lib/analytics-workspace";
+import { ANALYTICS_SECTIONS, parseAnalyticsSection } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
 
 const orgId = Astro.locals.orgId!;
@@ -46,6 +46,9 @@ const sandboxState = resolveAnalyticsSandboxRuntimeState({ env: process.env, isD
 
 const url = new URL(Astro.request.url);
 const activeSection = parseAnalyticsSection(url.searchParams.get("section"));
+const sectionLabel = activeSection === "overview"
+  ? undefined
+  : ANALYTICS_SECTIONS.find(({ id }) => id === activeSection)?.label;
 const artistParam = url.searchParams.get("artist") || undefined;
 const releaseParam = url.searchParams.get("release") || undefined;
 const platformParam = url.searchParams.get("platform");
@@ -97,7 +100,7 @@ const [
 ]);
 ---
 
-<AppLayout>
+<AppLayout title={sectionLabel ? `${sectionLabel} · Analytics` : "Analytics"}>
   <div class="space-y-10">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>

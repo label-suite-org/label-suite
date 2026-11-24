@@ -12,4 +12,4 @@ const capabilities = serializeClientCapabilities(Astro.locals.membershipRole ?? 
 const initialNewApplicationProjectId = Astro.url.searchParams.get("newApplicationProjectId");
 const [workspace, initialWorklist] = await Promise.all([getGrantsWorkspace(orgId), getGrantsWorklist(orgId)]);
 ---
-<AppLayout><GrantsFundingCockpit client:load initialApplicationId={initialApplicationId} initialGrantId={initialGrantId} workspace={workspace} initialWorklist={initialWorklist} initialNewApplicationProjectId={initialNewApplicationProjectId} currentUserName={currentUserName} canMutate={capabilities["fundraising.mutate"]} /></AppLayout>
+<AppLayout title={"Grants & funding"}><GrantsFundingCockpit client:load initialApplicationId={initialApplicationId} initialGrantId={initialGrantId} workspace={workspace} initialWorklist={initialWorklist} initialNewApplicationProjectId={initialNewApplicationProjectId} currentUserName={currentUserName} canMutate={capabilities["fundraising.mutate"]} /></AppLayout>

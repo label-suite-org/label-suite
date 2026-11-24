@@ -22,7 +22,8 @@ const visibleDocuments = contactId === null ? documentRows : documentRows.filter
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title={contact ? `Documents for ${contact.name}` : "Documents"}>
+  {!contact && <h1 class="mb-3 text-base font-semibold md:sr-only">Documents</h1>}
   <div class="space-y-6">
     {contact && <header class="space-y-2">
       <a class="text-sm underline" href={`/contacts?contact=${encodeURIComponent(contact.id)}`}>Back to {contact.name}</a>

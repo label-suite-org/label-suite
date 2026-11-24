@@ -15,7 +15,8 @@ const allStations = await listRadioStations(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title={current ? `${current.campaign_name} · Radio Plugging` : "Radio Plugging"}>
+  <h1 class="sr-only">{current ? `Radio Plugging for ${current.campaign_name}` : "Radio Plugging"}</h1>
   <div class="space-y-6">
     <div class="text-sm">
       <a href="/radio-plugging" class="text-sm text-muted-foreground hover:text-foreground">← Radio Plugging</a>

@@ -1,11 +1,65 @@
 ---
+import PageRecovery from "../../components/PageRecovery.astro";
 import AppLayout from "../../layouts/AppLayout.astro";
 import { PitchEditor } from "../../components/pitches/PitchEditor";
+import { HttpError } from "../../server/errors";
 import { requireMutateRole } from "../../server/tenant";
 import { getPitch, pitchOptions } from "../../server/pitches";
-const org = requireMutateRole(Astro.locals);
-const id = Astro.params.id!;
-const initial = id === "new" ? null : await getPitch(org, id);
-const options = await pitchOptions(org, initial?.campaign_id ?? Astro.url.searchParams.get("campaign"), initial?.sync_deal_id ?? Astro.url.searchParams.get("sync"), initial?.release_id);
+
+const { id } = Astro.params;
+const returnToToday = Astro.url.searchParams.get("returnTo") === "today";
+
+async function loadPitch() {
+  try {
+    const org = requireMutateRole(Astro.locals);
+    if (!id) return { status: 404 } as const;
+
+    const initial = id === "new" ? null : await getPitch(org, id);
+    let campaign: string | null;
+    let sync: string | null;
+    if (initial) {
+      campaign = initial.campaign_id;
+      sync = initial.sync_deal_id;
+      if (Boolean(campaign) === Boolean(sync)) return { status: 404 } as const;
+    } else {
+      const campaigns = Astro.url.searchParams.getAll("campaign");
+      const syncDeals = Astro.url.searchParams.getAll("sync");
+      if (campaigns.length + syncDeals.length !== 1 || !(campaigns[0] ?? syncDeals[0])?.trim()) {
+        return { status: 400 } as const;
+      }
+      campaign = campaigns[0] ?? null;
+      sync = syncDeals[0] ?? null;
+    }
+
+    const options = await pitchOptions(org, campaign, sync, initial?.release_id);
+    return { status: 200, initial, options } as const;
+  } catch (error) {
+    if (!(error instanceof HttpError) || (error.status !== 403 && error.status !== 404)) throw error;
+    return { status: error.status } as const;
+  }
+}
+
+const result = await loadPitch();
+if (result.status !== 200) Astro.response.status = result.status;
+const title = result.status === 200 ? result.initial?.title ?? "New pitch"
+  : result.status === 400 ? "Choose where to create a pitch"
+  : result.status === 404 ? (id === "new" ? "Pitch context unavailable" : "Pitch unavailable")
+  : "Pitches access required";
 ---
-<AppLayout><PitchEditor client:load initial={initial} options={options} replyEmail={Astro.locals.user?.email ?? ""} returnToToday={Astro.url.searchParams.get("returnTo") === "today"}/></AppLayout>
+
+<AppLayout title={title}>
+  {result.status === 200 ? (
+    <PitchEditor client:load initial={result.initial} options={result.options} replyEmail={Astro.locals.user?.email ?? ""} returnToToday={returnToToday} />
+  ) : (
+    <PageRecovery
+      heading={title}
+      description={result.status === 403 ? "Only workspace owners and operators can open pitches."
+        : result.status === 400 ? "Open the Pitches tab in a campaign or start from a sync opportunity."
+        : id === "new" ? "The linked campaign, sync opportunity, or release is no longer available in this workspace."
+        : "This pitch or its linked context is no longer available in this workspace."}
+      links={returnToToday ? [{ href: "/today#today-tasks", label: "Back to Today" }]
+        : result.status === 403 ? [{ href: "/today", label: "Back to Today" }]
+        : [{ href: "/campaigns", label: "Browse campaigns" }, { href: "/sync", label: "Browse sync opportunities" }]}
+    />
+  )}
+</AppLayout>

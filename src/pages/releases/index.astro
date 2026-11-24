@@ -11,7 +11,7 @@ const artistRowsForForm = await listArtistOptions(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Releases">
   <div class="space-y-6">
     <h1 class="text-base font-semibold md:sr-only">Releases</h1>
 
