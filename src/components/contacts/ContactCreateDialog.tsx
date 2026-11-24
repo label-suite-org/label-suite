@@ -5,27 +5,23 @@ import { Plus } from "lucide-react";
 import { ContactForm } from "./ContactForm";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 export function ContactCreateDialog() {
   const [open, setOpen] = useState(false);
 
-  if (!open) {
-    return (
-      <Button
-        onClick={() => setOpen(true)}
-        className="inline-flex items-center px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-lg hover:bg-neutral-800 transition-colors"
-      >
-        <Plus className="mr-2 size-4" />
-        New Contact
-      </Button>
-    );
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setOpen(false)}>
-      <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl font-bold mb-4">New Contact</h2>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button className="max-md:min-h-11" />}>
+        <Plus aria-hidden="true" />
+        New Contact
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="pr-8">
+          <DialogTitle>New Contact</DialogTitle>
+          <DialogDescription>Start with a name. Add contact details when you have them.</DialogDescription>
+        </DialogHeader>
         <ContactForm onClose={() => setOpen(false)} />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

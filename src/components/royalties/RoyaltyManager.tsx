@@ -166,20 +166,22 @@ export function RoyaltyManager({
 
         <TabsContent value="trackRevenue" className="min-w-0 space-y-6">
           <p className="text-sm text-muted-foreground">{records.length.toLocaleString()} imported reporting rows</p>
-          <div className="flex items-center gap-2">
+          <div role="group" aria-label="Track revenue view" className="flex items-center gap-2">
             <Button
+              type="button"
+              variant={isGrouped ? "default" : "outline"}
+              aria-pressed={isGrouped}
+              className="max-md:min-h-11"
               onClick={() => setViewMode("grouped")}
-              className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                isGrouped ? "bg-[var(--foreground)] text-[var(--background)]" : "hover:bg-[var(--muted)] text-[var(--muted-foreground)]"
-              }`}
             >
               Grouped
             </Button>
             <Button
+              type="button"
+              variant={isGrouped ? "outline" : "default"}
+              aria-pressed={!isGrouped}
+              className="max-md:min-h-11"
               onClick={() => setViewMode("flat")}
-              className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                isGrouped ? "hover:bg-[var(--muted)] text-[var(--muted-foreground)]" : "bg-[var(--foreground)] text-[var(--background)]"
-              }`}
             >
               Flat
             </Button>

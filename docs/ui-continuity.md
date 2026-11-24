@@ -223,3 +223,34 @@ remain pending.
   Reporting CSVs preview rows. STEM exports show the selected file and import scope.
 - Budget status filters show selection and remain readable in light mode. Project
   money uses compact rows on phones without losing the cash reconciliation caveat.
+
+## Signed-in UI review rollout
+
+Use Release Overview for record identity and next-action hierarchy, Artists
+Browse and Compare for distinct browsing and comparison jobs, and Catalog's
+drawer for focus return. Keep the shared shell and tokens; change one workflow
+at a time.
+
+1. **Controls and creation.** New Campaign sits above the board; a new workspace
+   sees one empty state instead of three empty lanes. New Campaign and New
+   Contact use the shared Dialog. Royalties Grouped and Flat use the same
+   selected control treatment as Budget. Accept when keyboard entry, Escape and
+   focus return work, both revenue states are readable and announced, and
+   campaign creation stays in view at desktop and phone sizes.
+2. **Forecast.** Keep the existing True Blue scenario only when its artist and
+   historical baseline are explicit. A different artist or release scope must
+   not silently reuse those numbers. Separate imported data from projections and
+   browser-local edits. Accept when the chart reflows at 390px and 320px, the
+   Tour scenario is keyboard-operable, and scoped and no-data cases are honest.
+3. **Section navigation and work queues.** Make Artist, Work, and Royalties
+   section URLs restore on reload and Back. Use real links for route changes and
+   shared tabs for inline views. Test Projects sections by keyboard. Put upcoming
+   release blockers and their reasons ahead of old cleanup on Today; keep its
+   release-check return path. Put the Grants worklist and Project views ahead
+   of setup tools without removing those tools.
+4. **Empty states and touch.** Bring Contacts and Data Quality in line with
+   Analytics: distinguish no records, no matches, and missing evidence. Keep
+   unknown funding distinct from covered funding in Projects. Bring primary
+   actions and section controls to 44px on phones without changing desktop
+   density. Verify populated, filtered, empty, read-only, and recoverable error
+   states in the integrated routes before marking them complete.
