@@ -42,6 +42,6 @@ const model = buildPersonalDashboardModel({
 }, preferences);
 ---
 
-<AppLayout>
+<AppLayout title="Dashboard">
   <PersonalDashboard client:load model={model} initialPreferences={preferences} canMutate={serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"]} />
 </AppLayout>

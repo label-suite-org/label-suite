@@ -23,6 +23,6 @@ const initialIssues = issueRows.map((issue) => ({
 const initialTargetOptions = targetOptions as DataQualityTargetOptions;
 ---
 
-<AppLayout>
+<AppLayout title="Data quality">
   <DataQualityWorkspace client:load initialIssues={initialIssues} connections={connections.map(({ auth_ref: _authRef, ...connection }) => connection)} targetOptions={initialTargetOptions} />
 </AppLayout>

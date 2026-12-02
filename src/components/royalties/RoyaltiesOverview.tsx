@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { RoyaltiesDashboard } from "../../server/royalties-dashboard-core";
 
 function formatMoney(value: number): string {
@@ -11,31 +11,46 @@ function matchLabel(matched: number, total: number): string {
   return `${matched}/${total}`;
 }
 
-function readinessLabel(dashboard: RoyaltiesDashboard): string {
-  if (dashboard.summary.splitIssueCount > 0) {
-    return `Not ready to pay — ${dashboard.summary.splitIssueCount} split issues block ${formatMoney(dashboard.summary.blockedNet)}`;
-  }
-  return "Ready to prepare payout — all Master splits balance to 100%";
-}
-
-export function RoyaltiesOverview({ dashboard }: { dashboard: RoyaltiesDashboard }) {
+export function RoyaltiesOverview({
+  dashboard,
+  hasPayoutPreview,
+  canImport,
+}: {
+  dashboard: RoyaltiesDashboard;
+  hasPayoutPreview: boolean;
+  canImport: boolean;
+}) {
   const { summary, topTracks } = dashboard;
+  if (!summary.rowCount) {
+    return (
+      <section aria-labelledby="royalty-payout-status" className="space-y-1">
+        <h2 id="royalty-payout-status" className="text-lg font-semibold">No statement reporting rows</h2>
+        <p className="text-sm text-muted-foreground">
+          Raw earnings in the ledger are separate from this payout preview.
+          {canImport ? " Import a statement to start reporting." : " The preview needs statement reporting rows."}
+        </p>
+      </section>
+    );
+  }
+
+  const blocked = summary.splitIssueCount > 0;
   const maxTrackNet = Math.max(...topTracks.map((track) => track.net), 0.01);
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <div className={`text-sm font-medium ${summary.readyToPay ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
-          <span className="inline-flex items-center gap-1.5">
-            {summary.readyToPay ? <ShieldCheck className="h-4 w-4" /> : <CircleAlert className="h-4 w-4" />}
-            {summary.readyToPay ? "Ready" : "Blocked"}
-          </span>
-        </div>
-        <h2 className="text-2xl font-semibold">{readinessLabel(dashboard)}</h2>
-        <p className="text-sm text-[var(--muted-foreground)]">
-          Payable preview excludes mechanical / MPAY rows and any work whose Master splits do not balance exactly to 100%.
+      <section aria-labelledby="royalty-payout-status" className="space-y-1">
+        <h2 id="royalty-payout-status" className="flex items-center gap-2 text-lg font-semibold">
+          {blocked && <CircleAlert className="size-4 text-destructive" aria-hidden="true" />}
+          {blocked ? "Split issues block payout preparation" : hasPayoutPreview ? "Master payout preview available" : "No payable Master rows"}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {blocked
+            ? `Review ${summary.splitIssueCount} split ${summary.splitIssueCount === 1 ? "issue" : "issues"} in Data Quality. Blocked net: ${formatMoney(summary.blockedNet)}.`
+            : hasPayoutPreview
+              ? "Review the calculated amounts in Payouts. This preview does not issue or record payments."
+              : "There are no unpaid, eligible Master amounts to preview. Review statement runs for the imported rows."}
         </p>
-      </div>
+      </section>
 
       <div className="grid gap-6 md:grid-cols-5">
         <div>

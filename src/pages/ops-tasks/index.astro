@@ -26,7 +26,8 @@ const initialTaskId = Astro.url.searchParams.get("task");
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Tasks">
+  <h1 class="mb-3 text-base font-semibold md:sr-only">Tasks</h1>
   <div class="space-y-6">
     <OpsTaskManager
       client:load

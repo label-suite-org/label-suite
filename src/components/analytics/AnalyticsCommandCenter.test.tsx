@@ -107,7 +107,7 @@ async function renderAnalytics(
   const root = createRoot(container);
 
   await act(async () => {
-    root.render(<AnalyticsCommandCenterView command={command} section={section} />);
+    root.render(<AnalyticsCommandCenterView command={command} section={section} search={search} />);
   });
 
   return {
@@ -167,9 +167,8 @@ describe("AnalyticsCommandCenter", () => {
     }, "?artist=artist-a&period=all", "overview");
 
     try {
-      const label = [...container.querySelectorAll("p")]
-        .find((node) => node.textContent === "Selected artist combined streams");
-      const card = label?.parentElement;
+      const card = [...container.querySelectorAll("summary")]
+        .find((node) => node.textContent?.startsWith("Selected artist combined streams"));
       expect(card?.textContent).toContain("Unavailable");
       expect(card?.textContent).toContain("Source data is stale");
       expect(card?.textContent).not.toContain("1,700");
@@ -188,9 +187,8 @@ describe("AnalyticsCommandCenter", () => {
     }, "?period=all", "overview");
 
     try {
-      const label = [...container.querySelectorAll("p")]
-        .find((node) => node.textContent === "Selected-period combined streams");
-      const card = label?.parentElement;
+      const card = [...container.querySelectorAll("summary")]
+        .find((node) => node.textContent?.startsWith("Selected-period combined streams"));
       expect(card?.textContent).toContain("Unavailable");
       expect(card?.textContent).toContain("Source data is incomplete");
       expect(card?.textContent).not.toContain("120");
@@ -235,7 +233,7 @@ describe("AnalyticsCommandCenter", () => {
     }
   });
 
-  it("keeps the selected-period percentage beside its value instead of indenting metadata", async () => {
+  it("shows the observed total and percentage before source notes are expanded", async () => {
     const dailySources = Array.from({ length: 14 }, (_, index) => ({
       date: `2026-07-${String(index + 1).padStart(2, "0")}`,
       platform: "spotify",
@@ -254,17 +252,14 @@ describe("AnalyticsCommandCenter", () => {
     }, "?period=7d", "overview");
 
     try {
-      const label = [...container.querySelectorAll("p")]
-        .find((node) => node.textContent === "Selected-period combined streams");
-      const card = label?.parentElement;
-      const value = [...(card?.querySelectorAll("p") ?? [])]
-        .find((node) => node.textContent === "140");
-      const delta = [...(card?.querySelectorAll("span") ?? [])]
-        .find((node) => node.textContent?.includes("↑ 100.0%"));
-
-      expect(value).toBeTruthy();
-      expect(delta).toBeTruthy();
-      expect(value?.parentElement).toBe(delta?.parentElement);
+      const row = [...container.querySelectorAll("summary")]
+        .find((node) => node.textContent?.startsWith("Selected-period combined streams"));
+      expect(row?.textContent).toContain("140");
+      expect(row?.textContent).toContain("↑ 100.0%");
+      expect(row?.closest("details")?.open).toBe(false);
+      row!.click();
+      expect(row?.closest("details")?.open).toBe(true);
+      expect(row?.closest("details")?.textContent).toContain("Sisense daily source mix");
     } finally {
       await cleanup(container, root);
     }
@@ -277,7 +272,7 @@ describe("AnalyticsCommandCenter", () => {
       expect(container.textContent).toContain("All available audience data");
       expect(container.textContent).toContain("no per-row dates or artist/release links");
       expect(container.querySelector('[aria-label="Filter analytics by artist"]')).toBeNull();
-      expect([...container.querySelectorAll("button")].some((button) => button.textContent === "7D")).toBe(false);
+      expect(container.querySelector('[aria-label="Reporting period"]')).toBeNull();
     } finally {
       await cleanup(container, root);
     }
@@ -401,7 +396,7 @@ describe("AnalyticsCommandCenter", () => {
       .join("");
 
     expect(html).not.toContain("Last seen: Waiting for import");
-    expect(html).toContain("Import freshness: <span class=\"font-medium text-green-700 dark:text-green-300\">current</span>");
+    expect(html).toContain("Import current");
   });
 
   it("keeps long catalogue/playlist/shazam labels readable without truncation", async () => {
@@ -554,20 +549,6 @@ describe("AnalyticsCommandCenter", () => {
     await cleanup(container, root);
   });
 
-  it("uses responsive grid breakpoints for chart and panel rows", async () => {
-    const { html, container, root } = await renderAnalytics({
-      ...baseInput,
-      dailySources: [
-        { date: "2026-07-04", platform: "spotify", source: "radio", streams: 100 },
-        { date: "2026-07-05", platform: "apple", source: "radio", streams: 50 },
-      ],
-    }, "?period=7d", "overview");
-
-    expect(html).toContain("md:grid-cols-2 xl:grid-cols-5");
-    expect(html).toContain("grid gap-4 md:grid-cols-2 xl:grid-cols-4");
-    await cleanup(container, root);
-  });
-
   it("renders explicit stale banner and actionable sync run link", async () => {
     const staleCommand: BuildAnalyticsCommandCenterInput = {
       ...baseInput,
@@ -579,15 +560,15 @@ describe("AnalyticsCommandCenter", () => {
       runHistory: [{ status: "completed", completedAt: "2026-06-01T08:00:00.000Z", rowsImported: 4, rowsInserted: 1, rowsUpdated: 0, rowsUnchanged: 0, filesDownloaded: 1, error: null }],
       dailySources: [{ date: "2026-07-05", platform: "spotify", source: "radio", streams: 120 }],
     };
-    const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={buildAnalyticsCommandCenter(staleCommand)} section="discovery" />);
+    const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={buildAnalyticsCommandCenter(staleCommand)} section="overview" />);
 
     expect(html).toContain("Affected source:");
     expect(html).toContain("Sisense playlists");
-    expect(html).toContain(`href="/analytics?section=data-health#analytics-sync-runs"`);
+    expect(html).toContain(`href="#analytics-sync-runs"`);
   });
 
-  it("clears filters to the current pathname", async () => {
-    stubWindow({ pathname: "/analytics", search: "?artist=artist-a&release=release-a&platform=spotify" });
+  it("clears object and platform filters without leaving the reporting section or resetting its period", async () => {
+    stubWindow({ pathname: "/analytics", search: "?section=trends&period=90d&artist=artist-a&release=release-a&platform=spotify" });
     const command = buildAnalyticsCommandCenter({
       ...baseInput,
       filter: { artistId: "artist-a", releaseId: "release-a", platforms: ["spotify"] },
@@ -610,7 +591,7 @@ describe("AnalyticsCommandCenter", () => {
       clearButton?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    expect((window.location as Location).href).toBe("/analytics");
+    expect((window.location as Location).href).toBe("/analytics?section=trends&period=90d");
 
     await cleanup(container, root);
   });
@@ -622,7 +603,7 @@ describe("AnalyticsCommandCenter", () => {
         filter: { artistId: "artist-a", platforms: ["spotify"] },
       },
       "?section=trends&period=30d&artist=artist-a&platform=spotify",
-      "trends",
+      "overview",
     );
 
     const releaseFilter = container.querySelector('button[aria-label="Filter analytics by release"]');
@@ -653,28 +634,53 @@ describe("AnalyticsCommandCenter", () => {
 
 it("offers an import entry point for missing data and retains failed-import guidance", () => {
   const empty = buildAnalyticsCommandCenter({ ...baseInput, tracks: [], cities: [], playlists: [], shazams: [], widgets: [], runHistory: [], totalRows: 0, totalWidgets: 0, totalLinkedTracks: 0, lastSeenAt: null });
-  const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
-  expect(html).toContain("No analytics data has been imported yet");
-  expect(html).toContain('href="/analytics?section=data-health"');
-  expect(html).not.toContain("Unavailable");
-  const failed = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
-  expect(failed).toContain("The latest import failed");
-  expect(failed).toContain("Review import");
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
+  expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
+  expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
+  expect(container.querySelector('a[href="#data-health"]')?.textContent).toBe("Import analytics");
+
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
+  expect(container.querySelector("h3")?.textContent).toBe("Latest import failed");
+  expect(container.querySelector('a[href="#analytics-sync-runs"]')?.textContent).toBe("Review import");
 });
 
 
-it("shows the provider conflict and recording scope instead of an artist headline", () => {
-  const command = buildAnalyticsCommandCenter({ ...baseInput, providerIntegrity: {
+it("keeps the overview warning and scoped Data Health link visible while reconciliation evidence is collapsed", async () => {
+  const { container, root } = await renderAnalytics({ ...baseInput, providerIntegrity: {
     status: "conflicting", artist: "Fixture Artist", track: "Recording A", dateRange: "14 Days", aggregation: "Daily", unmatchedCatalogueRows: 2,
     conflicts: [{ platform: "apple", reportedCatalogueSum: 20, dailyTrackSum: 75, difference: 55 }],
     reporting: [{ widgetKey: "apple-streams-source", from: "2026-07-01", through: "2026-07-02" }],
-  } });
-  const html = renderToStaticMarkup(<AnalyticsCommandCenterView command={command} section="overview" />);
-  expect(html).toContain("Provider totals conflict");
-  expect(html).toContain("Recording A");
-  expect(html).toContain("daily exceeds catalogue by 55");
-  expect(html).toContain("not worldwide totals");
-  expect(html).toContain("These are not lifetime counts");
-  expect(html).toContain("Artist totals are unverified");
-  expect(html).toContain("Catalogue rows retain combined-platform counts when a platform is selected.");
+  } }, "?section=overview&artist=artist-a&release=release-a&platform=spotify&period=7d");
+  try {
+    expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
+    const notice = container.querySelector("aside")!;
+    expect(notice.querySelector(":scope > div")?.textContent).toContain("Provider totals conflict");
+    expect(notice.querySelector(":scope > div")?.textContent).toContain("Artist totals and recommendations are withheld");
+    const link = notice.querySelector("a")!;
+    expect(link.textContent).toBe("Open Data Health");
+    expect(link.getAttribute("href")).toBe("#data-health");
+    expect(link.closest("details")).toBeNull();
+    const metric = [...container.querySelectorAll("summary")].find((node) => node.textContent?.startsWith("Selected recording · reported daily streams"));
+    expect(metric).toBeDefined();
+    expect(notice.compareDocumentPosition(metric!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const details = notice.querySelector("details")!;
+    const summary = details.querySelector("summary")!;
+    expect(details.open).toBe(false);
+    expect(summary.textContent).toContain("Source and reconciliation details");
+    summary.click();
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain("Recording A");
+    expect(details.textContent).toContain("daily exceeds catalogue by 55");
+    expect(details.textContent).toContain("Apple daily coverage: 2026-07-01 through 2026-07-02.");
+    expect(details.textContent).toContain("not worldwide totals");
+    expect(details.textContent).toContain("These are not lifetime counts");
+    expect(details.textContent).toContain("Catalogue rows retain combined-platform counts when a platform is selected.");
+    summary.click();
+    expect(details.open).toBe(false);
+    expect(container.textContent).toContain("Artist totals are unverified");
+  } finally {
+    await cleanup(container, root);
+  }
 });

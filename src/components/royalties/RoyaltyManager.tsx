@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 import { RoyaltyForm, type RoyaltyRecord } from "./RoyaltyForm";
 import { StatementImport } from "./StatementImport";
 import { PayoutView } from "./PayoutView";
@@ -15,6 +16,8 @@ import type { getRoyaltyPipelineSummary } from "../../server/royalty-ledger";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 const STATUS_STYLES: Record<string, string> = {
   paid: "text-emerald-700 dark:text-emerald-400",
   pending: "text-amber-700 dark:text-amber-400",
@@ -22,7 +25,19 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 type ViewMode = "grouped" | "flat";
-type ActiveTab = "overview" | "statementRuns" | "trackRevenue" | "payouts" | "dataQuality";
+const tabs = [
+  { id: "overview", label: "Overview" },
+  { id: "statement-runs", label: "Statement Runs" },
+  { id: "track-revenue", label: "Track Revenue" },
+  { id: "payouts", label: "Payouts" },
+  { id: "data-quality", label: "Data Quality" },
+] as const;
+type ActiveTab = typeof tabs[number]["id"];
+
+function readRoyaltyTab(params: URLSearchParams): ActiveTab {
+  const requested = params.get("tab");
+  return tabs.find(tab => tab.id === requested)?.id ?? "overview";
+}
 
 function formatMoney(value: string | number | null | undefined, currency?: string): string {
   if (value == null) return "—";
@@ -47,6 +62,7 @@ export function RoyaltyManager({
   artists,
   releases,
   canMutate = true,
+  initialSearch = "",
 }: {
   dashboard: RoyaltiesDashboard;
   pipeline: Awaited<ReturnType<typeof getRoyaltyPipelineSummary>>;
@@ -55,6 +71,7 @@ export function RoyaltyManager({
   artists: Array<{ id: string; name: string }>;
   releases: Array<{ id: string; title: string }>;
   canMutate?: boolean;
+  initialSearch?: string;
 }) {
   const [pipeline, setPipeline] = useState(initialPipeline);
   async function refreshPipeline() {
@@ -64,12 +81,11 @@ export function RoyaltyManager({
   }
   const [records, setRecords] = useState(initialRecords);
   const [creating, setCreating] = useState(false);
-  const [importing, setImporting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterSource, setFilterSource] = useState<string>("all");
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [activeTab, setActiveTab] = useWorkspaceTab(() => readRoyaltyTab(new URLSearchParams(initialSearch)), readRoyaltyTab);
   const [viewMode, setViewMode] = useState<ViewMode>("grouped");
 
   const sources = useMemo(() => {
@@ -121,87 +137,59 @@ export function RoyaltyManager({
 
   const editing = records.find((record) => record.id === editingId);
   const isGrouped = viewMode === "grouped";
-  const tabs: Array<{ id: ActiveTab; label: string }> = [
-    { id: "overview", label: "Overview" },
-    { id: "statementRuns", label: "Statement Runs" },
-    { id: "trackRevenue", label: "Track Revenue" },
-    { id: "payouts", label: "Payouts" },
-    { id: "dataQuality", label: "Data Quality" },
-  ];
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <PipelineStat label="Raw earnings" value={pipeline.earnings.rowCount.toLocaleString()} detail={`${pipeline.earnings.matchedCount.toLocaleString()} matched`} />
-        <PipelineStat label="Unmatched" value={pipeline.earnings.unmatchedCount.toLocaleString()} detail="needs attribution" />
-        <PipelineStat label="Imported net" value={pipeline.earningTotals.length ? pipeline.earningTotals.map(total => <span className="block break-all" key={total.currency}>{formatMoney(total.amount,total.currency)}</span>) : "No earnings"} detail={`${pipeline.imports.length} recent imports`} />
-        <PipelineStat label="Payee balances" value={pipeline.postedTotals.length ? pipeline.postedTotals.map(total => <span className="block break-all" key={total.currency}>{formatMoney(total.amount,total.currency)}</span>) : "No posted balances"} detail="Issued allocations less recorded payouts" />
-      </div>
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <div className="text-sm text-[var(--muted-foreground)]">
-            {records.length} imported reporting rows
-          </div>
+      {canMutate ? (
+        <div className="flex flex-wrap gap-2">
+          <StatementImport onImported={() => window.location.reload()} />
+          <Button variant="outline" className="max-md:min-h-11" onClick={() => setCreating(true)}>Add record</Button>
         </div>
-        {canMutate ? <div className="flex items-center gap-2">
-          <Button
-            onClick={() => setCreating(true)}
-            className="px-3 py-1.5 bg-[var(--foreground)] text-[var(--background)] text-xs font-medium rounded-lg hover:opacity-90"
-          >
-            + Add Record
-          </Button>
-          <Button
-            onClick={() => setImporting(true)}
-            className="px-3 py-1.5 border border-[var(--border)] text-xs font-medium rounded-lg hover:bg-[var(--muted)]"
-          >
-            Import Statement
-          </Button>
-        </div> : <p className="text-sm text-[var(--muted-foreground)]">Read-only for fundraiser</p>}
-      </div>
+      ) : <p className="text-sm text-muted-foreground">Read-only for fundraiser</p>}
 
-      <div className="flex gap-1 border-b border-[var(--border)] overflow-x-auto">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.id}
-            variant="ghost"
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
-              activeTab === tab.id
-                ? "border-b-2 border-[var(--foreground)] text-[var(--foreground)]"
-                : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-            }`}
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
-
-      {activeTab === "overview" && (
-        <div className="space-y-8">
-          <RoyaltiesOverview dashboard={dashboard} />
-          <RoyaltyDataQualityPanel dashboard={dashboard} />
+      <Tabs value={activeTab} onValueChange={value => setActiveTab(value as ActiveTab)} className="min-w-0 gap-6">
+        <div className="overflow-x-auto">
+          <TabsList variant="line" aria-label="Royalties sections" className="min-w-full justify-start border-b px-1 py-0 group-data-horizontal/tabs:h-11 md:group-data-horizontal/tabs:h-10">
+            {tabs.map(tab => <TabsTrigger key={tab.id} value={tab.id} className="h-11 flex-none px-2.5 md:h-8">{tab.label}</TabsTrigger>)}
+          </TabsList>
         </div>
-      )}
 
-      {activeTab === "statementRuns" && <div className="space-y-8"><StatementReview canMutate={canMutate} onChanged={refreshPipeline} /><StatementRunsView dashboard={dashboard} /></div>}
+        <TabsContent value="overview" className="space-y-6">
+          <RoyaltiesOverview dashboard={dashboard} hasPayoutPreview={payoutPreview.contacts.length > 0} canImport={canMutate} />
+          <section aria-labelledby="royalty-ledger-summary" className="space-y-3">
+            <h2 id="royalty-ledger-summary" className="text-lg font-semibold">Earnings ledger</h2>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <PipelineStat label="Raw earnings" value={pipeline.earnings.rowCount.toLocaleString()} detail={`${pipeline.earnings.matchedCount.toLocaleString()} matched`} />
+              <PipelineStat label="Unmatched" value={pipeline.earnings.unmatchedCount.toLocaleString()} detail="Needs attribution" />
+              <PipelineStat label="Imported net" value={pipeline.earningTotals.length ? pipeline.earningTotals.map(total => <span className="block break-all" key={total.currency}>{formatMoney(total.amount,total.currency)}</span>) : "No earnings"} detail={`${pipeline.imports.length} recent imports`} />
+              <PipelineStat label="Payee balances" value={pipeline.postedTotals.length ? pipeline.postedTotals.map(total => <span className="block break-all" key={total.currency}>{formatMoney(total.amount,total.currency)}</span>) : "No posted balances"} detail="Issued allocations less recorded payouts" />
+            </div>
+          </section>
+        </TabsContent>
 
-      {activeTab === "trackRevenue" && (
-        <div className="space-y-6">
-          <div className="flex items-center gap-2">
+        <TabsContent value="statement-runs" className="space-y-8">
+          <StatementReview canMutate={canMutate} onChanged={refreshPipeline} />
+          <StatementRunsView dashboard={dashboard} />
+        </TabsContent>
+
+        <TabsContent value="track-revenue" className="min-w-0 space-y-6">
+          <p className="text-sm text-muted-foreground">{records.length.toLocaleString()} imported reporting rows</p>
+          <div role="group" aria-label="Track revenue view" className="flex items-center gap-2">
             <Button
+              type="button"
+              variant={isGrouped ? "default" : "outline"}
+              aria-pressed={isGrouped}
+              className="max-md:min-h-11"
               onClick={() => setViewMode("grouped")}
-              className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                isGrouped ? "bg-[var(--foreground)] text-[var(--background)]" : "hover:bg-[var(--muted)] text-[var(--muted-foreground)]"
-              }`}
             >
               Grouped
             </Button>
             <Button
+              type="button"
+              variant={isGrouped ? "outline" : "default"}
+              aria-pressed={!isGrouped}
+              className="max-md:min-h-11"
               onClick={() => setViewMode("flat")}
-              className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                isGrouped ? "hover:bg-[var(--muted)] text-[var(--muted-foreground)]" : "bg-[var(--foreground)] text-[var(--background)]"
-              }`}
             >
               Flat
             </Button>
@@ -294,12 +282,10 @@ export function RoyaltyManager({
               </div>
             </>
           )}
-        </div>
-      )}
-
-      {activeTab === "payouts" && <PayoutView preview={payoutPreview} />}
-
-      {activeTab === "dataQuality" && <RoyaltyDataQualityPanel dashboard={dashboard} />}
+        </TabsContent>
+        <TabsContent value="payouts"><PayoutView preview={payoutPreview} /></TabsContent>
+        <TabsContent value="data-quality"><RoyaltyDataQualityPanel dashboard={dashboard} /></TabsContent>
+      </Tabs>
 
       {canMutate && creating && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setCreating(false)}>
@@ -319,14 +305,6 @@ export function RoyaltyManager({
         </div>
       )}
 
-      {canMutate && importing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setImporting(false)}>
-          <div className="bg-card rounded-2xl shadow-xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <h2 className="text-xl font-bold mb-4">Import Statement (CSV or TSV)</h2>
-            <StatementImport onClose={() => setImporting(false)} onImported={() => window.location.reload()} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

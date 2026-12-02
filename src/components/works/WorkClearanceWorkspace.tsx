@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -109,6 +110,17 @@ const weightMap: Record<string, number> = {
 const inputClass =
   "h-8 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm text-foreground outline-none transition-colors hover:border-border hover:bg-background focus:border-input focus:bg-background focus:ring-2 focus:ring-ring/10";
 
+const workTabs = ["publishing", "master", "credits", "recordings", "activity"] as const;
+
+function explicitWorkTab(params: URLSearchParams) {
+  const requested = params.get("tab");
+  return workTabs.find((tab) => tab === requested);
+}
+
+function readWorkTab(params: URLSearchParams) {
+  return explicitWorkTab(params) ?? parseWorkClearanceRoute(params.toString()).scope ?? "publishing";
+}
+
 export function WorkClearanceWorkspace({
   work,
   roles,
@@ -124,7 +136,11 @@ export function WorkClearanceWorkspace({
   canMutate?: boolean;
   initialSearch?: string;
 }) {
-  const [activeScope, setActiveScope] = useState<WorkClearanceFocus | "recordings" | "activity">("publishing");
+  const [activeScope, setActiveScope] = useWorkspaceTab(
+    () => readWorkTab(new URLSearchParams(initialSearch)),
+    readWorkTab,
+    ["scope", "focus"],
+  );
   const [roleRows, setRoleRows] = useState<RoleRow[]>(roles);
   const [modal, setModal] = useState<ModalState>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -160,17 +176,10 @@ export function WorkClearanceWorkspace({
   const nextFixes = buildNextFixes(publishing, master, unassignedCount, ready);
 
   useEffect(() => {
-    const applyRoute = () => {
-      const route = parseWorkClearanceRoute(window.location.search);
-      setActiveScope(route.scope ?? "publishing");
-      setPendingWorkFocus(route.scope);
-    };
-    applyRoute();
-    window.addEventListener("popstate", applyRoute);
-    return () => {
-      window.removeEventListener("popstate", applyRoute);
-    };
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const focus = explicitWorkTab(params) ? null : parseWorkClearanceRoute(params.toString()).scope;
+    setPendingWorkFocus(focus === activeScope ? focus : null);
+  }, [activeScope]);
 
   useEffect(() => {
     if (!pendingWorkFocus) return;
@@ -400,14 +409,12 @@ export function WorkClearanceWorkspace({
         </fieldset>
       </header>
 
-      <Tabs value={activeScope} onValueChange={value => { setActiveScope(value as typeof activeScope); setPendingWorkFocus(null); }} className="min-w-0 gap-5">
+      <Tabs value={activeScope} onValueChange={value => setActiveScope(value as typeof activeScope)} className="min-w-0 gap-5">
         <div className="overflow-x-auto border-b border-border">
-          <TabsList variant="line" aria-label="Work sections" className="h-11">
-            <TabsTrigger value="publishing">Publishing</TabsTrigger>
-            <TabsTrigger value="master">Master</TabsTrigger>
-            <TabsTrigger value="credits">Credits</TabsTrigger>
-            <TabsTrigger value="recordings">Recordings</TabsTrigger>
-            <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsList variant="line" aria-label="Work sections" className="p-0 group-data-horizontal/tabs:h-11 md:group-data-horizontal/tabs:h-8">
+            {workTabs.map((tab) => (
+              <TabsTrigger key={tab} value={tab} className="h-11 shrink-0 px-3 md:h-8">{tab[0].toUpperCase() + tab.slice(1)}</TabsTrigger>
+            ))}
           </TabsList>
         </div>
         <fieldset disabled={!canMutate} className="min-w-0">

@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Check } from "lucide-react";
 import {
   ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ReferenceArea, ResponsiveContainer,
+  Tooltip, ReferenceArea, ReferenceLine, ResponsiveContainer,
 } from "recharts";
 
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ const HIST = {
 };
 const FUTURE_MONTHS = ["2026-07","2026-08","2026-09","2026-10","2026-11","2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06"];
 const ALL_MONTHS = [...HIST_MONTHS, ...FUTURE_MONTHS];
+const LAST_BASELINE_MONTH = HIST_MONTHS[HIST_MONTHS.length - 1];
 
 const DEFAULT_PARAMS = {
   base_mo: 390000, foll_pace: 582, foll_low_mult: 0.7, foll_high_mult: 1.25,
@@ -110,9 +111,9 @@ function Slider({ label, value, min, max, step=1, unit="", onChange, format }: {
         <span className="text-xs font-semibold text-muted-foreground">{label}</span>
         <span className="text-sm font-bold text-foreground">{format ? format(value) : value.toLocaleString()}{unit}</span>
       </div>
-      <div className="relative h-1.5 bg-border rounded-full cursor-pointer">
+      <div className="relative h-1.5 cursor-pointer rounded-full bg-border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <div className="absolute left-0 h-full bg-primary rounded-full pointer-events-none" style={{ width: pct+"%" }} />
-        <Input type="range" min={min} max={max} step={step} value={value}
+        <Input aria-label={label} type="range" min={min} max={max} step={step} value={value}
           onChange={e => onChange(Number(e.target.value))}
           className="absolute inset-0 w-full opacity-0 cursor-pointer h-full" />
       </div>
@@ -126,12 +127,13 @@ function ChartTooltip({ active, payload, label, metric }: { active?: boolean; pa
   payload.forEach(p => { vals[p.dataKey] = p.value; });
   const m = METRICS[metric];
   const act = vals[m.act]; const base = vals[m.base]; const lo = vals[m.low]; const hi = vals[m.high];
+  const browserEntry = payload[0].payload?.month > LAST_BASELINE_MONTH;
   return (
     <div className="bg-card border border-border rounded-xl p-3 text-xs shadow-lg">
       <div className="font-bold mb-1.5 text-foreground">{label}</div>
-      {act != null && <div className="text-primary">● Actual: <b>{fmt(act)}</b></div>}
-      {base != null && <div className="text-primary/70">-- Forecast: <b>{fmt(base)}</b></div>}
-      {lo != null && hi != null && <div className="text-muted-foreground">Range: {fmt(lo)} – {fmt(hi)}</div>}
+      {act != null && <div className="text-primary">{browserEntry ? "Browser entry" : "Spotify for Artists"}: <b>{fmt(act)}</b></div>}
+      {base != null && <div className="text-primary">Forecast: <b>{fmt(base)}</b></div>}
+      {lo != null && hi != null && <div className="text-muted-foreground">Scenario range: {fmt(lo)} – {fmt(hi)}</div>}
     </div>
   );
 }
@@ -142,8 +144,14 @@ function TourMonthPicker({ value, onChange }: { value: string[]; onChange: (v: s
       {FUTURE_MONTHS.map(m => {
         const on = value.includes(m);
         return (
-          <Button key={m} onClick={() => onChange(on ? value.filter(x=>x!==m) : [...value,m].sort())}
-            className={`text-xs font-semibold px-2 py-1 rounded-full transition-colors cursor-pointer ${on ? "bg-amber-500 text-white border-amber-500" : "bg-card text-muted-foreground border-border"} border`}>
+          <Button
+            key={m}
+            type="button"
+            variant={on ? "default" : "outline"}
+            aria-pressed={on}
+            className="max-md:min-h-11"
+            onClick={() => onChange(on ? value.filter(x=>x!==m) : [...value,m].sort())}
+          >
             {fmtM(m)}
           </Button>
         );
@@ -154,9 +162,9 @@ function TourMonthPicker({ value, onChange }: { value: string[]; onChange: (v: s
 
 function KPI({ value, label, sub, highlight }: { value: string; label: string; sub?: string; highlight?: boolean }) {
   return (
-    <div className={`bg-card border rounded-2xl p-3.5 flex-1 min-w-[130px] ${highlight ? "border-primary/50" : "border-border"}`}>
-      <div className={`text-2xl font-black tracking-tight leading-none ${highlight ? "text-primary" : "text-foreground"}`}>{value}</div>
-      <div className="text-xs text-muted-foreground mt-1.5 font-semibold">{label}</div>
+    <div className={`min-w-0 rounded-lg border bg-card p-3 ${highlight ? "border-primary/50" : "border-border"}`}>
+      <div className={`text-2xl font-semibold tabular-nums tracking-tight ${highlight ? "text-primary" : "text-foreground"}`}>{value}</div>
+      <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
       {sub && <div className="text-xs text-primary mt-1 font-bold">{sub}</div>}
     </div>
   );
@@ -224,81 +232,114 @@ export default function TrueBlueForecast() {
 
   const latestActual = [...HIST_MONTHS.map((_,i)=>({ foll: HIST.foll[i], mal: HIST.mal[i], ml: HIST.ml[i], cum: HIST.cum[i] } as const)), ...addedMonths.map(a=>({ foll: a.foll ?? undefined, mal: a.mal ?? undefined, ml: a.ml ?? undefined, cum: undefined }))].slice(-1)[0];
   const nextMonth = (() => {
-    const last = addedMonths.length ? addedMonths[addedMonths.length-1].month : "2026-06";
+    const last = addedMonths.length ? addedMonths[addedMonths.length-1].month : LAST_BASELINE_MONTH;
     const [y,mo] = last.split("-").map(Number);
     return mo === 12 ? `${y+1}-01` : `${y}-${String(mo+1).padStart(2,"0")}`;
   })();
 
   const labelStyle = "text-xs font-bold text-muted-foreground block mb-1";
 
-  if (!loaded) return <div className="flex items-center justify-center h-[60vh] text-muted-foreground">Loading…</div>;
-
   return (
-    <div className="space-y-6">
-      {/* KPIs */}
-      <div className="flex flex-wrap gap-3">
-        <KPI value={fmt(latestActual?.foll ?? null)} label="Followers" sub={`+${params.foll_pace.toLocaleString()}/mo forecast`} />
-        <KPI value={fmt(latestActual?.mal ?? null)} label="Monthly active listeners" sub="plateaued ~42k" />
-        <KPI value={fmt(latestActual?.ml ?? null)} label="Monthly listeners" />
-        <KPI value={fmt(latestActual?.cum ?? null)} label="Cumulative streams" highlight />
-      </div>
+    <div className="relative min-w-0">
+      {!loaded && <p role="status" className="absolute top-0 text-sm text-muted-foreground">Loading forecast…</p>}
+      <div className={`min-w-0 space-y-6 ${loaded ? "" : "invisible"}`}>
+      <section aria-labelledby="forecast-values-heading" className="space-y-2">
+        <h3 id="forecast-values-heading" className="text-sm font-medium">
+          Latest values · {addedMonths.length ? `${fmtM(addedMonths[addedMonths.length - 1].month)} browser entry` : "Jun 2026 baseline"}
+        </h3>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <KPI value={fmt(latestActual?.foll ?? null)} label="Followers" sub={`+${params.foll_pace.toLocaleString()}/mo forecast`} />
+          <KPI value={fmt(latestActual?.mal ?? null)} label="Monthly active listeners" sub="plateaued ~42k" />
+          <KPI value={fmt(latestActual?.ml ?? null)} label="Monthly listeners" />
+          <KPI value={fmt(latestActual?.cum ?? null)} label="Cumulative streams" highlight />
+        </div>
+      </section>
 
       {/* Chart */}
-      <div className="bg-card border border-border rounded-2xl p-5">
-        <div className="flex flex-wrap gap-2 items-center mb-4">
-          {(Object.keys(METRICS) as MetricKey[]).map(key => (
-            <Button key={key} onClick={() => setMetric(key)}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full transition-colors ${metric===key ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
-              {METRICS[key].label}
-            </Button>
-          ))}
-          <div className="ml-auto flex items-center gap-2 text-xs font-semibold text-muted-foreground cursor-pointer select-none"
-            onClick={() => setShowTour(t => !t)}>
-            <div className={`w-9 h-5 rounded-full relative transition-colors ${showTour ? "bg-amber-500" : "bg-border"}`}>
-              <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${showTour ? "left-4" : "left-0.5"}`} />
-            </div>
-            Tour scenario
+      <section aria-labelledby="forecast-chart-heading" className="min-w-0 rounded-lg border bg-card p-3 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label="Forecast metric" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            {(Object.keys(METRICS) as MetricKey[]).map(key => (
+              <Button
+                key={key}
+                type="button"
+                variant={metric === key ? "default" : "outline"}
+                aria-pressed={metric === key}
+                className="h-auto min-w-0 whitespace-normal leading-tight max-md:min-h-11 sm:h-8 sm:whitespace-nowrap"
+                onClick={() => setMetric(key)}
+              >
+                {METRICS[key].label}
+              </Button>
+            ))}
           </div>
+          <Button
+            type="button"
+            variant={showTour ? "secondary" : "outline"}
+            aria-pressed={showTour}
+            aria-describedby="forecast-tour-display-note"
+            className="max-md:min-h-11"
+            onClick={() => setShowTour(t => !t)}
+          >
+            <Check aria-hidden="true" className={showTour ? "" : "invisible"} />
+            Highlight tour scenario
+          </Button>
         </div>
 
-        <div className="text-sm font-extrabold mb-0.5">{m.label}</div>
-        <div className="text-xs text-muted-foreground mb-3">{m.desc}</div>
+        <h3 id="forecast-chart-heading" className="text-base font-semibold">{m.label}</h3>
+        <p className="mb-3 text-sm text-muted-foreground">{m.desc}</p>
 
-        <ResponsiveContainer width="100%" height={340}>
-          <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke="var(--border)" vertical={false} />
-            <XAxis dataKey="label" tick={{ fontSize:11, fill:"var(--muted-foreground)" }} tickLine={false} axisLine={false} interval={2} />
-            <YAxis tickFormatter={v=>fmt(v)} tick={{ fontSize:11, fill:"var(--muted-foreground)" }} tickLine={false} axisLine={false} width={52} />
-            <Tooltip content={<ChartTooltip metric={metric} />} />
-            {showTour && params.tour_months.length > 0 && (() => {
-              const firstTour = chartData.find(d => d.isTour)?.label;
-              const lastTour  = [...chartData].reverse().find(d => d.isTour)?.label;
-              return firstTour ? <ReferenceArea x1={firstTour} x2={lastTour} fill="rgba(245,158,11,0.12)" label={{ value:"Fall tour", position:"insideTop", fill:"#f59e0b", fontSize:11, fontWeight:700 }} /> : null;
-            })()}
-            <Area type="monotone" dataKey={m.high} stroke="none" fill={showTour ? "rgba(245,158,11,0.15)" : "rgba(16,185,129,0.1)"} activeDot={false} />
-            <Area type="monotone" dataKey={m.low}  stroke="none" fill="var(--card)" activeDot={false} />
-            <Line type="monotone" dataKey={m.base} stroke="var(--primary)" strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={false} />
-            <Line type="monotone" dataKey={m.act} stroke="var(--primary)" strokeWidth={2.5} dot={false} connectNulls={false} />
-          </ComposedChart>
-        </ResponsiveContainer>
-
-        <div className="flex gap-4 mt-3 flex-wrap text-xs text-muted-foreground font-semibold">
-          <span><span className="inline-block w-4 border-t-2 border-primary align-middle mr-1"/>Actual</span>
-          <span><span className="inline-block w-4 border-t-2 border-dashed border-primary align-middle mr-1"/>Forecast</span>
-          <span><span className="inline-block w-3.5 h-2.5 rounded-sm bg-primary/10 align-middle mr-1"/>Scenario band</span>
-          {showTour && <span><span className="inline-block w-3.5 h-2.5 rounded-sm bg-amber-100 border border-amber-500 align-middle mr-1"/>Tour window</span>}
+        <div className="h-64 min-w-0 sm:h-[340px]">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <ComposedChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize:11, fill:"var(--muted-foreground)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={12} tickMargin={6} />
+              <YAxis tickFormatter={v=>fmt(v)} tick={{ fontSize:11, fill:"var(--muted-foreground)" }} tickLine={false} axisLine={false} width={44} />
+              <Tooltip content={<ChartTooltip metric={metric} />} />
+              {showTour && params.tour_months.length > 0 && (() => {
+                const firstTour = chartData.find(d => d.isTour)?.label;
+                const lastTour  = [...chartData].reverse().find(d => d.isTour)?.label;
+                if (!firstTour) return null;
+                return firstTour === lastTour
+                  ? <ReferenceLine x={firstTour} stroke="var(--warning-foreground)" strokeDasharray="3 3" />
+                  : <ReferenceArea x1={firstTour} x2={lastTour} fill="var(--warning-foreground)" fillOpacity={0.12} stroke="none" />;
+              })()}
+              <Area type="monotone" dataKey={m.high} stroke="none" fill="var(--primary)" fillOpacity={0.15} activeDot={false} />
+              <Area type="monotone" dataKey={m.low} stroke="none" fill="var(--card)" fillOpacity={1} activeDot={false} />
+              <Line type="monotone" dataKey={m.base} stroke="var(--primary)" strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={false} />
+              <Line
+                type="monotone"
+                dataKey={m.act}
+                stroke="var(--primary)"
+                strokeWidth={2.5}
+                connectNulls={false}
+                dot={addedMonths.length > 0 ? ({ cx, cy, payload }) =>
+                  payload?.month > LAST_BASELINE_MONTH && typeof cx === "number" && typeof cy === "number"
+                    ? <circle cx={cx} cy={cy} r={4} fill="var(--card)" stroke="var(--primary)" strokeWidth={2} />
+                    : null : false}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
-      </div>
+
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <span><span className="mr-1 inline-block w-4 border-t-2 border-primary align-middle" aria-hidden="true" />Spotify history</span>
+          {addedMonths.length > 0 && <span><span className="mr-1 inline-block size-2 rounded-full border-2 border-primary align-middle" aria-hidden="true" />Browser entry</span>}
+          <span><span className="mr-1 inline-block w-4 border-t-2 border-dashed border-primary align-middle" aria-hidden="true" />Forecast</span>
+          <span><span className="mr-1 inline-block h-2.5 w-3.5 rounded-sm bg-primary/15 align-middle" aria-hidden="true" />Scenario range</span>
+          {showTour && params.tour_months.length > 0 && <span><span className="mr-1 inline-block h-2.5 w-3.5 rounded-sm bg-warning-foreground/12 align-middle" aria-hidden="true" />Tour window</span>}
+        </div>
+        <p id="forecast-tour-display-note" className="mt-2 text-xs text-muted-foreground">Highlighting marks the tour window only. Tour assumptions still apply to the scenario range.</p>
+      </section>
 
       {/* Panel nav */}
-      <div className="flex gap-2 border-b border-border">
-        {[["params","Parameters"],["add","Add month"],["log",`Data log (${addedMonths.length})`] as const].map(([k,l]) => (
-          <Button key={k} onClick={()=>setPanel(k)}
-            className={`text-xs font-bold px-3 py-2 -mb-px transition-colors ${panel===k ? "border-b-2 border-primary text-primary" : "text-muted-foreground"}`}>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2" role="group" aria-label="Forecast inputs">
+        {[["params","Assumptions"],["add","Add month"],["log",`Data log (${addedMonths.length})`] as const].map(([k,l]) => (
+          <Button key={k} type="button" variant={panel === k ? "secondary" : "ghost"} aria-pressed={panel === k}
+            onClick={()=>setPanel(k)} className="max-md:min-h-11">
             {l}
           </Button>
         ))}
-        {saved && <span className="inline-flex items-center gap-1 self-center ml-auto text-xs font-bold text-green-600"><Check className="h-3.5 w-3.5" />Saved</span>}
+        {saved && <span role="status" className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-success-foreground"><Check className="size-3.5" aria-hidden="true" />Saved in this browser</span>}
       </div>
 
       {/* Forecast parameters */}
@@ -322,8 +363,8 @@ export default function TrueBlueForecast() {
             <Slider label="Tour uplift" value={params.mal_tour_uplift} min={0} max={80} unit="%" onChange={v=>setP("mal_tour_uplift",v)} />
           </div>
           <div className="bg-card border border-border rounded-2xl p-4">
-            <div className="font-extrabold text-sm mb-1">Fall 2026 tour</div>
-            <div className="text-xs text-muted-foreground mb-3">Select which months get the tour uplift applied.</div>
+            <div className="font-extrabold text-sm mb-1">Tour assumptions</div>
+            <div className="text-xs text-muted-foreground mb-3">Select the months that receive the assumed tour uplift.</div>
             <Slider label="Stream & listener uplift" value={params.tour_uplift} min={0} max={100} unit="%" onChange={v=>setP("tour_uplift",v)} />
             <Slider label="Post-tour retention" value={params.post_tour_decay} min={0} max={100} unit="%" onChange={v=>setP("post_tour_decay",v)} />
             <div className="text-xs font-bold text-muted-foreground mt-1">Tour months</div>
@@ -340,19 +381,19 @@ export default function TrueBlueForecast() {
       {panel === "add" && (
         <div className="bg-card border border-border rounded-2xl p-4 max-w-lg">
           <p className="text-sm text-muted-foreground mb-4">
-            Enter end-of-month Spotify figures when new data arrives. They'll be added to the chart as actuals and shift the forecast window forward.
+            Enter end-of-month Spotify figures. Entries stay in this browser. Months in the July 2026–June 2027 planning window are plotted as browser entries, not as imported Spotify history.
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className={labelStyle}>Month (YYYY-MM)</label>
-              <Input placeholder={nextMonth} value={form.month} onChange={e=>setForm(f=>({...f,month:e.target.value}))}
-                className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background" />
+              <label htmlFor="forecast-month" className={labelStyle}>Month (YYYY-MM)</label>
+              <Input id="forecast-month" placeholder={nextMonth} value={form.month} onChange={e=>setForm(f=>({...f,month:e.target.value}))}
+                className="bg-background" />
             </div>
-            {([["foll","Followers (end of month)"],["mal","Monthly active listeners"],["ml","Monthly listeners"],["streams","Streams (monthly total)"],["saves","Saves (monthly total, optional)"]] as [string,string][]).map(([k,l]) => (
-              <div key={k}>
-                <label className={labelStyle}>{l}</label>
-                <Input type="number" placeholder="—" value={(form as any)[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-                  className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background" />
+            {([["foll","Followers (end of month)"],["mal","Monthly active listeners"],["ml","Monthly listeners"],["streams","Streams (monthly total)"],["saves","Saves (monthly total, optional)"]] as const).map(([k,l]) => (
+              <div key={k} className="min-w-0">
+                <label htmlFor={`forecast-${k}`} className={labelStyle}>{l}</label>
+                <Input id={`forecast-${k}`} type="number" placeholder="—" value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
+                  className="bg-background" />
               </div>
             ))}
           </div>
@@ -368,7 +409,7 @@ export default function TrueBlueForecast() {
       {panel === "log" && (
         <div>
           {addedMonths.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No months added yet. Use the <b>Add month</b> tab when new Spotify data comes in.</p>
+            <p className="text-muted-foreground text-sm">No months have been entered in this browser. Use <b>Add month</b> when new Spotify data comes in.</p>
           ) : (
             <div className="overflow-x-auto bg-card border border-border rounded-2xl">
               <table className="w-full text-sm">
@@ -401,8 +442,9 @@ export default function TrueBlueForecast() {
       )}
 
       <p className="text-xs text-muted-foreground border-t border-border pt-4 leading-relaxed">
-        <b>Methodology.</b> Historical figures are actual Spotify for Artists data (Jan 2024 – Jun 2026). Forecasts use linear trend projection for followers, near-flat baseline for monthly active listeners (plateaued in late 2025), and a scenario band around the recent 6-month average for streams. Tour uplift is illustrative. All parameters and added data persist in your browser.
+        <b>Methodology.</b> Forecasts use linear trend projection for followers, a near-flat baseline for monthly active listeners (plateaued in late 2025), and a scenario band around recent monthly streams. Tour uplift is illustrative. Projections are not provider-reported results.
       </p>
+    </div>
     </div>
   );
 }

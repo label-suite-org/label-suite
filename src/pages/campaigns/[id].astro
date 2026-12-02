@@ -122,7 +122,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 }
 ---
 
-<AppLayout>
+<AppLayout title={campaign?.campaign_name ?? "Campaign not found"}>
   {!campaign ? <p class="text-muted-foreground">Campaign not found.</p> : (
     <div class="campaign-workspace flex min-w-0 border-y border-border bg-background lg:-mx-6 lg:min-h-[calc(100vh-3rem)]">
       <CampaignContextRail client:load campaigns={campaignRailItems} selectedId={id} />

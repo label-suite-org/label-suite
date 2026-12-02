@@ -21,7 +21,8 @@ const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows]
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Royalties">
+  <h1 class="mb-3 text-base font-semibold md:sr-only">Royalties</h1>
   <div class="space-y-6">
     <RoyaltyManager
       client:load
@@ -32,6 +33,7 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
       artists={artistRows}
       releases={releaseRows}
       canMutate={canMutate}
+      initialSearch={Astro.url.search}
     />
   </div>
 </AppLayout>

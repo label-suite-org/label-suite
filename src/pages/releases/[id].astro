@@ -48,7 +48,7 @@ const pitchRowsForClient = pitchRows.map((pitch) => ({
 }));
 ---
 
-<AppLayout>
+<AppLayout title={release?.title ?? "Release not found"}>
   {!release ? <p class="text-muted-foreground">Release not found.</p> : (
     <ReleaseWorkspace
       client:load

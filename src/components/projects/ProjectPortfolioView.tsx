@@ -1,5 +1,6 @@
 import { CalendarDays, CircleAlert, FolderKanban, MapPin, UserRound } from "lucide-react";
 import { projectTypeLabels } from "../../lib/projects-events-core";
+import { formatRecordedProjectAmount, getRecordedProjectAmounts } from "./ProjectMoneySummary";
 import type { ProjectEventRecord, ProjectRecord } from "./ProjectsEventsWorkspace";
 
 function formatDateRange(start?: string | null, end?: string | null) {
@@ -34,7 +35,7 @@ export function ProjectPortfolioView({ projects, events = [] }: { projects: Proj
           ? projectTypeLabels[project.project_type as keyof typeof projectTypeLabels]
           : "Project";
         const nextEvent = events.find((event) => event.project_id === project.id && event.start_date >= new Date().toISOString().slice(0, 10));
-        const budgetGap = Math.max(0, (project.total_planned ?? 0) - (project.baseline_funding ?? 0));
+        const { gap } = getRecordedProjectAmounts(project);
         return (
           <a
             key={project.id}
@@ -56,7 +57,7 @@ export function ProjectPortfolioView({ projects, events = [] }: { projects: Proj
               <p className="flex items-center gap-2"><CalendarDays className="size-3.5" />{formatDateRange(project.start_date, project.end_date)}</p>
               <p className="flex items-center gap-2"><MapPin className="size-3.5" />{project.location_name || "Location not set"}</p>
               <p>Health: <span className="capitalize text-foreground">{(project.health || "on_track").replaceAll("_", " ")}</span></p>
-              <p>Budget position: <span className="text-foreground">{budgetGap ? `${budgetGap.toLocaleString()} ${String(project.currency || "USD")} gap` : "Covered / not set"}</span></p>
+              <p>Gap vs. baseline: <span className="text-foreground">{gap == null ? "Cannot calculate" : formatRecordedProjectAmount(gap, project.currency)}</span></p>
               <p>Next event: <span className="text-foreground">{nextEvent ? `${nextEvent.title} · ${formatDateRange(nextEvent.start_date, null)}` : "None scheduled"}</span></p>
               <p>Next owned action: <span className="text-foreground">{project.next_owned_action || "None assigned"}</span></p>
               <p className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-3.5 shrink-0" /><span>Blockers: <span className="text-foreground">{project.blockers?.length ? project.blockers.join(" · ") : "None"}</span></span></p>

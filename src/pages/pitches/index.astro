@@ -1,14 +1,65 @@
 ---
+import PageRecovery from "../../components/PageRecovery.astro";
 import AppLayout from "../../layouts/AppLayout.astro";
+import { HttpError } from "../../server/errors";
 import { requireMutateRole } from "../../server/tenant";
 import { listPitches, pitchOptions } from "../../server/pitches";
-const org = requireMutateRole(Astro.locals);
-const campaign = Astro.url.searchParams.get("campaign"), sync = Astro.url.searchParams.get("sync");
-const options = await pitchOptions(org, campaign, sync);
-const rows = await listPitches(org, campaign, sync);
-const query = new URLSearchParams(campaign ? { campaign } : { sync: sync! }).toString();
-const parent = campaign ? `/campaigns/${encodeURIComponent(campaign)}?tab=pitches` : `/sync/${encodeURIComponent(sync!)}`;
+
+async function loadPitches() {
+  try {
+    const org = requireMutateRole(Astro.locals);
+    const campaigns = Astro.url.searchParams.getAll("campaign");
+    const syncDeals = Astro.url.searchParams.getAll("sync");
+    const contextId = campaigns[0] ?? syncDeals[0];
+    if (campaigns.length + syncDeals.length !== 1 || !contextId?.trim()) {
+      return { status: 400 } as const;
+    }
+
+    const campaign = campaigns[0] ?? null;
+    const sync = syncDeals[0] ?? null;
+    const options = await pitchOptions(org, campaign, sync);
+    const rows = await listPitches(org, campaign, sync);
+    const query = new URLSearchParams(campaign ? { campaign: contextId } : { sync: contextId }).toString();
+    const parent = campaign
+      ? `/campaigns/${encodeURIComponent(contextId)}?tab=pitches`
+      : `/sync/${encodeURIComponent(contextId)}`;
+    return { status: 200, options, rows, query, parent } as const;
+  } catch (error) {
+    if (!(error instanceof HttpError) || (error.status !== 403 && error.status !== 404)) throw error;
+    return { status: error.status } as const;
+  }
+}
+
+const result = await loadPitches();
+if (result.status !== 200) Astro.response.status = result.status;
+const title = result.status === 200 ? "Pitches"
+  : result.status === 400 ? "Choose where to open pitches"
+  : result.status === 404 ? "Pitch context unavailable"
+  : "Pitches access required";
 ---
-<AppLayout><div class="mx-auto max-w-4xl space-y-6"><a href={parent} class="text-sm underline">← {options.contextTitle}</a><header class="flex flex-wrap items-center justify-between gap-3"><div><h1 class="text-2xl font-semibold">Pitches</h1><p class="text-muted-foreground">Music selections and follow-up for {options.contextTitle}.</p></div><a class="rounded-md bg-primary px-4 py-2 text-primary-foreground" href={`/pitches/new?${query}`}>New pitch</a></header>
-{rows.length ? <ul class="divide-y rounded-md border">{rows.map(row => <li class="space-y-1 p-4"><a class="font-semibold underline" href={`/pitches/${row.id}`}>{row.title}</a><p>{row.recipient} · {row.status} · Link: {row.link_state}</p>{row.sent_date && <p class="text-sm">Sent {row.sent_date}</p>}{row.next_action && <p class="text-sm text-muted-foreground">{row.next_action}{row.due_date ? ` · ${row.due_date}` : ""} · {row.task_status}</p>}</li>)}</ul> : <p class="rounded-md border p-6 text-muted-foreground">No pitches yet. Choose exact recordings and prepare the first listening page.</p>}
-</div></AppLayout>
+
+<AppLayout title={title}>
+  {result.status === 200 ? (
+    <div class="mx-auto max-w-4xl space-y-6">
+      <a href={result.parent} class="text-sm underline">← {result.options.contextTitle}</a>
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-semibold">Pitches</h1>
+          <p class="text-muted-foreground">Music selections and follow-up for {result.options.contextTitle}.</p>
+        </div>
+        <a class="rounded-md bg-primary px-4 py-2 text-primary-foreground" href={`/pitches/new?${result.query}`}>New pitch</a>
+      </header>
+      {result.rows.length ? <ul class="divide-y rounded-md border">{result.rows.map(row => <li class="space-y-1 p-4"><a class="font-semibold underline" href={`/pitches/${row.id}`}>{row.title}</a><p>{row.recipient} · {row.status} · Link: {row.link_state}</p>{row.sent_date && <p class="text-sm">Sent {row.sent_date}</p>}{row.next_action && <p class="text-sm text-muted-foreground">{row.next_action}{row.due_date ? ` · ${row.due_date}` : ""} · {row.task_status}</p>}</li>)}</ul> : <p class="rounded-md border p-6 text-muted-foreground">No pitches yet. Choose exact recordings and prepare the first listening page.</p>}
+    </div>
+  ) : (
+    <PageRecovery
+      heading={title}
+      description={result.status === 403 ? "Only workspace owners and operators can open pitches."
+        : result.status === 404 ? "The linked campaign, sync opportunity, or release is no longer available in this workspace."
+        : "Open the Pitches tab in a campaign or start from a sync opportunity."}
+      links={result.status === 403
+        ? [{ href: "/today", label: "Back to Today" }]
+        : [{ href: "/campaigns", label: "Browse campaigns" }, { href: "/sync", label: "Browse sync opportunities" }]}
+    />
+  )}
+</AppLayout>

@@ -37,8 +37,10 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { parseAnalyticsSection } from "../lib/analytics-workspace";
+import { ANALYTICS_FORECAST_BASELINE, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
+import { buttonVariants } from "../components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 
 const orgId = Astro.locals.orgId!;
 const spotifyImportService = createSpotifyAnalyticsImportService();
@@ -95,57 +97,64 @@ const [
   createProductionSisenseTrackSnapshotService().listLatestByArtist(orgId),
   releaseParam ? Promise.resolve([]) : listNativeMusicCatalogues(orgId, artistParam),
 ]);
+
+const forecastScope = resolveAnalyticsForecastScope(url, artists);
 ---
 
-<AppLayout>
-  <div class="space-y-10">
+<AppLayout title="Analytics">
+  <div class="min-w-0 space-y-10">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>
       {sandboxState.enabled && <AnalyticsSandboxBanner />}
-      <AnalyticsWorkspaceNav activeSection={activeSection} currentUrl={url} />
+      <AnalyticsWorkspaceNav />
     </div>
 
-    {activeSection === "overview" && (
-      <>
+    <div id="overview" class="space-y-6">
+        <AnalyticsCommandCenterView client:load command={commandCenter} section="overview" search={url.search} />
         <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="overview" />
-        <AnalyticsOperations client:only="react" royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
-      </>
-    )}
+        <AnalyticsOperations client:visible royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
+    </div>
 
-    {activeSection === "trends" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="trends" />
-      </>
-    )}
+    {(["trends", "audience", "discovery"] as const).map(section => (
+      <div id={section} class="border-t border-border pt-6">
+        <AnalyticsCommandCenterView command={commandCenter} section={section} search={url.search} />
+      </div>
+    ))}
 
-    {activeSection === "audience" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="audience" />
-      </>
-    )}
-
-    {activeSection === "discovery" && (
-      <>
-        <AnalyticsCommandCenterView client:only="react" command={commandCenter} section="discovery" />
-      </>
-    )}
-
-    {activeSection === "forecast" && (
-      <section aria-labelledby="analytics-forecast-heading" class="space-y-6">
-        <div>
-          <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Scenario planning</p>
-          <h2 id="analytics-forecast-heading" class="mt-1 text-2xl font-semibold tracking-tight">Forecast</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Local planning scenarios based on the displayed historical baseline. Forecasts are editable projections, not imported source truth.
-          </p>
+      <section id="forecast" aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6 border-t border-border pt-6">
+        <div class="space-y-1">
+          <h2 id="analytics-forecast-heading" class="text-lg font-semibold tracking-tight">
+            {forecastScope.status === "available" ? `${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Forecast"}
+          </h2>
+          {forecastScope.status === "available" && (
+            <p class="max-w-prose text-sm text-muted-foreground">
+              Artist-wide baseline: {ANALYTICS_FORECAST_BASELINE.source} · {ANALYTICS_FORECAST_BASELINE.period}.
+              Forecast assumptions and manually added months are kept in this browser only, not in imported analytics.
+            </p>
+          )}
         </div>
-        <TrueBlueForecast client:only="react" />
+        {forecastScope.status === "available" ? (
+          <TrueBlueForecast client:visible />
+        ) : (
+          <Empty className="items-start px-0 text-left">
+            <EmptyHeader className="items-start">
+              <EmptyTitle><h3>No forecast for this scope</h3></EmptyTitle>
+              <EmptyDescription>
+                {forecastScope.status === "unsupported-scope"
+                  ? `The ${ANALYTICS_FORECAST_BASELINE.artist} baseline covers the artist across releases on Spotify. It does not apply to the selected filters.`
+                  : "No supported historical baseline is available in this workspace."}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent className="items-start">
+              <a href={forecastScope.href} class={buttonVariants({ variant: "outline", className: "max-md:min-h-11" })}>
+                {forecastScope.status === "unsupported-scope" ? `View ${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Back to Analytics Overview"}
+              </a>
+            </EmptyContent>
+          </Empty>
+        )}
       </section>
-    )}
 
-    {activeSection === "data-health" && (
-      <section aria-labelledby="analytics-data-health-heading" class="space-y-8">
+      <section id="data-health" aria-labelledby="analytics-data-health-heading" class="space-y-8 border-t border-border pt-6">
         <div>
           <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Trust and remediation</p>
           <h2 id="analytics-data-health-heading" class="mt-1 text-2xl font-semibold tracking-tight">Data Health</h2>
@@ -156,11 +165,11 @@ const [
         <div id="native-music-import">
           <NativeMusicImport client:load artists={artists} selectedArtistId={artistParam} />
         </div>
-        <SpotifyCsvImport client:only="react" artists={artists} latestImports={latestSpotifyAudienceImports} />
-        <SisenseTrackSnapshotImport client:only="react" artists={artists} latestImports={latestSisenseTrackSnapshotImports} />
-        <AnalyticsDataQuality client:only="react" report={dataQuality} />
+        <SpotifyCsvImport client:visible artists={artists} latestImports={latestSpotifyAudienceImports} />
+        <SisenseTrackSnapshotImport client:visible artists={artists} latestImports={latestSisenseTrackSnapshotImports} />
+        <AnalyticsDataQuality client:visible report={dataQuality} />
         <div id="analytics-sync-runs">
-          <SyncRunsLog client:only="react" runs={runHistory} />
+          <SyncRunsLog client:visible runs={runHistory} />
         </div>
         <details class="group border-t border-[var(--border)] pt-5">
           <summary class="cursor-pointer list-none">
@@ -194,6 +203,11 @@ const [
           </div>
         </details>
       </section>
-    )}
   </div>
+  <script is:inline define:vars={{ activeSection }}>
+    // Older bookmarks use ?section=. Preserve specific targets such as an import form.
+    if (activeSection !== "overview" && !location.hash) {
+      location.replace(`#${activeSection}`);
+    }
+  </script>
 </AppLayout>

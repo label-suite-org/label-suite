@@ -11,7 +11,7 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
 const contactOptions = canMutate ? await listContactOptions(orgId) : [];
 ---
 
-<AppLayout>
+<AppLayout title="Artists">
   <div class="space-y-6">
     <h1 class="text-base font-semibold md:sr-only">Artists</h1>
 

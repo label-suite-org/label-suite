@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarDays,
@@ -18,10 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 type FilterMode = "all" | "upcoming" | "ready" | "attention" | "released";
 type SortMode = "date" | "readiness" | "budget" | "title";
+
+const RELEASES_PER_PAGE = 24;
+const COVER_SIZE = 800;
 
 function dateLabel(value: string | null): string {
   if (!value) return "No date";
@@ -115,6 +116,8 @@ export function ReleaseRoster({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [sort, setSort] = useState<SortMode>("date");
+  const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLUListElement>(null);
 
   const [routeReady, setRouteReady] = useState(false);
   useEffect(() => {
@@ -125,20 +128,14 @@ export function ReleaseRoster({
       const nextSort = params.get("sort") as SortMode;
       setFilter(["all", "upcoming", "ready", "attention", "released"].includes(nextFilter) ? nextFilter : "all");
       setSort(["date", "readiness", "budget", "title"].includes(nextSort) ? nextSort : "date");
+      const nextPage = Number(params.get("page"));
+      setPage(Number.isSafeInteger(nextPage) && nextPage > 0 ? nextPage : 1);
     };
     restore();
     setRouteReady(true);
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  useEffect(() => {
-    if (!routeReady) return;
-    const url = new URL(window.location.href);
-    for (const [key, value] of [["q", query], ["filter", filter === "all" ? "" : filter], ["sort", sort === "date" ? "" : sort]]) {
-      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
-    }
-    window.history.replaceState(window.history.state, "", url);
-  }, [query, filter, sort, routeReady]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -172,6 +169,30 @@ export function ReleaseRoster({
       });
   }, [filter, query, releases, sort]);
 
+  const pageCount = Math.max(1, Math.ceil(visible.length / RELEASES_PER_PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * RELEASES_PER_PAGE;
+
+  useEffect(() => {
+    if (!routeReady) return;
+    const url = new URL(window.location.href);
+    for (const [key, value] of [
+      ["q", query],
+      ["filter", filter === "all" ? "" : filter],
+      ["sort", sort === "date" ? "" : sort],
+      ["page", currentPage > 1 ? String(currentPage) : ""],
+    ]) {
+      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }, [query, filter, sort, currentPage, routeReady]);
+
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    gridRef.current?.focus({ preventScroll: true });
+    gridRef.current?.scrollIntoView({ block: "start" });
+  }
+
   return (
     <div className="space-y-6">
       <section className="border-b border-border pb-4">
@@ -180,7 +201,7 @@ export function ReleaseRoster({
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setQuery(event.target.value); setPage(1); }}
               aria-label="Search releases"
               placeholder="Search the record catalog..."
               className="w-full pl-9"
@@ -188,73 +209,113 @@ export function ReleaseRoster({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Select value={filter} onValueChange={value => setFilter((value ?? "all") as FilterMode)} aria-label="Filter releases by status" className="max-sm:w-full" options={[{ value: "all", label: "All records" }, { value: "upcoming", label: "Upcoming" }, { value: "ready", label: "Ready" }, { value: "attention", label: "Needs care" }, { value: "released", label: "Released" }]} />
-            <Select value={sort} onValueChange={value => setSort((value ?? "date") as SortMode)} aria-label="Sort releases" className="max-sm:w-full" options={[{ value: "date", label: "Release date" }, { value: "readiness", label: "Most urgent" }, { value: "budget", label: "Budget" }, { value: "title", label: "Title" }]} />
+            <Select value={filter} onValueChange={value => { setFilter((value ?? "all") as FilterMode); setPage(1); }} aria-label="Filter releases by status" className="max-sm:w-full" options={[{ value: "all", label: "All records" }, { value: "upcoming", label: "Upcoming" }, { value: "ready", label: "Ready" }, { value: "attention", label: "Needs care" }, { value: "released", label: "Released" }]} />
+            <Select value={sort} onValueChange={value => { setSort((value ?? "date") as SortMode); setPage(1); }} aria-label="Sort releases" className="max-sm:w-full" options={[{ value: "date", label: "Release date" }, { value: "readiness", label: "Most urgent" }, { value: "budget", label: "Budget" }, { value: "title", label: "Title" }]} />
             {canMutate ? <ReleaseCreateDialog artists={artists} parentReleases={releases} /> : <ReadOnlyNotice />}
           </div>
         </div>
       </section>
 
       {visible.length ? (
-        <ReleaseRows releases={visible} artists={artists} canMutate={canMutate} />
+        <div className="@container space-y-6">
+          <ul
+            ref={gridRef}
+            role="list"
+            aria-label="Release artwork"
+            tabIndex={-1}
+            className="grid scroll-mt-20 grid-cols-2 items-start gap-x-3 gap-y-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring @min-[36rem]:grid-cols-3 @min-[36rem]:gap-x-6 @min-[56rem]:grid-cols-4 @min-[76rem]:grid-cols-5"
+          >
+            {visible.slice(pageStart, pageStart + RELEASES_PER_PAGE).map((release, index) => (
+              <ReleaseTile key={release.id} release={release} artists={artists} parentReleases={releases} canMutate={canMutate} eager={currentPage === 1 && index < 4} />
+            ))}
+          </ul>
+          {pageCount > 1 && (
+            <nav aria-label="Release pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-sm text-muted-foreground" role="status">{pageStart + 1}–{Math.min(pageStart + RELEASES_PER_PAGE, visible.length)} of {visible.length} releases</p>
+              <div className="flex gap-2">
+                <Button variant="outline" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>Previous</Button>
+                <Button variant="outline" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}>Next</Button>
+              </div>
+            </nav>
+          )}
+        </div>
       ) : (
         <div className="py-12 text-center">
           <p className="text-sm font-medium text-foreground">{releases.length ? "No releases match this catalog view." : "No releases yet."}</p>
           <p className="mt-1 text-sm text-muted-foreground">{releases.length ? "Adjust search or filters to bring the records back." : "Create the first release to connect tracks, budgets, DSP pitches, and royalty records."}</p>
-          {releases.length > 0 && <Button variant="outline" className="mt-4" onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</Button>}
+          {releases.length > 0 && <Button variant="outline" className="mt-4" onClick={() => { setQuery(""); setFilter("all"); setPage(1); }}>Clear filters</Button>}
         </div>
       )}
     </div>
   );
 }
 
-function ReleaseRows({
-  releases,
+function ReleaseTile({
+  release,
   artists,
+  parentReleases,
   canMutate,
+  eager,
 }: {
-  releases: ReleaseRosterRow[];
+  release: ReleaseRosterRow;
   artists: Array<{ id: string; name: string }>;
+  parentReleases: ReleaseRosterRow[];
   canMutate: boolean;
+  eager: boolean;
 }) {
+  const titleId = useId();
+  const artistId = useId();
+  const infoId = useId();
+  const status = statusStyle(release);
+  const [dismissed, setDismissed] = useState(false);
+
   return (
-    <div className="divide-y divide-border">
-      {releases.map((release) => {
-        const status = statusStyle(release);
-        return (
-          <article key={release.id} className="py-4">
-            <Item className="px-0 py-0">
-              <ItemMedia><a href={`/releases/${release.id}`} aria-label={`Open ${release.title}`}><CoverThumb release={release} /></a></ItemMedia>
-              <ItemContent className="min-w-0">
-                <ItemTitle className="line-clamp-none w-full break-words"><a href={`/releases/${release.id}`} className="hover:underline">{release.title}</a></ItemTitle>
-                <ItemDescription className="text-xs">{release.artist_name || "No artist"} · {release.format || "No format"}</ItemDescription>
-              </ItemContent>
-              <Badge variant={status.variant}>{status.label}</Badge>
-              <span className="hidden text-xs text-muted-foreground sm:block">{dateLabel(release.release_date)}</span>
-            </Item>
-            <div className="mt-2 pl-[58px]">
-              <a href={`/releases/${release.id}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:underline">
-                {release.release_ready ? <CheckCircle2 className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-                {nextAction(release)}
-              </a>
-              <Accordion>
-                <AccordionItem value="details">
-                  <AccordionTrigger headingLevel={2} className="py-1.5">Details <span className="sr-only">for {release.title}</span></AccordionTrigger>
-                  <AccordionContent className="space-y-3">
-                    <Signal icon={<CalendarDays className="size-3.5" />} label={`${dateLabel(release.release_date)} · ${releaseTimingLabel(release.release_date)}`} />
-                    <p className="text-xs text-muted-foreground">{readiness(release)}% metadata complete · {release.ready_track_count} of {release.track_count} tracks ready{release.catalog_number ? ` · ${release.catalog_number}` : ""}</p>
-                    {canMutate && <div className="flex gap-2">
-                      <ReleaseEditButton release={release as Release} artists={artists} parentReleases={releases} />
-                      <ReleaseDeleteButton release={release as Release} />
-                    </div>}
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+    <li className="min-w-0">
+      <a
+        href={`/releases/${release.id}`}
+        aria-labelledby={titleId}
+        aria-describedby={`${artistId} ${infoId}`}
+        className="group grid min-w-0 grid-cols-1 gap-y-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        onBlur={() => setDismissed(false)}
+        onPointerEnter={() => setDismissed(false)}
+        onKeyDown={(event) => { if (event.key === "Escape") setDismissed(true); }}
+      >
+        <div className="col-start-1 row-start-1 aspect-square overflow-hidden rounded-lg bg-muted">
+          <ReleaseCoverImage key={release.cover_art_url} release={release} eager={eager} />
+        </div>
+        <div className="col-start-1 row-start-2 min-w-0 space-y-0.5">
+          <h2 id={titleId} className="text-base font-semibold leading-snug break-words group-hover:underline">{release.title}</h2>
+          <p id={artistId} className="break-words text-sm text-muted-foreground">{release.artist_name || "No artist"}</p>
+        </div>
+        <div id={infoId} className={`col-start-1 row-start-3 self-end space-y-2 text-xs text-muted-foreground pointer-fine:row-start-1 pointer-fine:z-10 pointer-fine:rounded-b-lg pointer-fine:bg-black/85 pointer-fine:p-3 pointer-fine:text-white pointer-fine:opacity-0 motion-safe:pointer-fine:transition-opacity motion-safe:pointer-fine:duration-200 ${dismissed ? "" : "pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-visible:opacity-100 motion-safe:pointer-fine:group-hover:duration-500 motion-safe:pointer-fine:group-focus-visible:duration-300"}`}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={status.variant}>{status.label}</Badge>
+            <span>{release.format || "No format"}</span>
+          </div>
+          <p>{dateLabel(release.release_date)}</p>
+          <p className="flex items-start gap-1.5 font-medium">
+            {release.release_ready ? <CheckCircle2 className="mt-px size-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden="true" />}
+            {nextAction(release)}
+          </p>
+        </div>
+      </a>
+      <Accordion className="mt-1">
+        <AccordionItem value="details">
+          <AccordionTrigger headingLevel={3} className="min-h-11 py-1.5 pointer-fine:min-h-8">Details <span className="sr-only">for {release.title}</span></AccordionTrigger>
+          <AccordionContent className="space-y-3">
+            <p className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+              {dateLabel(release.release_date)} · {releaseTimingLabel(release.release_date)}
+            </p>
+            <p className="text-xs text-muted-foreground">{readiness(release)}% metadata complete · {release.ready_track_count} of {release.track_count} tracks ready{release.catalog_number ? ` · ${release.catalog_number}` : ""}</p>
+            {canMutate && <div className="flex flex-wrap gap-2">
+              <ReleaseEditButton release={release as Release} artists={artists} parentReleases={parentReleases} />
+              <ReleaseDeleteButton release={release as Release} />
+            </div>}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </li>
   );
 }
 
@@ -262,55 +323,44 @@ function ReadOnlyNotice() {
   return <span className="text-sm text-muted-foreground">Read-only for your role</span>;
 }
 
-function CoverThumb({ release }: { release: ReleaseRosterRow }) {
-  const [src, setSrc] = useState<string | null>(null);
+function ReleaseCoverImage({ release, eager }: { release: ReleaseRosterRow; eager: boolean }) {
+  const cover = release.cover_art_url;
+  const [src, setSrc] = useState(() => isUsableRemoteImageUrl(cover) ? cover : null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (!cover || /^https?:\/\//i.test(cover)) return;
     let cancelled = false;
-    setFailed(false);
-    if (!release.cover_art_url) {
-      setSrc(null);
-      return;
-    }
-    if (/^https?:\/\//i.test(release.cover_art_url)) {
-      setSrc(isUsableRemoteImageUrl(release.cover_art_url) ? release.cover_art_url : null);
-      return;
-    }
-    resolveFileUrl(release.cover_art_url, 96)
-      .then((url) => {
-        if (!cancelled) setSrc(url);
-      })
-      .catch(() => {
-        if (!cancelled) setSrc(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [release.cover_art_url]);
-
-  const sizeClass = "h-12 w-12";
+    resolveFileUrl(cover, COVER_SIZE).then(
+      (url) => { if (!cancelled) setSrc(url); },
+      () => { if (!cancelled) setFailed(true); },
+    );
+    return () => { cancelled = true; };
+  }, [cover]);
 
   if (src && !failed) {
     return (
-      <div className={`${sizeClass} overflow-hidden rounded-lg bg-muted`}>
-        <img
-          src={src}
-          alt=""
-          width={96}
-          height={96}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover"
-          onError={() => setFailed(true)}
-        />
-      </div>
+      <img
+        ref={(image) => {
+          // An eager image can fail before React hydrates and attaches onError.
+          if (image?.complete && image.naturalWidth === 0) setFailed(true);
+        }}
+        src={src}
+        alt=""
+        width={COVER_SIZE}
+        height={COVER_SIZE}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        className="h-full w-full object-cover"
+        onError={() => setFailed(true)}
+      />
     );
   }
 
   return (
-    <div className={`grid ${sizeClass} shrink-0 place-items-center rounded-lg bg-muted text-sm font-medium text-muted-foreground`}>
-      {initials(release.title)}
+    <div className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-muted-foreground">
+      <span className="text-3xl font-semibold tracking-tight" aria-hidden="true">{initials(release.title)}</span>
+      <span className="text-xs">{cover ? "Cover preview unavailable" : "No cover yet"}</span>
     </div>
   );
 }
@@ -324,13 +374,4 @@ function isUsableRemoteImageUrl(value: string | null | undefined): value is stri
   } catch {
     return false;
   }
-}
-
-function Signal({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <div className="inline-flex items-center gap-1.5">
-      {icon}
-      <span>{label}</span>
-    </div>
-  );
 }

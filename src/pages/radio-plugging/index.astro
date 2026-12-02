@@ -13,7 +13,8 @@ const allStations = await listRadioStations(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Radio Plugging">
+  <h1 class="mb-3 text-base font-semibold md:sr-only">Radio Plugging</h1>
   <div class="space-y-6">
     <RadioPluggingCockpit client:load campaigns={campaigns} current={current} allStations={allStations} canMutate={canMutate} />
   </div>

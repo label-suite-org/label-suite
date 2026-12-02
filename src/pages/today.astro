@@ -1,6 +1,6 @@
 ---
 import AppLayout from "../layouts/AppLayout.astro";
-import { Ban, Calendar, CalendarRange, Landmark, PhoneCall } from "lucide-react";
+import { Calendar, CalendarRange, Landmark, PhoneCall } from "lucide-react";
 import { getTodayHubData } from "../server/today";
 import { listDataQualityIssues } from "../server/integrations";
 import { listTodayHub } from "../server/analytics";
@@ -10,6 +10,9 @@ import { getFundingCoverage, summarizeCoverageByCurrency } from "../server/fundi
 import { BugInbox } from "../components/BugInbox";
 import TodayDecisionCards from "../components/analytics/TodayDecisionCards";
 import { formatCoverageMoney } from "../components/funding/money";
+import { Badge } from "../components/ui/badge";
+import { buttonVariants } from "../components/ui/button";
+import { summarizeReleaseBlockers } from "../server/dashboard-presentation";
 
 const orgId = Astro.locals.orgId!;
 const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows }, todayHubData, grantDeadlines, grantsWorklist, fundingCoverage, deliveryIssues] = await Promise.all([
@@ -21,11 +24,100 @@ const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows 
   listDataQualityIssues(orgId, { source: "manual_delivery_export" }).then(rows => rows.filter(row => row.status === "open" || row.status === "triaged")),
 ]);
 const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
+const currentBlockedReleases = blockedRows.filter((release) => release.attention_stage !== 2);
+const historicalBlockedReleases = blockedRows.filter((release) => release.attention_stage === 2);
+const blockedReleaseGroups = [
+  { rows: currentBlockedReleases, historical: false },
+  { rows: historicalBlockedReleases, historical: true },
+];
 ---
 
-<AppLayout>
+<AppLayout title="Today">
   <div class="space-y-8">
-    <TodayDecisionCards client:load data={todayHubData} />
+    <h1 class="sr-only">Today</h1>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section id="today-tasks" aria-labelledby="today-tasks-heading" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+          <h2 id="today-tasks-heading" class="text-lg font-semibold tracking-tight">Tasks ({taskRows.length})</h2>
+          <div class="flex flex-wrap items-center gap-x-2">
+            <a href="#today-blocked-releases" class={buttonVariants({ variant: "outline", className: "min-h-11 lg:hidden" })}>Blocked releases ({blockedRows.length})</a>
+            <a href="/ops-tasks" class={buttonVariants({ variant: "ghost", className: "min-h-11 lg:min-h-0" })}>Manage tasks</a>
+          </div>
+        </div>
+        {!taskRows.length ? (
+          <p class="text-sm text-muted-foreground">No open tasks.</p>
+        ) : (
+          <ul class="divide-y divide-border border-y border-border" role="list">
+            {taskRows.map((task) => {
+              const context = [task.artist_name, task.release_title, task.campaign_name, task.contact_name, task.project_name].filter(Boolean).join(" · ");
+              const owner = task.owner_contact_name || task.owner || "Unassigned";
+              const href = task.pitch_id
+                ? `/pitches/${encodeURIComponent(task.pitch_id)}?returnTo=today#pitch-followup`
+                : task.release_id
+                  ? `/releases/${encodeURIComponent(task.release_id)}?section=timeline&task=${encodeURIComponent(task.id)}&returnTo=today#release-timeline`
+                  : `/ops-tasks?task=${encodeURIComponent(task.id)}`;
+              return (
+                <li>
+                  <a href={href} class="block px-2 py-3 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                      <h3 class="min-w-0 break-words font-medium">{task.task_name}</h3>
+                      {task.priority && <Badge variant="secondary">{task.priority}</Badge>}
+                    </div>
+                    <p class="mt-1 break-words text-xs text-muted-foreground">{owner}{context ? ` · ${context}` : ""}</p>
+                    {task.due_date && (
+                      <p class:list={["mt-1 text-xs", task.is_overdue ? "font-medium text-destructive" : "text-muted-foreground"]}>
+                        {task.is_overdue ? "Overdue · " : "Due "}<time datetime={task.due_date}>{new Date(`${task.due_date}T00:00:00`).toLocaleDateString()}</time>
+                      </p>
+                    )}
+                    {task.next_action && <p class="mt-2 break-words">{task.next_action}</p>}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section id="today-blocked-releases" tabindex="-1" aria-labelledby="today-blocked-heading" class="scroll-mt-20 space-y-3">
+        <div class="flex min-h-8 items-center">
+          <h2 id="today-blocked-heading" class="text-lg font-semibold tracking-tight">Blocked releases ({blockedRows.length})</h2>
+        </div>
+        {!blockedRows.length ? (
+          <p class="text-sm text-muted-foreground">No blocked releases.</p>
+        ) : (
+          <>
+            {!currentBlockedReleases.length && <p class="text-sm text-muted-foreground">No upcoming or active release blockers.</p>}
+            {blockedReleaseGroups.map(({ rows, historical }) => {
+              if (!rows.length) return null;
+              const Group = historical ? "details" : "div";
+              return (
+                <Group>
+                  {historical && (
+                    <summary class="min-h-11 cursor-pointer rounded-lg px-2 py-3 text-sm font-medium hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:min-h-8 lg:py-2">
+                      Historical release checks ({rows.length})
+                    </summary>
+                  )}
+                  <ul class="divide-y divide-border border-y border-border" role="list">
+                    {rows.map((release) => {
+                      const blocker = summarizeReleaseBlockers(release.release_missing);
+                      return (
+                        <li>
+                          <a href={`/releases/${encodeURIComponent(release.id)}?section=details&returnTo=today#release-readiness`} class="block px-2 py-3 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                            <h3 class="break-words font-medium">{release.title}</h3>
+                            <p class="mt-1 break-words">{blocker.label}{blocker.detail ? ` · ${blocker.detail}` : ""}</p>
+                            <p class="mt-1 break-words text-xs text-muted-foreground">{release.artist_name ? `${release.artist_name} · ` : ""}{release.release_date?.trim() || "No date"}</p>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Group>
+              );
+            })}
+          </>
+        )}
+      </section>
+    </div>
 
     {deliveryIssues.length > 0 && <section class="space-y-3" aria-label="Delivery needs attention">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -41,6 +133,7 @@ const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
       </ul>
     </section>}
 
+    <TodayDecisionCards client:load data={todayHubData} />
 
     <section class="space-y-3">
       <div class="flex items-center justify-between gap-3">
@@ -179,7 +272,7 @@ const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
       )}
     </section>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <section>
         <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold">
           <PhoneCall className="h-4 w-4" />
@@ -200,52 +293,7 @@ const coverageSummary = summarizeCoverageByCurrency(fundingCoverage.values());
         </div>
       </section>
 
-      <section id="today-tasks">
-        <div class="flex items-center justify-between mb-3 gap-3">
-          <h2 class="text-lg font-semibold">Tasks ({taskRows.length})</h2>
-          <a href="/ops-tasks" class="text-xs text-muted-foreground hover:text-foreground">Manage</a>
-        </div>
-        <div class="space-y-2">
-          {!taskRows.length && <p class="text-sm text-muted-foreground">No open tasks.</p>}
-          {taskRows.map((task) => {
-            const context = [task.artist_name, task.release_title, task.campaign_name, task.contact_name, task.project_name].filter(Boolean).join(" · ");
-            const owner = task.owner_contact_name || task.owner || "Unassigned";
-            return (
-              <a href={task.pitch_id ? `/pitches/${encodeURIComponent(task.pitch_id)}?returnTo=today#pitch-followup` : task.release_id ? `/releases/${encodeURIComponent(task.release_id)}?section=timeline&task=${encodeURIComponent(task.id)}&returnTo=today#release-timeline` : `/ops-tasks?task=${encodeURIComponent(task.id)}`} class={`block p-4 transition-colors ${task.is_overdue ? "bg-red-50/45 hover:bg-red-50/70" : "bg-muted/20 hover:bg-muted/35"}`}>
-                <div class="flex items-start justify-between gap-3">
-                  <h3 class="font-medium text-sm min-w-0">{task.task_name}</h3>
-                  {task.priority && <span class="shrink-0 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">{task.priority}</span>}
-                </div>
-                <p class="text-xs text-muted-foreground mt-1">{owner}{context ? ` · ${context}` : ""}</p>
-                {task.due_date && (
-                  <p class={`text-xs mt-1 ${task.is_overdue ? "text-red-700" : "text-muted-foreground"}`}>
-                    Due {new Date(`${task.due_date}T00:00:00`).toLocaleDateString()}
-                  </p>
-                )}
-                {task.next_action && <p class="text-xs text-muted-foreground mt-2">{task.next_action}</p>}
-              </a>
-            );
-          })}
-        </div>
-      </section>
-
-      <section>
-        <h2 class="mb-3 flex items-center gap-2 text-lg font-semibold">
-          <Ban className="h-4 w-4" />
-          Blocked ({blockedRows.length})
-        </h2>
-        <div class="space-y-2">
-          {!blockedRows.length && <p class="text-sm text-muted-foreground">All clear.</p>}
-          {blockedRows.map((r) => (
-            <a href={`/releases/${r.id}?section=overview&returnTo=today#release-readiness`} class="block bg-red-50/45 p-4 transition-colors hover:bg-red-50/70">
-              <h3 class="font-medium text-sm">{r.title}</h3>
-              <p class="text-xs text-muted-foreground mt-1">{r.artist_name} · {r.release_date || "No date"}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section>
+      <section id="catalog-issues" aria-label="Catalog issues" class="scroll-mt-20">
         <BugInbox client:load initialBugs={bugRows} />
       </section>
     </div>

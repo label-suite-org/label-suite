@@ -10,4 +10,4 @@ const id=Astro.params.id!;
 const initial=id==="new"?null:await getSyncDeal(orgId,id);
 const options=await syncOptions(orgId);
 ---
-<AppLayout><SyncEditor client:load initial={initial} options={options} artistId={Astro.url.searchParams.get("artist")??""} releaseId={Astro.url.searchParams.get("release")??""}/></AppLayout>
+<AppLayout title={initial ? `${initial.deal.production} · Sync` : "New sync deal"}><SyncEditor client:load initial={initial} options={options} artistId={Astro.url.searchParams.get("artist")??""} releaseId={Astro.url.searchParams.get("release")??""}/></AppLayout>

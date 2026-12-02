@@ -28,3 +28,41 @@ export function analyticsSectionHref(section: AnalyticsSection, currentUrl: URL)
 export function analyticsSyncRunsHref(currentUrl: URL): string {
   return `${analyticsSectionHref("data-health", currentUrl)}#analytics-sync-runs`;
 }
+
+export const ANALYTICS_FORECAST_BASELINE = {
+  artist: "True Blue",
+  source: "Spotify for Artists",
+  period: "Jan 2024 – Jun 2026",
+} as const;
+
+type AnalyticsForecastScope =
+  | { status: "available" }
+  | { status: "missing-baseline" | "unsupported-scope"; href: string };
+
+/** Resolve the fixed, artist-wide baseline using only the current workspace's roster. */
+export function resolveAnalyticsForecastScope(
+  url: URL,
+  artists: readonly { id: string; name: string }[],
+): AnalyticsForecastScope {
+  const baselineName = ANALYTICS_FORECAST_BASELINE.artist.toLowerCase();
+  const matchingArtists = artists.filter(
+    ({ name }) => name.trim().toLowerCase() === baselineName,
+  );
+  if (matchingArtists.length !== 1) {
+    return { status: "missing-baseline", href: analyticsSectionHref("overview", url) };
+  }
+
+  const [baselineArtist] = matchingArtists;
+  const artist = url.searchParams.get("artist");
+  const release = url.searchParams.get("release");
+  const platform = url.searchParams.get("platform");
+  if ((!artist || artist === baselineArtist.id) && !release && (!platform || platform.split(",").includes("spotify"))) {
+    return { status: "available" };
+  }
+
+  const supportedUrl = new URL(url);
+  supportedUrl.searchParams.set("artist", baselineArtist.id);
+  supportedUrl.searchParams.delete("release");
+  supportedUrl.searchParams.set("platform", "spotify");
+  return { status: "unsupported-scope", href: analyticsSectionHref("forecast", supportedUrl) };
+}

@@ -18,10 +18,16 @@ const [artistRows, releases, tracks] = numbering ? [[], [], []] : await Promise.
 ]);
 const artists = artistRows.map(({ id, name, image_url }) => ({ id, name, image_url }));
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
+const trackId = Astro.url.searchParams.get("track");
+const releaseId = Astro.url.searchParams.get("release");
+const artistId = Astro.url.searchParams.get("artist");
+const recordTitle = (trackId ? tracks.find(({ id }) => id === trackId)?.title : undefined)
+  ?? (releaseId ? releases.find(({ id }) => id === releaseId)?.title : undefined)
+  ?? (artistId ? artists.find(({ id }) => id === artistId)?.name : undefined);
 
 ---
 
-<AppLayout>
+<AppLayout title={numbering ? "Catalog Numbering" : recordTitle ? `${recordTitle} · Catalog` : "Catalog"}>
   {numbering ? <>
     <a href="/catalog" class="mb-5 inline-block text-sm underline underline-offset-4">Back to artists, releases & tracks</a>
     <CatalogWorkspace client:load initialEntries={entries} releaseOptions={releaseOptions} canMutate={canMutate} />
