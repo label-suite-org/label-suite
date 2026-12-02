@@ -128,8 +128,9 @@ async function runJob({ id, job, steps }) {
   }
   stopServices();
 
+  // The workflow preserves browser evidence on every run (`if: always()`), so keep it before the worktree goes.
   let evidence;
-  if (failedStep && existsSync(join(workspace, "test-results"))) {
+  if (existsSync(join(workspace, "test-results"))) {
     evidence = join(tmpdir(), `label-suite-ci-local-evidence-${sha.slice(0, 12)}-${id}`);
     rmSync(evidence, { recursive: true, force: true });
     cpSync(join(workspace, "test-results"), evidence, { recursive: true });

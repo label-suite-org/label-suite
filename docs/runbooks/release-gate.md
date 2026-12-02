@@ -54,7 +54,7 @@ To run the same workflow on a Mac with Docker, PostgreSQL client tools and
 `.github/workflows/verify.yml`, checks out `HEAD` into a fresh temporary
 worktree per job (local `.env` files and build output are not copied), starts
 the job's PostgreSQL service as a disposable container on `127.0.0.1:5432`, and
-runs each job's steps in order. Failed browser evidence is copied to a
+runs each job's steps in order. Browser evidence (`test-results`) is copied to a
 temporary folder named in the summary. `npm run ci:local -- --list` shows the
 plan; `--job verify` runs one job. Port 5432 must be free; if 4321 is taken, the
 app is served on another free port.
