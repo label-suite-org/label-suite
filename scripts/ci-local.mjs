@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Runs .github/workflows/verify.yml on this machine. Each job's `run` steps execute
-// in order with the workflow's env; job services start as disposable Docker
-// containers. Action (`uses`) steps are skipped: this checkout is the workspace and
-// the local Node install is the runtime. Unsupported workflow syntax fails loudly
-// so the local run cannot silently drift from GitHub Actions.
+// Runs .github/workflows/verify.yml on this machine. Each job gets a fresh detached
+// worktree of HEAD (like a clean Actions checkout, so local .env files and build
+// output never leak in) and runs its `run` steps in order with the workflow's env;
+// job services start as disposable Docker containers. Action (`uses`) steps are
+// skipped: the worktree is the checkout and the local Node install is the runtime.
+// Unsupported workflow syntax fails loudly so the local run cannot silently drift
+// from GitHub Actions.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,7 +36,6 @@ for (const name of runnerOnlySteps) {
 }
 
 const sha = git(["rev-parse", "--verify", "HEAD^{commit}"]);
-const expressions = { "github.sha": sha, "github.workspace": root };
 const plans = jobs.map(([id, job]) => ({ id, job, steps: job.steps.map(planStep) }));
 
 if (listOnly) {
@@ -45,20 +46,17 @@ if (listOnly) {
   process.exit(0);
 }
 
-const envFiles = readdirSync(root).filter((name) => /^\.env(\..+)?$/.test(name) && name !== ".env.example");
-if (envFiles.length > 0) {
-  fail(`Refusing to run with ${envFiles.join(", ")} present: Astro, Vite and dotenv would load it and could reach real services.\nRun in a checkout without local environment files, such as an Orca workspace.`);
-}
 const missing = prerequisites.filter((command) => spawnSync("sh", ["-c", `command -v ${command}`]).status !== 0);
 if (missing.length > 0) fail(`Missing local tools: ${missing.join(", ")}.`);
-if (git(["status", "--porcelain"]) !== "") {
-  console.warn(`warning: uncommitted changes are included in the run but reported as revision ${sha.slice(0, 12)}.`);
-}
+console.log(`Checking out ${sha.slice(0, 12)} for each job.`);
+if (git(["status", "--porcelain"]) !== "") console.warn("warning: uncommitted changes are not part of this run; commit them first.");
 
 const containers = [];
+const worktrees = [];
 const workDir = mkdtempSync(join(tmpdir(), "label-suite-ci-local-"));
 const cleanup = () => {
-  for (const name of containers.splice(0)) spawnSync("docker", ["rm", "-f", name], { stdio: "ignore" });
+  stopServices();
+  for (const path of worktrees.splice(0)) spawnSync("git", ["worktree", "remove", "--force", path], { cwd: root, stdio: "ignore" });
   rmSync(workDir, { recursive: true, force: true });
 };
 process.on("exit", cleanup);
@@ -68,8 +66,8 @@ const results = [];
 for (const plan of plans) results.push({ id: plan.id, ...(await runJob(plan)) });
 
 console.log("\nLocal CI summary");
-for (const { id, ok, seconds, failedStep } of results) {
-  console.log(`  ${ok ? "pass" : "FAIL"}  ${id} (${seconds}s)${failedStep ? ` at "${failedStep}"` : ""}`);
+for (const { id, ok, seconds, failedStep, evidence } of results) {
+  console.log(`  ${ok ? "pass" : "FAIL"}  ${id} (${seconds}s)${failedStep ? ` at "${failedStep}"` : ""}${evidence ? `; evidence: ${evidence}` : ""}`);
 }
 process.exitCode = results.every((result) => result.ok) ? 0 : 1;
 
@@ -80,7 +78,8 @@ function planStep(step) {
   for (const key of Object.keys(step)) {
     if (!["name", "run", "env"].includes(key)) fail(`Step "${name}" uses "${key}", which scripts/ci-local.mjs does not support.`);
   }
-  return { name, run: expand(step.run, name), env: expandValues(step.env ?? {}, name) };
+  expandValues({ run: step.run, ...step.env }, name, {}); // validate expressions before anything starts
+  return { name, run: step.run, env: step.env ?? {} };
 }
 
 async function runJob({ id, job, steps }) {
@@ -91,7 +90,13 @@ async function runJob({ id, job, steps }) {
   if (requestedNode && String(requestedNode).split(".")[0] !== process.versions.node.split(".")[0]) {
     console.warn(`warning: ${id} requests Node ${requestedNode}; running with local Node ${process.versions.node}.`);
   }
-  const jobEnv = expandValues(job.env ?? {}, id);
+
+  const workspace = join(workDir, id);
+  git(["worktree", "add", "--detach", "--quiet", workspace, sha]);
+  worktrees.push(workspace);
+  const expressions = { "github.sha": sha, "github.workspace": workspace };
+
+  const jobEnv = expandValues(job.env ?? {}, id, expressions);
   const workflowPort = jobEnv.PORT;
   if (workflowPort && !(await portIsFree(Number(workflowPort)))) {
     const port = await freePort();
@@ -105,23 +110,31 @@ async function runJob({ id, job, steps }) {
   for (const [name, service] of Object.entries(job.services ?? {})) startService(id, name, service);
 
   const githubEnvFile = join(workDir, `${id}.env`);
+  const scriptFile = join(workDir, `${id}.sh`);
   const exported = {};
+  let failedStep;
   for (const step of steps) {
     if (step.skip) continue;
     console.log(`\n--- ${id} / ${step.name}`);
     writeFileSync(githubEnvFile, "");
-    const scriptFile = join(workDir, "step.sh");
-    writeFileSync(scriptFile, step.run);
-    const env = { ...process.env, ...jobEnv, ...exported, ...step.env, GITHUB_ENV: githubEnvFile, GITHUB_WORKSPACE: root };
-    const code = await runFiltered("bash", ["--noprofile", "--norc", "-eo", "pipefail", scriptFile], env);
+    writeFileSync(scriptFile, expand(step.run, step.name, expressions));
+    const env = { ...process.env, ...jobEnv, ...exported, ...expandValues(step.env, step.name, expressions), GITHUB_ENV: githubEnvFile, GITHUB_WORKSPACE: workspace };
+    const code = await runFiltered("bash", ["--noprofile", "--norc", "-eo", "pipefail", scriptFile], env, workspace);
     Object.assign(exported, parseGithubEnv(readFileSync(githubEnvFile, "utf8"), step.name));
     if (code !== 0) {
-      stopServices();
-      return { ok: false, seconds: seconds(), failedStep: step.name };
+      failedStep = step.name;
+      break;
     }
   }
   stopServices();
-  return { ok: true, seconds: seconds() };
+
+  let evidence;
+  if (failedStep && existsSync(join(workspace, "test-results"))) {
+    evidence = join(tmpdir(), `label-suite-ci-local-evidence-${sha.slice(0, 12)}-${id}`);
+    rmSync(evidence, { recursive: true, force: true });
+    cpSync(join(workspace, "test-results"), evidence, { recursive: true });
+  }
+  return { ok: !failedStep, seconds: seconds(), failedStep, evidence };
 }
 
 function startService(jobId, name, service) {
@@ -168,9 +181,9 @@ function freePort() {
 }
 
 // Streams stdout without GitHub `::add-mask::` commands so masked values stay off the terminal.
-function runFiltered(command, commandArgs, env) {
+function runFiltered(command, commandArgs, env, cwd) {
   return new Promise((resolveRun) => {
-    const child = spawn(command, commandArgs, { cwd: root, env, stdio: ["inherit", "pipe", "inherit"] });
+    const child = spawn(command, commandArgs, { cwd, env, stdio: ["inherit", "pipe", "inherit"] });
     let pending = "";
     child.stdout.on("data", (chunk) => {
       const lines = (pending + chunk).split("\n");
@@ -194,15 +207,16 @@ function parseGithubEnv(contents, stepName) {
   return values;
 }
 
-function expand(text, context) {
-  return String(text).replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_, expression) => {
-    if (!(expression in expressions)) fail(`"${context}" uses \${{ ${expression} }}, which scripts/ci-local.mjs does not support.`);
-    return expressions[expression];
+// Only `github.sha` and `github.workspace` are supported; an empty map validates without substituting.
+function expand(text, context, expressions) {
+  return String(text).replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (match, expression) => {
+    if (!["github.sha", "github.workspace"].includes(expression)) fail(`"${context}" uses \${{ ${expression} }}, which scripts/ci-local.mjs does not support.`);
+    return expressions[expression] ?? match;
   });
 }
 
-function expandValues(values, context) {
-  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, expand(value, context)]));
+function expandValues(values, context, expressions) {
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, expand(value, context, expressions)]));
 }
 
 function git(gitArgs) {
