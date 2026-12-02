@@ -14,3 +14,9 @@ The private `label-suite-org/label-suite_neon_r2` repository retains historical 
 6. Follow [public-web-cutover.md](public-web-cutover.md) for exact-source deployment and recovery verification. Verify the deployed SHA, health, and affected signed-in flows separately. Report tested, merged and deployed states honestly. Retain the worktree until production verification.
 
 [AGENTS.md](../../AGENTS.md) and [PUBLIC_SOURCE.md](../../PUBLIC_SOURCE.md) define the current delivery and privacy boundaries. Native physical-device acceptance and provider activation remain separate gates.
+
+## Local checkouts and Orca
+
+Keep one main clone at `~/orca/projects/Label Suite` (Orca repo "Label Suite") and create every task checkout as an Orca worktree under `~/orca/workspaces/Label Suite/<name>`. Do not create clones or worktrees in `~/Documents`, `~/Developer`, `~/.codex/worktrees` or external volumes; remove a worktree once its PR is merged and production is verified.
+
+Issues are disabled on the public repository, so the backlog remains in the private `label-suite_neon_r2` issues. Start work from an issue with `orca worktree create --name <task> --reference <issue URL>`; Orca links the workspace to the issue. Pull requests still target public `main`. Do not copy private issue content into public commits or PRs.
