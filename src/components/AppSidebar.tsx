@@ -159,7 +159,7 @@ export function AppSidebar({
             <Collapsible key={section.id} open={section.id === "primary" || (expandedGroups[section.id] ?? sectionItems.some(item => isActiveNavRoute(currentUrl, item.url)))} onOpenChange={open => setExpandedGroups(groups => ({ ...groups, [section.id]: open }))}>
             <SidebarGroup className="group-data-[collapsible=icon]:p-1">
               {section.id === "primary" ? <SidebarGroupLabel>{section.label}</SidebarGroupLabel> : (
-                <CollapsibleTrigger className="group flex h-8 w-full items-center justify-between px-2 text-xs text-sidebar-foreground/70 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden">
+                <CollapsibleTrigger className="group flex h-8 w-full items-center justify-between px-2 text-xs text-muted-foreground hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden">
                   {section.label}<ChevronDown aria-hidden className="size-3 transition-transform duration-300 motion-reduce:transition-none group-data-[panel-open]:rotate-180" />
                 </CollapsibleTrigger>
               )}
