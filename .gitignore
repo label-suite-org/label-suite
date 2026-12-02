@@ -36,7 +36,3 @@ outputs/
 
 # jetbrains setting folder
 .idea/
-
-# Swift Package Manager build output
-ios/LabelSuite/.build/
-ios/LabelSuite/build/

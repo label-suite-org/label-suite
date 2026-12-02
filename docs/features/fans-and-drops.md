@@ -2,7 +2,7 @@
 
 Fans subscribe on a public Drop linked to one artist, optionally a release and selected shows. An operator saves the draft; only an owner can publish the reviewed revision. Published content is a separate snapshot. Staff changes never silently replace a live page. An unpublish removes the signup page but preserves earlier promised offers and consent records.
 
-The native controls live in `ios/SuiteV2/Fans`; see that directory's integration instructions. They cover Drop editing/preview, public link/QR sharing, fan history/tags/export and message drafting/review/scheduling/cancellation/status. They use the existing native bearer session and current workspace membership. Fan addresses are limited to owner/operator access, even when other roles can read ordinary catalogue records.
+The native controls live in the separate iOS app repository (`BackendFan*.swift` in the Suite-v2 target). They cover Drop editing/preview, public link/QR sharing, fan history/tags/export and message drafting/review/scheduling/cancellation/status. They use the existing native bearer session and current workspace membership. Fan addresses are limited to owner/operator access, even when other roles can read ordinary catalogue records.
 
 ## Consent and public access
 
