@@ -3,13 +3,14 @@ import { createServer, type Server } from "node:http";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import { chromium, type BrowserServer } from "playwright";
 import { resolveNewPageDownloadAction } from "./sisense-action-boundary";
 import { previousCalendarDayInTimeZone, sisenseDateRangeSummary } from "./sisense-date-range";
 
-const projectRoot = path.resolve(new URL("..", import.meta.url).pathname);
+const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const npmCli = process.env.npm_execpath;
 
 type DashboardFixture = { close: () => Promise<void>; filterEvents: string[]; url: string };
@@ -1326,7 +1327,7 @@ describe("Sisense browser contract", () => {
         actionTimeoutMs: 3000,
         widgets: [{ key: "shazams-city", title: "Shazams by City" }],
       });
-      expect(result.status).toBe(0);
+      expect(result.status, result.output).toBe(0);
       expect(fixture.filterEvents).toContain("poll-window-menu-ready");
       expect(fixture.filterEvents.filter((event) => event === "poll-window-menu-clicked")).toHaveLength(2);
       expect(result.output).toContain("Skipped shazams-city:");
@@ -1348,7 +1349,7 @@ describe("Sisense browser contract", () => {
         actionTimeoutMs: 400,
         widgets: [{ key: "shazams-city", title: "Shazams by City" }],
       });
-      expect(result.status).toBe(0);
+      expect(result.status, result.output).toBe(0);
       expect(fixture.filterEvents).toContain("poll-window-empty-rendered");
       expect(fixture.filterEvents).toContain("poll-window-menu-ready");
       expect(fixture.filterEvents.filter((event) => event === "poll-window-menu-clicked")).toHaveLength(0);

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
 import { configDefaults, defineConfig, type ViteUserConfig } from "vitest/config";
 
 export default defineConfig(async (): Promise<ViteUserConfig> => ({
@@ -8,6 +9,8 @@ export default defineConfig(async (): Promise<ViteUserConfig> => ({
     },
   },
   test: {
+    env: loadEnv("test", process.cwd(), "PLAYWRIGHT_"),
+    maxWorkers: 2,
     ...(process.env.STORYBOOK_CONFIG_DIR || process.env.LABEL_SUITE_STORYBOOK_TEST ? {
       projects: [{
         plugins: await (await import("@storybook/addon-vitest/vitest-plugin")).storybookTest({ configDir: fileURLToPath(new URL("./.storybook", import.meta.url)) }),
@@ -24,6 +27,7 @@ export default defineConfig(async (): Promise<ViteUserConfig> => ({
     } : {}),
     exclude: [
       ...configDefaults.exclude,
+      "design-reference/**",
       ".worktrees/**",
       "**/.worktrees/**",
       ".claude/**",
