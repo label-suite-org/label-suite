@@ -3,6 +3,7 @@ import { enqueueCalendarSyncs } from "../src/server/calendar-sync";
 import { jobHandlers } from "../src/server/jobs/handlers";
 import { jobStore, runWorkerLoop } from "../src/server/jobs";
 import { pool } from "../src/lib/db";
+import { enqueueSoundchartsSyncs } from "../src/server/soundcharts-sync";
 
 const controller = new AbortController();
 const workerId = process.env.LABEL_SUITE_WORKER_ID
@@ -20,7 +21,7 @@ console.log(`[worker] starting ${workerId}`);
 let scheduling: Promise<void> | undefined;
 function scheduleCalendars() {
   if (scheduling || controller.signal.aborted) return;
-  scheduling = Promise.allSettled([enqueueCalendarSyncs(), enqueueTourSquareSyncs()]).then(results => { for (const result of results) if (result.status === "rejected") console.error("[worker] scheduling failed", result.reason); }).finally(() => { scheduling = undefined; });
+  scheduling = Promise.allSettled([enqueueCalendarSyncs(), enqueueTourSquareSyncs(), enqueueSoundchartsSyncs()]).then(results => { for (const result of results) if (result.status === "rejected") console.error("[worker] scheduling failed", result.reason); }).finally(() => { scheduling = undefined; });
 }
 scheduleCalendars();
 const calendarTimer = setInterval(scheduleCalendars, 60_000);

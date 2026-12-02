@@ -6,8 +6,13 @@ import { runValidationSweep } from "../../lib/readiness";
 import type { JobHandlerRegistry } from "./types";
 import { collectNativeNotifications } from "../native-notification-collection";
 import { dispatchNativeNotifications } from "../native-notification-delivery";
+import { syncSoundcharts } from "../soundcharts-sync";
 
 export const jobHandlers: JobHandlerRegistry = {
+  soundcharts_sync: async (job, context) => {
+    if (job.schemaVersion !== 1 || typeof job.payload.connectionId !== "string") throw new Error("Invalid Soundcharts sync job");
+    return syncSoundcharts(job.orgId, job.payload.connectionId, context.signal);
+  },
   fan_message: async (job, context) => {
     if (job.schemaVersion !== 1 || typeof job.payload.messageId !== "string") throw new Error("Invalid fan message job");
     return dispatchFanMessage(job.orgId, job.payload.messageId, context.signal);

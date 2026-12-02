@@ -37,6 +37,7 @@ setup details remain in the linked runbooks and source files.
 |---|---|---|---|---|
 | PostgreSQL/Neon | `active` | internal | Canonical operational and analytical state | Astro server and job worker |
 | Sisense/Periscope | `active` | inbound | Distributor analytics containing Spotify, Apple, Shazam, city, source, playlist, and demographic metrics | Dedicated Playwright/CSV sync and host schedule |
+| Soundcharts | `active` when configured | inbound observations | Rolling audience, followers and cumulative song activity, separate from native daily streams | Existing durable worker with explicit mappings, 24-hour cache and hard request budget; [runbook](runbooks/soundcharts-sync.md) |
 | Samply | `partial` | bidirectional | Release audio review, projects, players, files, downloads, and comments | Authenticated API actions and explicit release sync |
 | Airtable | `migration_only` | inbound | Legacy catalog, rights, grants, royalty, budget, asset, and mapping reconciliation | Dry-run-first CLI scripts |
 | Gmail | `active` | inbound suggestions | Contact enrichment from message headers and signatures | User OAuth plus on-demand scans |

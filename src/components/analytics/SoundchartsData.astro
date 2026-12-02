@@ -1,0 +1,26 @@
+---
+import type { soundchartsStatus } from "../../server/soundcharts-status";
+interface Props { data: Awaited<ReturnType<typeof soundchartsStatus>> }
+const { data } = Astro.props;
+const time = (value: Date | string | null) => value ? new Date(value).toISOString().replace("T"," ").replace(/\.\d+Z$/," UTC") : "Not yet synced";
+---
+{data && <section id="soundcharts-data" aria-labelledby="soundcharts-heading" class="space-y-4 rounded-xl border p-5">
+  <h2 id="soundcharts-heading" class="text-xl font-semibold">Soundcharts · audience and song activity</h2>
+  <p class="text-sm text-muted-foreground">Saved observations refresh at most once every 24 hours. Opening this page uses no Soundcharts requests. Monthly listeners are a rolling audience; cumulative streams, views, Shazams and song uses are separate measures. These are not daily streams or royalty statements.</p>
+  <p class="text-sm">Requests: {data.counts.day}/{data.limits.day} in 24 hours · {data.counts.rolling}/{data.limits.rolling31Days} in 31 days. Sync stops with {data.limits.reserve.toLocaleString()} requests left in the shared provider allowance.</p>
+  {data.connections.map(connection => {
+    const usage = connection.settings.usage as { blocked?: string | null; quota?: { remaining?: number; endPeriodDate?: string } } | undefined;
+    return <div class="text-sm">
+      <p>Connection: {connection.status} · Last complete sync: {time(connection.lastSyncedAt)}</p>
+      {usage?.quota && <p>Last checked shared allowance: {usage.quota.remaining?.toLocaleString()} remaining · renews {usage.quota.endPeriodDate ? time(usage.quota.endPeriodDate) : "Unknown"}. Other tools also use this allowance.</p>}
+      {usage?.blocked && <p role="status">{usage.blocked}</p>}
+    </div>;
+  })}
+  {data.counts.failures > 0 && <p role="status" class="text-sm">{data.counts.failures} requests are incomplete or failed in the past 24 hours. Prior observations remain visible; missing data is not zero. Failed attempts are included in the local budget.</p>}
+  {data.rows.length ? <div class="overflow-x-auto"><table class="w-full text-sm">
+    <thead><tr class="border-b"><th scope="col" class="p-2 text-left">Artist / song</th><th scope="col" class="p-2 text-left">Measure</th><th scope="col" class="p-2 text-right">Count</th><th scope="col" class="p-2 text-left">Observed / fetched</th></tr></thead>
+    <tbody>{data.rows.map(row => <tr class="border-b"><th scope="row" class="p-2 text-left font-normal">{row.artist}{row.song && <> · {row.song}</>}<span class="block text-xs text-muted-foreground">Provider ID: {row.identifier}</span></th>
+      <td class="p-2">{row.label}</td><td class="p-2 text-right tabular-nums">{row.count === null ? "Unknown" : row.count.toLocaleString()}</td><td class="p-2">{time(row.date)}<span class="block text-xs text-muted-foreground">Fetched {time(row.fetchedAt)}{!row.fetchedAt || Date.now()-new Date(row.fetchedAt).getTime()>48*3600000 ? " · Stale" : ""}</span></td></tr>)}</tbody>
+  </table></div> : <p>No Soundcharts observations synced yet.</p>}
+  <p class="text-xs text-muted-foreground">Only explicitly mapped artists and recordings are fetched. Provider IDs and versions stay separate. History is limited to available observations in the last 90 days per request; no automatic pagination or catalogue searches.</p>
+</section>}

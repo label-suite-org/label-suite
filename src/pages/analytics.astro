@@ -1,5 +1,7 @@
 ---
 import AppLayout from "../layouts/AppLayout.astro";
+import SoundchartsData from "../components/analytics/SoundchartsData.astro";
+import { soundchartsStatus } from "../server/soundcharts-status";
 import NativeMusicCatalogues from "../components/analytics/NativeMusicCatalogues.astro";
 import NativeMusicImport from "../components/analytics/NativeMusicImport";
 import { listNativeMusicCatalogues } from "../server/native-music-import";
@@ -55,6 +57,7 @@ const platforms = platformParam
 const filter = artistParam || releaseParam || platforms
   ? { artistId: artistParam, releaseId: releaseParam, platforms }
   : undefined;
+const soundcharts = !releaseParam && ["overview", "audience", "discovery", "data-health"].includes(activeSection) ? await soundchartsStatus(orgId, artistParam) : null;
 
 const [
   commandCenter,
@@ -104,6 +107,7 @@ const [
       {sandboxState.enabled && <AnalyticsSandboxBanner />}
       <AnalyticsWorkspaceNav activeSection={activeSection} currentUrl={url} />
     </div>
+    <SoundchartsData data={soundcharts} />
 
     {activeSection === "overview" && (
       <>
