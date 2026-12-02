@@ -19,4 +19,8 @@ The private `label-suite-org/label-suite_neon_r2` repository retains historical 
 
 Keep one main clone at `~/orca/projects/Label Suite` (Orca repo "Label Suite") and create every task checkout as an Orca worktree under `~/orca/workspaces/Label Suite/<name>`. Do not create clones or worktrees in `~/Documents`, `~/Developer`, `~/.codex/worktrees` or external volumes; remove a worktree once its PR is merged and production is verified.
 
+Install dependencies with `npm run deps:ci`, not plain `npm ci`: it sets `SHARP_IGNORE_GLOBAL_LIBVIPS=1` so a Homebrew `vips` cannot make `sharp` build from source. Run the GitHub Verify workflow locally with `npm run ci:local` (see [release gate](./release-gate.md#ci-verification)).
+
+The Codex operator MCP (`label_suite_operator`) runs from `~/.codex/mcp/label-suite-operator-runtime`, a detached worktree of the main clone. Do not remove it with old worktrees. To update it, run `git -C ~/.codex/mcp/label-suite-operator-runtime checkout --detach origin/main` after fetching in the main clone, then `npm run deps:ci` there.
+
 Issues are disabled on the public repository, so the backlog remains in the private `label-suite_neon_r2` issues. Start work from an issue with `orca worktree create --name <task> --reference <issue URL>`; Orca links the workspace to the issue. Pull requests still target public `main`. Do not copy private issue content into public commits or PRs.

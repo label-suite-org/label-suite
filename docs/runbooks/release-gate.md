@@ -49,6 +49,15 @@ The workflow provisions disposable PostgreSQL 17 and runs:
 bash scripts/run-ci-release-gate.sh
 ```
 
+To run the same workflow on a Mac, use a checkout without `.env` files (for
+example an Orca worktree), with Docker, PostgreSQL client tools and `curl`
+installed, then run `npm run ci:local`. It reads `.github/workflows/verify.yml`,
+starts the job's PostgreSQL service as a disposable container on
+`127.0.0.1:5432`, and runs each job's steps in order. `npm run ci:local -- --list`
+shows the plan; `--job verify` runs one job. Commit first: the Plane sync
+delivery contract rejects untracked files. Port 5432 must be free; if 4321 is
+taken, the app is served on another free port.
+
 The canonical workflow is `.github/workflows/verify.yml`. It grants only
 `contents: read`, uses `persist-credentials: false`, and runs against disposable
 PostgreSQL with synthetic fixtures. GitHub Actions must not receive production

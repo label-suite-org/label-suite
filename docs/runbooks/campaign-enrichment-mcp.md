@@ -26,7 +26,7 @@ Use Node.js 22.12 or newer from the reviewed repository checkout, install the
 locked dependencies, and run the local package tests:
 
 ```sh
-npm ci
+npm run deps:ci
 npm run campaign:mcp:test
 npm run campaign:mcp -- --base-url https://suite.truenature.online
 npx tsx ops/campaign-enrichment-mcp/src/index.ts auth login --base-url https://suite.truenature.online
