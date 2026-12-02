@@ -77,7 +77,9 @@
     "storybook:test": "LABEL_SUITE_STORYBOOK_TEST=1 vitest run --maxWorkers=1",
     "storybook:feedback": "PUBLIC_VISUAL_FEEDBACK=true storybook dev -p 6006 --host 127.0.0.1 --no-open",
     "dev:feedback": "PUBLIC_VISUAL_FEEDBACK=true astro dev --background",
-    "feedback:server": "AGENTATION_CORS_ORIGINS=http://localhost:6006,http://127.0.0.1:6006,http://localhost:4321,http://127.0.0.1:4321 agentation-mcp server --host 127.0.0.1"
+    "feedback:server": "AGENTATION_CORS_ORIGINS=http://localhost:6006,http://127.0.0.1:6006,http://localhost:4321,http://127.0.0.1:4321 agentation-mcp server --host 127.0.0.1",
+    "prototype:catalog": "vite --config prototypes/catalog/vite.config.ts",
+    "prototype:catalog:build": "vite build --config prototypes/catalog/vite.config.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.0.0",
@@ -129,12 +131,15 @@
   "devDependencies": {
     "@airtable/mcp-cli": "0.2.6",
     "@astrojs/check": "^0.9.9",
+    "@astryxdesign/core": "0.7.11",
+    "@astryxdesign/theme-neutral": "0.7.11",
     "@axe-core/playwright": "^4.10.1",
     "@playwright/test": "^1.55.0",
     "@storybook/addon-docs": "10.6.1",
     "@storybook/addon-mcp": "10.6.1",
     "@storybook/addon-vitest": "10.6.1",
     "@storybook/react-vite": "10.6.1",
+    "@stylexjs/stylex": "0.19.0",
     "@types/node": "^26.0.0",
     "@vitest/browser-playwright": "4.1.9",
     "agentation": "3.1.2",
