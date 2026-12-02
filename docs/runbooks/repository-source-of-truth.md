@@ -23,4 +23,6 @@ Install dependencies with `npm run deps:ci`, not plain `npm ci`: it sets `SHARP_
 
 The Codex operator MCP (`label_suite_operator`) runs from `~/.codex/mcp/label-suite-operator-runtime`, a detached worktree of the main clone. Do not remove it with old worktrees. To update it, run `git -C ~/.codex/mcp/label-suite-operator-runtime checkout --detach origin/main` after fetching in the main clone, then `npm run deps:ci` there.
 
+The native iOS client lives in the private `label-suite-org/label-suite-ios` repository (Orca repo "Label Suite iOS"). It reads the role and capability map from `/api/native/session` and gates only on capabilities in `src/server/native-capabilities.ts`; its Native verification workflow checks those keys against public `main`. Land changes to native sign-in, sessions, roles or capabilities here first, then a linked `label-suite-ios` pull request.
+
 Issues are disabled on the public repository, so the backlog remains in the private `label-suite_neon_r2` issues. Start work from an issue with `orca worktree create --name <task> --reference <issue URL>`; Orca links the workspace to the issue. Pull requests still target public `main`. Do not copy private issue content into public commits or PRs.
