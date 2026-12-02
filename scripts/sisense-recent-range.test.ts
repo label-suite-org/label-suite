@@ -2,11 +2,12 @@ import { execFile } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
 const execFileAsync = promisify(execFile);
-const projectRoot = path.resolve(new URL("..", import.meta.url).pathname);
+const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const npmCli = process.env.npm_execpath;
 const { SISENSE_RECENT_DATE_RANGE: _recentRange, ...baseEnvironment } = process.env;
 

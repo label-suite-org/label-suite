@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
-import { basename, dirname, resolve } from "node:path";
+import { basename, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Pool, type PoolClient } from "pg";
 
 export interface MigrationManifest {
@@ -348,7 +349,7 @@ export async function captureSchemaContract(client: PoolClient, canonicalMigrati
   return { version: 1, migrations, tables: [...tables.values()].sort((a, b) => `${a.schema}.${a.name}`.localeCompare(`${b.schema}.${b.name}`)) };
 }
 
-const repositoryRoot = resolve(dirname(new URL(import.meta.url).pathname), "..");
+const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 
 function git(repository: string, args: string[]): string | undefined {
   try {

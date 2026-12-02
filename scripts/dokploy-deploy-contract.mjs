@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = resolve(new URL("..", import.meta.url).pathname);
+const root = fileURLToPath(new URL("..", import.meta.url));
 const [compose, dockerfile, workflow, releaseGate, packageJson, deploymentRunbook, webhookIngress, webhookProbe, webhookRunbook] = await Promise.all([
   readFile(resolve(root, "compose.prod.yml"), "utf8"),
   readFile(resolve(root, "Dockerfile.full"), "utf8"),

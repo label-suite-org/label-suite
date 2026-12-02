@@ -32,7 +32,7 @@ workspace-scoped data in PostgreSQL.
 ## Setup
 
 ```sh
-npm ci
+npm run deps:ci
 ```
 
 Create `.env` with at least:
