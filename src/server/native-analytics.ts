@@ -6,7 +6,7 @@ import { listAnalyticsCommandCenter } from "./analytics";
 import { listNativeMusicCatalogues } from "./native-music-import";
 import { listAnalyticsDataQuality } from "./analytics-data-quality";
 import { HttpError, NotFoundError } from "./errors";
-import { ANALYTICS_IMPORT_STALE_AFTER_HOURS } from "../lib/analytics-workspace";
+import { ANALYTICS_REPORTING_STALE_AFTER_HOURS } from "../lib/analytics-workspace";
 
 export const nativeAnalyticsScopeSchema = z.object({
   artist_id: z.string().trim().min(1).optional(),
@@ -56,7 +56,7 @@ export async function getNativeAnalytics(orgId: string, raw: unknown, now = new 
     return {
       scope: { kind: release ? "release" : artist ? "artist" : "workspace", artist, release },
       fetched_at: now.toISOString(),
-      reporting: { through: reportingThrough, stale: reportingAgeHours === null ? null : reportingAgeHours > ANALYTICS_IMPORT_STALE_AFTER_HOURS, basis: "latest_scoped_daily_reporting_date" },
+      reporting: { through: reportingThrough, stale: reportingAgeHours === null ? null : reportingAgeHours > ANALYTICS_REPORTING_STALE_AFTER_HOURS, basis: "latest_scoped_daily_reporting_date" },
       periods,
       // Keep dated captures compatible with older clients requiring date strings.
       native_catalogues: nativeCatalogues.filter(capture => !capture.periodKind),
