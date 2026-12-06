@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { RoyaltiesDashboard } from "../../server/royalties-dashboard-core";
 
 function formatMoney(value: number): string {
@@ -15,13 +16,42 @@ export function RoyaltiesOverview({
   dashboard,
   hasPayoutPreview,
   canImport,
+  ledgerRows = 0,
+  unmatchedRows = 0,
+  onOpenTab,
 }: {
   dashboard: RoyaltiesDashboard;
   hasPayoutPreview: boolean;
   canImport: boolean;
+  ledgerRows?: number;
+  unmatchedRows?: number;
+  onOpenTab?: (tab: "statement-runs" | "data-quality") => void;
 }) {
   const { summary, topTracks } = dashboard;
   if (!summary.rowCount) {
+    if (ledgerRows > 0) {
+      return (
+        <section aria-labelledby="royalty-payout-status" className="space-y-3">
+          <div className="space-y-1">
+            <h2 id="royalty-payout-status" className="text-lg font-semibold">Earnings imported · statements not calculated</h2>
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {ledgerRows.toLocaleString()} ledger rows are ready to calculate into payee statements.
+              {unmatchedRows > 0 && ` ${unmatchedRows.toLocaleString()} unmatched rows stay out of statements until attributed.`}
+            </p>
+          </div>
+          {onOpenTab && (
+            <div className="flex flex-wrap gap-2">
+              {canImport && <Button className="max-md:min-h-11" onClick={() => onOpenTab("statement-runs")}>Calculate statements</Button>}
+              {unmatchedRows > 0 && (
+                <Button variant="outline" className="max-md:min-h-11" onClick={() => onOpenTab("data-quality")}>
+                  Review {unmatchedRows.toLocaleString()} unmatched
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+      );
+    }
     return (
       <section aria-labelledby="royalty-payout-status" className="space-y-1">
         <h2 id="royalty-payout-status" className="text-lg font-semibold">No statement reporting rows</h2>

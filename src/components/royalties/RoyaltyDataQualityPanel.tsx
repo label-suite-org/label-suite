@@ -29,9 +29,48 @@ function checklistStatus(pass: boolean, warning = false): { icon: JSX.Element; l
   return { icon: <CircleX className="h-4 w-4" />, label: "Blocked", tone: "text-red-600" };
 }
 
-export function RoyaltyDataQualityPanel({ dashboard }: { dashboard: RoyaltiesDashboard }) {
+type UnmatchedRecording = {
+  isrc: string | null;
+  trackTitle: string | null;
+  artistName: string | null;
+  currency: string;
+  rowCount: number;
+  firstPeriod: string | null;
+  lastPeriod: string | null;
+  netAmount: string;
+};
+
+function periodRange(first: string | null, last: string | null): string {
+  if (!first) return "—";
+  return first === last || !last ? first : `${first} – ${last}`;
+}
+
+/** Groups thousands without converting the exact ledger decimal string. */
+function exactAmount(value: string): string {
+  const [whole, fraction] = value.split(".");
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function RoyaltyDataQualityPanel({
+  dashboard,
+  ledger,
+  unmatchedEarnings = [],
+}: {
+  dashboard: RoyaltiesDashboard;
+  ledger?: { rowCount: number; unmatchedCount: number };
+  unmatchedEarnings?: UnmatchedRecording[];
+}) {
   const { summary } = dashboard;
   const checklist = [
+    ...(ledger && ledger.rowCount > 0
+      ? [{
+        label: "Earnings attribution",
+        detail: ledger.unmatchedCount === 0
+          ? `All ${ledger.rowCount.toLocaleString()} ledger rows matched to the catalog`
+          : `${ledger.unmatchedCount.toLocaleString()} of ${ledger.rowCount.toLocaleString()} ledger rows unmatched; they stay out of statements`,
+        status: checklistStatus(ledger.unmatchedCount === 0, true),
+      }]
+      : []),
     {
       label: "Work match",
       detail: `${summary.workMatchedRows}/${summary.rowCount} rows linked to works`,
@@ -90,6 +129,44 @@ export function RoyaltyDataQualityPanel({ dashboard }: { dashboard: RoyaltiesDas
           </tbody>
         </table>
       </div>
+
+      {unmatchedEarnings.length > 0 && (
+        <section aria-labelledby="royalty-unmatched-heading" className="space-y-3">
+          <div>
+            <h3 id="royalty-unmatched-heading" className="text-sm font-semibold">Unmatched recordings</h3>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+              Earnings without a catalog match, grouped by source recording and ordered by amount. Add the ISRC to the matching track, then re-import to attribute them.
+            </p>
+          </div>
+          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Unmatched recordings">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-xs text-[var(--muted-foreground)] font-normal">
+                  <th className="text-left px-4 py-2.5">Recording</th>
+                  <th className="text-left px-4 py-2.5">ISRC</th>
+                  <th className="text-left px-4 py-2.5">Periods</th>
+                  <th className="text-right px-4 py-2.5">Rows</th>
+                  <th className="text-right px-4 py-2.5">Net</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] [&_tr:nth-child(even)]:bg-[var(--muted)]/20">
+                {unmatchedEarnings.map((row) => (
+                  <tr key={`${row.isrc}:${row.trackTitle}:${row.artistName}:${row.currency}`}>
+                    <td className="px-4 py-3">
+                      <span className="font-medium">{row.trackTitle || "Untitled source row"}</span>
+                      {row.artistName && <span className="block text-xs text-[var(--muted-foreground)]">{row.artistName}</span>}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">{row.isrc || "Missing"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--muted-foreground)]">{periodRange(row.firstPeriod, row.lastPeriod)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{row.rowCount.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{row.currency} {exactAmount(row.netAmount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <div>
         <h3 className="text-sm font-semibold">Split blockers</h3>

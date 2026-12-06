@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 import { RoyaltyForm, type RoyaltyRecord } from "./RoyaltyForm";
 import { StatementImport } from "./StatementImport";
@@ -59,6 +59,7 @@ export function RoyaltyManager({
   pipeline: initialPipeline,
   initialRecords,
   payoutPreview,
+  unmatchedEarnings = [],
   artists,
   releases,
   canMutate = true,
@@ -68,6 +69,7 @@ export function RoyaltyManager({
   pipeline: Awaited<ReturnType<typeof getRoyaltyPipelineSummary>>;
   initialRecords: Array<RoyaltyRecord & { artist_name?: string | null; release_title?: string | null; work_title?: string | null }>;
   payoutPreview: MasterPayoutPreview;
+  unmatchedEarnings?: ComponentProps<typeof RoyaltyDataQualityPanel>["unmatchedEarnings"];
   artists: Array<{ id: string; name: string }>;
   releases: Array<{ id: string; title: string }>;
   canMutate?: boolean;
@@ -155,7 +157,14 @@ export function RoyaltyManager({
         </div>
 
         <TabsContent value="overview" className="space-y-6">
-          <RoyaltiesOverview dashboard={dashboard} hasPayoutPreview={payoutPreview.contacts.length > 0} canImport={canMutate} />
+          <RoyaltiesOverview
+            dashboard={dashboard}
+            hasPayoutPreview={payoutPreview.contacts.length > 0}
+            canImport={canMutate}
+            ledgerRows={pipeline.earnings.rowCount}
+            unmatchedRows={pipeline.earnings.unmatchedCount}
+            onOpenTab={setActiveTab}
+          />
           <section aria-labelledby="royalty-ledger-summary" className="space-y-3">
             <h2 id="royalty-ledger-summary" className="text-lg font-semibold">Earnings ledger</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -284,7 +293,7 @@ export function RoyaltyManager({
           )}
         </TabsContent>
         <TabsContent value="payouts"><PayoutView preview={payoutPreview} /></TabsContent>
-        <TabsContent value="data-quality"><RoyaltyDataQualityPanel dashboard={dashboard} /></TabsContent>
+        <TabsContent value="data-quality"><RoyaltyDataQualityPanel dashboard={dashboard} ledger={pipeline.earnings} unmatchedEarnings={unmatchedEarnings} /></TabsContent>
       </Tabs>
 
       {canMutate && creating && (

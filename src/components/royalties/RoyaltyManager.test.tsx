@@ -82,8 +82,55 @@ describe("RoyaltyManager normalized pipeline display", () => {
       expect(container.textContent).toContain("USD 2.00");
       expect(container.textContent).toContain("EUR 0.25");
       expect(container.textContent).not.toContain("$9,007,199,254,740,993");
-      expect(container.textContent).toContain("No statement reporting rows");
+      expect(container.textContent).toContain("Earnings imported · statements not calculated");
       expect(container.textContent).not.toContain("Ready to prepare payout");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
+  it("leads from unmatched ledger earnings to the recordings that need attribution", async () => {
+    // Break caught: Data Quality reported every check OK while ledger rows
+    // were unmatched, leaving no path from the Overview count to the cause.
+    const pipeline = {
+      earnings: { rowCount: 10, matchedCount: 7, unmatchedCount: 3, netAmount: "5" },
+      imports: [],
+      statements: { count: 0, openCount: 0, closingBalance: "0" },
+      payouts: { count: 0, recordedAmount: "0", outstandingAmount: "0" },
+      balances: [],
+      earningTotals: [],
+      postedTotals: [],
+    } as unknown as Pipeline;
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root: Root = createRoot(container);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+
+    try {
+      await act(async () => {
+        root.render(
+          <RoyaltyManager
+            dashboard={dashboard}
+            pipeline={pipeline}
+            initialRecords={[]}
+            payoutPreview={payoutPreview}
+            unmatchedEarnings={[{ isrc: "FR59R2456850", trackTitle: "Truest Of Blues", artistName: "True Blue", currency: "USD", rowCount: 3, firstPeriod: "2025-09", lastPeriod: "2026-02", netAmount: "1194.39443880" }]}
+            artists={[]}
+            releases={[]}
+            canMutate={false}
+          />,
+        );
+      });
+
+      const review = [...container.querySelectorAll("button")].find((button) => button.textContent === "Review 3 unmatched")!;
+      await act(async () => review.click());
+
+      expect(container.textContent).toContain("3 of 10 ledger rows unmatched");
+      const table = container.querySelector('[aria-label="Unmatched recordings"]')!;
+      expect(table.textContent).toContain("FR59R2456850");
+      expect(table.textContent).toContain("2025-09 – 2026-02");
+      expect(table.textContent).toContain("USD 1,194.39443880");
     } finally {
       await act(async () => root.unmount());
       container.remove();

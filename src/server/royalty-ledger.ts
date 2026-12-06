@@ -81,6 +81,26 @@ export async function getRoyaltyPipelineSummary(orgId: string) {
   return { earnings, imports: importRows, statements, payouts, balances, earningTotals, postedTotals };
 }
 
+/** Unmatched earnings grouped by source recording, largest total first. */
+export async function listUnmatchedRoyaltyRecordings(orgId: string, limit = 50) {
+  return db
+    .select({
+      isrc: royalty_earnings.isrc,
+      trackTitle: royalty_earnings.track_title,
+      artistName: royalty_earnings.artist_name,
+      currency: royalty_earnings.currency,
+      rowCount: sql<number>`count(*)::int`,
+      firstPeriod: sql<string | null>`min(${royalty_earnings.report_period})`,
+      lastPeriod: sql<string | null>`max(${royalty_earnings.report_period})`,
+      netAmount: sql<string>`coalesce(sum(${royalty_earnings.net_amount}), 0)::text`,
+    })
+    .from(royalty_earnings)
+    .where(and(eq(royalty_earnings.org_id, orgId), eq(royalty_earnings.match_status, "unmatched")))
+    .groupBy(royalty_earnings.isrc, royalty_earnings.track_title, royalty_earnings.artist_name, royalty_earnings.currency)
+    .orderBy(desc(sql`sum(${royalty_earnings.net_amount})`))
+    .limit(Math.min(Math.max(limit, 1), 500));
+}
+
 export async function listUnmatchedRoyaltyEarnings(orgId: string, limit = 100) {
   return db
     .select({
