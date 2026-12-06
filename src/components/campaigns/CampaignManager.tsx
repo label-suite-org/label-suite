@@ -27,20 +27,22 @@ const STATUS_LABELS: Record<string, string> = {
   completed: "Completed",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  planning: "bg-blue-100 text-blue-700 border-blue-200",
-  active: "bg-green-100 text-green-700 border-green-200",
-  completed: "bg-muted text-muted-foreground border-border",
-};
 
 function KpiBadge({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
       <span className="text-muted-foreground">{label}:</span>
-      <span>{value}</span>
+      <span>{campaignTypeLabel(value)}</span>
     </span>
   );
+}
+
+/** Stored types include legacy slugs such as `earned_media`. */
+function campaignTypeLabel(value: string): string {
+  if (!/[_a-z]/.test(value) || /[A-Z]/.test(value)) return value;
+  const words = value.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function BudgetBadge({ value }: { value: number | null }) {
@@ -59,6 +61,48 @@ function PlatformBadge({ platform }: { platform: string | null }) {
     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
       {platform}
     </span>
+  );
+}
+
+function CampaignCard({
+  campaign: c,
+  releases,
+  artists,
+  canMutate,
+  showStatus,
+}: {
+  campaign: CampaignRow;
+  releases: Array<{ id: string; title: string }>;
+  artists: Array<{ id: string; name: string }>;
+  canMutate: boolean;
+  showStatus: boolean;
+}) {
+  // Actions and their dialogs stay outside the link, so clicks in them never navigate.
+  return (
+    <article className="relative space-y-2 border border-border bg-card p-3 transition-colors hover:bg-accent">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 break-words text-sm font-medium leading-snug">
+          <a href={`/campaigns/${c.id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring">{c.campaign_name}</a>
+        </h3>
+        {showStatus && c.status && (
+          <span className="shrink-0 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{STATUS_LABELS[c.status.trim().toLowerCase()] ?? campaignTypeLabel(c.status)}</span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <KpiBadge label="Type" value={c.campaign_type} />
+        <PlatformBadge platform={c.main_platform} />
+        <BudgetBadge value={c.budget_planned} />
+      </div>
+      <p className="flex flex-wrap items-center gap-x-2 break-words text-[11px] text-muted-foreground">
+        {[c.artist_name, c.release_title, c.owner].filter(Boolean).join(" · ")}
+      </p>
+      {canMutate && (
+        <div className="relative z-10 flex w-fit gap-1.5 pt-1">
+          <CampaignEditButton campaign={c} releases={releases} artists={artists} />
+          <CampaignDeleteButton campaign={c} />
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -115,32 +159,7 @@ export function CampaignManager({
                   </div>
                 ) : (
                   col.items.map((c) => (
-                    <a
-                      key={c.id}
-                      href={`/campaigns/${c.id}`}
-                      className="block p-3 border border-border bg-card hover:bg-accent transition-colors space-y-2"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="min-w-0 break-words text-sm font-medium leading-snug">{c.campaign_name}</p>
-                        <span className={`shrink-0 text-[10px] px-1.5 py-0.5 font-medium border ${STATUS_COLORS[statusKey(c.status)]}`}>
-                          {STATUS_LABELS[statusKey(c.status)] || c.status}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        <KpiBadge label="Type" value={c.campaign_type} />
-                        <PlatformBadge platform={c.main_platform} />
-                        <BudgetBadge value={c.budget_planned} />
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 break-words text-[11px] text-muted-foreground">
-                        {c.artist_name && <span>{c.artist_name}</span>}
-                        {c.release_title && <span>· {c.release_title}</span>}
-                        {c.owner && <span>· {c.owner}</span>}
-                      </div>
-                      {canMutate && <div className="flex gap-1.5 pt-1">
-                        <CampaignEditButton campaign={c} releases={releases} artists={artists} />
-                        <CampaignDeleteButton campaign={c} />
-                      </div>}
-                    </a>
+                    <CampaignCard key={c.id} campaign={c} releases={releases} artists={artists} canMutate={canMutate} showStatus={false} />
                   ))
                 )}
               </div>
@@ -154,32 +173,7 @@ export function CampaignManager({
           <h2 className="text-sm font-semibold text-foreground">{otherLabel}</h2>
           <div className="space-y-2">
             {otherStatuses.map((c) => (
-              <a
-                key={c.id}
-                href={`/campaigns/${c.id}`}
-                className="block p-3 border border-border bg-card hover:bg-accent transition-colors space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium text-sm leading-snug">{c.campaign_name}</p>
-                  <span className="shrink-0 text-[10px] px-1.5 py-0.5 font-medium bg-muted text-muted-foreground">
-                    {c.status}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  <KpiBadge label="Type" value={c.campaign_type} />
-                  <PlatformBadge platform={c.main_platform} />
-                  <BudgetBadge value={c.budget_planned} />
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                  {c.artist_name && <span>{c.artist_name}</span>}
-                  {c.release_title && <span>· {c.release_title}</span>}
-                  {c.owner && <span>· {c.owner}</span>}
-                </div>
-                {canMutate && <div className="flex gap-1.5 pt-1">
-                  <CampaignEditButton campaign={c} releases={releases} artists={artists} />
-                  <CampaignDeleteButton campaign={c} />
-                </div>}
-              </a>
+              <CampaignCard key={c.id} campaign={c} releases={releases} artists={artists} canMutate={canMutate} showStatus />
             ))}
           </div>
         </div>
