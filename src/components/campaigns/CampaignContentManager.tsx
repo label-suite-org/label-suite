@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type FormEvent } from "react";
+import { useUnsavedChangesWarning } from "../../lib/use-unsaved-changes-warning";
 
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -130,6 +131,14 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
   const [preview, setPreview] = useState<CampaignContentPreview | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isReviewing, setIsReviewing] = useState(false);
+  const savedSelection = context?.selection;
+  const selectionDirty = Boolean(context) && (
+    selectedTemplateId !== (savedSelection?.reviewed_template_id ?? "")
+    || selectedDocumentIds.join() !== (savedSelection?.content_source_references.document_ids ?? []).join()
+    || selectedMediaAssetIds.join() !== (savedSelection?.content_source_references.media_asset_ids ?? []).join()
+  );
+  // Switching campaign tabs reloads the page; warn before it drops an unsaved selection.
+  useUnsavedChangesWarning(canMutate && selectionDirty);
 
   useEffect(() => {
     void loadContext();

@@ -1,6 +1,7 @@
 "use client";
 
 import { CampaignEditButton, CampaignDeleteButton } from "./CampaignActionButtons";
+import { campaignTypeLabel } from "../../lib/campaign-labels";
 import { CampaignCreateDialog } from "./CampaignCreateDialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
@@ -36,13 +37,6 @@ function KpiBadge({ label, value }: { label: string; value: string | null }) {
       <span>{campaignTypeLabel(value)}</span>
     </span>
   );
-}
-
-/** Stored types include legacy slugs such as `earned_media`. */
-function campaignTypeLabel(value: string): string {
-  if (!/[_a-z]/.test(value) || /[A-Z]/.test(value)) return value;
-  const words = value.replace(/[_-]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function BudgetBadge({ value }: { value: number | null }) {

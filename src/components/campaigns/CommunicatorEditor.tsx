@@ -6,6 +6,7 @@ import {
   type CampaignDocument,
 } from "../../lib/campaign-rich-text";
 import { CampaignRichTextEditor } from "./CampaignRichTextEditor";
+import { useUnsavedChangesWarning } from "../../lib/use-unsaved-changes-warning";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -104,6 +105,10 @@ export default function CommunicatorEditor({
   const emailDirty =
     normalizeText(subject) !== normalizeText(currentDraft?.subject ?? "") ||
     documentHash(bodyDocument) !== documentHash(currentDraftDocument);
+  // Campaign tabs are full page loads; warn before they discard prompt or draft edits.
+  useUnsavedChangesWarning(
+    canMutate && (emailDirty || promptText !== (prompt?.prompt ?? "")),
+  );
   return (
     <section
       aria-labelledby="communicator-title"
