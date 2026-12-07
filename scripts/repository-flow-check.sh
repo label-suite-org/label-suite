@@ -52,8 +52,6 @@ case "$mode" in
       fail "a pull request must come from a feature branch, never main"
     [[ "$dirty_count" == "0" ]] ||
       fail "commit or preserve every tracked and untracked file before review"
-    git merge-base --is-ancestor origin/main HEAD ||
-      fail "origin/main moved; integrate it and rerun verification"
 
     upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
     [[ "$upstream" == "origin/$branch" ]] ||

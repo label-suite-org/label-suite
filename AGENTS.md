@@ -34,21 +34,36 @@ The initial root commit bootstraps the owner-authorized clean export.
 Subsequent changes use named `codex/` branches and GitHub pull requests.
 Preserve unrelated dirty work. Never reset, overwrite, or force-push it.
 
+Once per clone, install the guards that block commits and pushes to `main`:
+
+```sh
+bash scripts/install-repository-guards.sh
+```
+
 Before starting work:
 
 ```sh
 git fetch origin main
-bash scripts/install-repository-guards.sh
 bash scripts/repository-flow-check.sh start
 ```
 
-Before a pull request, run relevant focused checks, then `npm run ci` and
-`bash scripts/repository-flow-check.sh pr`. Record the exact commands and SHA.
-Merge only after required checks and review pass. Dokploy can automatically
-deploy `main`; verify deployment authorization and host resource admission
-before a merge that triggers deployment. A green check does not override a
-resource hold or authorize provider activation. Report tested, merged, and
-deployed separately.
+While working, run the focused checks for the code you changed: its tests, its
+callers' tests, and `npm run check` when types or signatures change. GitHub
+Verify runs the full suite on every pull request push, against the branch merged
+with current `main`, so do not repeat it locally. When Actions is unavailable,
+run `npm run ci:local -- --report` once on the pushed commit instead. Merge
+`origin/main` into a branch only to resolve conflicts.
+
+Push the branch, run `bash scripts/repository-flow-check.sh pr`, and open the
+pull request. Pushing `codex/` branches and opening pull requests needs no
+separate approval; merging does. Record the exact commands and SHA.
+
+Merge only after Verify and review pass. Dokploy deploys `main` automatically,
+so check host admission before every merge: `ssh winona 'winona-batch-run true'`
+must print `state=green`. A green check does not override a resource hold or
+authorize provider activation. Follow the routine or full release path in
+`docs/runbooks/public-web-cutover.md`. Report tested, merged, and deployed
+separately.
 
 ## Implementation
 
