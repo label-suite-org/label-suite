@@ -33,7 +33,7 @@ export default function PlaylistListings({ rows }: Props) {
       <p className="text-xs text-[var(--muted-foreground)]">
         {rows.length} listings
       </p>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Playlist listings">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-xs text-[var(--muted-foreground)]">

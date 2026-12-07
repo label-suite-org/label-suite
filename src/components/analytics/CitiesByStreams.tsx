@@ -40,7 +40,7 @@ export default function CitiesByStreams({ rows }: Props) {
           className="h-8 rounded border border-[var(--border)] bg-transparent px-2 text-xs w-44 outline-none focus:border-[var(--foreground)]"
         />
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Cities by streams">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-xs text-[var(--muted-foreground)]">

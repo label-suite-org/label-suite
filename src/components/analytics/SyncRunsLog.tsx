@@ -36,7 +36,7 @@ export default function SyncRunsLog({ runs }: Props) {
           </Button>
         )}
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Sync runs">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-xs text-[var(--muted-foreground)]">

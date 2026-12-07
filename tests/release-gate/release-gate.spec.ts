@@ -396,10 +396,8 @@ async function setAnalyticsFilter(
   value: string,
   optionName: string,
 ) {
-  const selects = page.getByRole("combobox");
-  await expect(selects).toHaveCount(2);
-
-  const select = label === "artist" ? selects.nth(0) : selects.nth(1);
+  // The Analytics report also holds import forms with their own selects.
+  const select = page.getByRole("combobox", { name: `Filter analytics by ${label}`, exact: true });
   await expect(select).toBeVisible({ timeout: 5_000 });
   await select.click();
 
