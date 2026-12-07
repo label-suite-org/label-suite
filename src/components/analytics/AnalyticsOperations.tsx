@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CampaignStatusBreakdown, OpsTasksBreakdown, RoyaltiesTimeseriesResult, TopArtistRow, TopReleaseRow } from "../../server/analytics-extra";
 import CampaignBreakdown from "./CampaignBreakdown";
 import OpsTasksBreakdownView from "./OpsTasksBreakdownView";
@@ -13,8 +13,13 @@ export default function AnalyticsOperations({ royaltiesTimeseries, topArtists, t
   opsBreakdown: OpsTasksBreakdown;
 }) {
   const [open, setOpen] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  // The island hydrates when visible; a disclosure opened before then must still render its charts.
+  useEffect(() => {
+    if (detailsRef.current?.open) setOpen(true);
+  }, []);
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="group border-t border-[var(--border)] pt-5">
+    <details ref={detailsRef} onToggle={(event) => setOpen(event.currentTarget.open)} className="group border-t border-[var(--border)] pt-5">
       <summary className="cursor-pointer list-none">
         <div className="flex items-start justify-between gap-4">
           <div>
