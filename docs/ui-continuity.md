@@ -321,6 +321,15 @@ links and physical-device behavior were not verified in this preview.
 - Artist, Work, and Royalties keep the selected section in the URL and restore
   it on reload, Back, and Forward. Work's existing correction links still
   focus the required split and preserve the return to the track.
+- Royalties Overview distinguishes imported earnings from calculated
+  statements. When statements are missing, it offers Calculate statements
+  (to operators) and links unmatched earnings to Data Quality. Data Quality
+  warns about unmatched ledger rows and groups them by source recording,
+  with ISRC, periods, row count and the exact ledger amount.
+- Campaign cards keep Edit and Delete outside the card link, so working in
+  their dialogs never opens the campaign. Campaign types display as words.
+  Campaign tabs are separate page loads; unsaved Outreach prompt or draft
+  edits and an unsaved Content selection ask before the tab switch.
 
 Verified on the existing local dev server in one Orca tab, including 390px
 views and keyboard navigation. The Today release ordering regression also ran
