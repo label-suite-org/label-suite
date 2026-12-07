@@ -402,7 +402,7 @@ async function setAnalyticsFilter(
   await expect(select).toBeVisible({ timeout: 5_000 });
   await select.click();
 
-  const option = page.getByRole("option", { name: optionName, exact: true });
+  const option = page.getByRole("listbox").getByRole("option", { name: optionName, exact: true });
   await expect(option).toBeVisible({ timeout: 5_000 });
   await option.click();
 
