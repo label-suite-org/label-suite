@@ -4,7 +4,7 @@ import { z } from "zod";
 import { analytics_duplicate_reviews, analytics_import_files, analytics_import_runs, analytics_metric_rows } from "../db/schema";
 import { HttpError } from "./errors";
 import { logAnalyticsIngestionHealth } from "./observability";
-import { ANALYTICS_IMPORT_STALE_AFTER_HOURS } from "../lib/analytics-workspace";
+import { ANALYTICS_IMPORT_STALE_AFTER_HOURS, ANALYTICS_REPORTING_STALE_AFTER_HOURS } from "../lib/analytics-workspace";
 
 export type AnalyticsDuplicateReason = "same_source_identity" | "same_isrc" | "same_artist_title";
 export type AnalyticsDuplicateDisposition = "unreviewed" | "keep_separate" | "link_same_record" | "source_error";
@@ -35,6 +35,7 @@ export interface AnalyticsProviderIntegrity {
 export interface AnalyticsDataQualityReport { health: AnalyticsIngestionHealth; currentRun: AnalyticsCurrentImportRun | null; providerIntegrity?: AnalyticsProviderIntegrity; evidence: { limit: number; returnedRows: number; partial: boolean; version: string; complete: boolean }; sources: AnalyticsSourceSummary[]; candidates: AnalyticsDuplicateCandidate[]; compatibility?: "schema_unavailable"; }
 
 const STALE_AFTER_MS = ANALYTICS_IMPORT_STALE_AFTER_HOURS * 60 * 60 * 1_000;
+const REPORTING_STALE_AFTER_MS = ANALYTICS_REPORTING_STALE_AFTER_HOURS * 60 * 60 * 1_000;
 const EVIDENCE_BATCH_SIZE = 1_000;
 const REPEATED_INGESTION_FAILURES = 2;
 const DEFAULT_HEALTH_ORG_ID = "true-nature"; // mirrors tenant.TRUE_NATURE_ORG_ID without importing its DB dependency.
@@ -278,7 +279,7 @@ export function isAnalyticsIngestionStale(input: { lastSuccessfulRunAt: Date | n
   if (!input.lastSuccessfulRunAt) return true;
   if (input.now.getTime() - input.lastSuccessfulRunAt.getTime() > STALE_AFTER_MS) return true;
   if (!input.reportingThrough) return true;
-  return input.now.getTime() - input.reportingThrough.getTime() > STALE_AFTER_MS;
+  return input.now.getTime() - input.reportingThrough.getTime() > REPORTING_STALE_AFTER_MS;
 }
 
 /** Freshness is source truth when a reporting dimension exists, otherwise a complete live scrape is an observation. */
@@ -302,7 +303,8 @@ export function resolveAnalyticsFreshness(input: {
         : canObserveSnapshot ? "snapshot_observed_at" : "unknown";
   const sourceObservedAt = basis === "snapshot_observed_at" ? (input.sourceObservedAt ?? input.completedAt) : null;
   const effective = basis === "row_reporting_date" ? input.reportingThrough : sourceObservedAt;
-  const stale = input.totalRows === 0 || input.coverage !== "complete" || !effective || now.getTime() - effective.getTime() > STALE_AFTER_MS;
+  const staleAfterMs = basis === "row_reporting_date" ? REPORTING_STALE_AFTER_MS : STALE_AFTER_MS;
+  const stale = input.totalRows === 0 || input.coverage !== "complete" || !effective || now.getTime() - effective.getTime() > staleAfterMs;
   return { reportingThrough: input.reportingThrough, sourceObservedAt, freshnessBasis: basis, coverage: input.coverage, totalRows: input.totalRows, stale };
 }
 

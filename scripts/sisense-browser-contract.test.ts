@@ -4,12 +4,13 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { chromium, type BrowserServer } from "playwright";
 import { resolveNewPageDownloadAction } from "./sisense-action-boundary";
 import { previousCalendarDayInTimeZone, sisenseDateRangeSummary } from "./sisense-date-range";
 
-const projectRoot = path.resolve(new URL("..", import.meta.url).pathname);
+const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const npmCli = process.env.npm_execpath;
 
 type DashboardFixture = { close: () => Promise<void>; filterEvents: string[]; url: string };

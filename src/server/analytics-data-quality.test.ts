@@ -166,6 +166,16 @@ describe("isAnalyticsIngestionStale", () => {
   it("degrades unknown reporting coverage and an empty latest feed", () => {
     expect(isAnalyticsIngestionStale({ lastSuccessfulRunAt: new Date("2026-07-29T12:00:00Z"), reportingThrough: null, now: new Date("2026-07-29T12:00:00Z") })).toBe(true);
   });
+
+  it("allows Sisense's two-day reporting lag until the next daily sync, then flags a missed sync", () => {
+    // The 03:00 sync on 2 December returns rows through 30 November 00:00.
+    const reportingThrough = new Date("2026-11-30T00:00:00Z");
+    const lastSuccessfulRunAt = new Date("2026-12-02T03:04:00Z");
+    expect(isAnalyticsIngestionStale({ lastSuccessfulRunAt, reportingThrough, now: lastSuccessfulRunAt })).toBe(false);
+    expect(isAnalyticsIngestionStale({ lastSuccessfulRunAt, reportingThrough, now: new Date("2026-12-03T02:59:00Z") })).toBe(false);
+    // The 3 December sync did not run.
+    expect(isAnalyticsIngestionStale({ lastSuccessfulRunAt, reportingThrough, now: new Date("2026-12-03T06:30:00Z") })).toBe(true);
+  });
 });
 
 describe("analytics freshness contract", () => {
@@ -201,6 +211,16 @@ describe("analytics freshness contract", () => {
   it.each(["partial", "empty", "invalid"] as const)("does not treat a %s sync as an observed source snapshot", (coverage) => {
     const freshness = resolveAnalyticsFreshness({ mode: "sync", completedAt: now, reportingThrough: null, coverage, totalRows: coverage === "empty" ? 0 : 1_832 });
     expect(freshness).toMatchObject({ freshnessBasis: "unknown", sourceObservedAt: null, stale: true });
+  });
+
+  it("keeps a current lagging reporting date healthy but observation snapshots on the import window", () => {
+    const completedAt = new Date("2026-12-02T03:04:00Z");
+    const lagging = resolveAnalyticsFreshness({ mode: "sync", completedAt, reportingThrough: new Date("2026-11-30T00:00:00Z"), coverage: "complete", totalRows: 2_102, now: new Date("2026-12-02T08:00:00Z") });
+    expect(lagging).toMatchObject({ freshnessBasis: "row_reporting_date", stale: false });
+    expect(evaluateAnalyticsIngestionServiceStatus({ ...lagging, lastSuccessfulRunAt: completedAt, failedRuns: 0 }, new Date("2026-12-02T08:00:00Z"))).toBe("ok");
+
+    const snapshot = resolveAnalyticsFreshness({ mode: "sync", completedAt, reportingThrough: null, coverage: "complete", totalRows: 2_102, now: new Date("2026-12-04T04:00:00Z") });
+    expect(snapshot).toMatchObject({ freshnessBasis: "snapshot_observed_at", stale: true });
   });
 });
 
