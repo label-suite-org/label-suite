@@ -327,6 +327,18 @@ export function ContactsBook({
     }
   }
 
+  const enrichmentControl = canEnrichContacts ? (
+    <Button
+      type="button"
+      onClick={() => gmailConnected ? scanGmail() : connectGmail()}
+      variant="outline"
+      className="min-h-11 lg:min-h-9"
+    >
+      <Sparkles className="size-4" />
+      {gmailConnected ? "Scan Gmail" : "Connect Gmail"}
+    </Button>
+  ) : canMutate ? <span className="text-xs text-muted-foreground">Gmail enrichment requires operator access.</span> : null;
+
   if (!people.length && !orgs.length && !initialContactId) {
     return (
       <section className="mx-auto max-w-md space-y-3 px-4 py-14 text-center">
@@ -334,7 +346,12 @@ export function ContactsBook({
         <div className="space-y-2">
           <p className="font-medium">No contacts yet</p>
           <p className="text-sm text-muted-foreground">Add the first person to your workspace directory.</p>
-          {canMutate ? <ContactCreateDialog /> : <p className="text-sm text-muted-foreground">Read-only for your role</p>}
+          {canMutate ? (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <ContactCreateDialog />
+              {enrichmentControl}
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Read-only for your role</p>}
         </div>
       </section>
     );
@@ -346,17 +363,7 @@ export function ContactsBook({
         <h1 className="text-base font-semibold lg:sr-only">Contacts</h1>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
           {!canMutate && <span className="text-xs text-muted-foreground">Read-only for your role</span>}
-          {canMutate && !canEnrichContacts && <span className="text-xs text-muted-foreground">Gmail enrichment requires operator access.</span>}
-          {canEnrichContacts &&
-          <Button
-            type="button"
-            onClick={() => gmailConnected ? scanGmail() : connectGmail()}
-            variant="outline"
-            className="min-h-11 lg:min-h-9"
-          >
-            <Sparkles className="size-4" />
-            {gmailConnected ? "Scan Gmail" : "Connect Gmail"}
-          </Button>}
+          {enrichmentControl}
           {canMutate && <ContactCreateDialog />}
         </div>
       </header>
