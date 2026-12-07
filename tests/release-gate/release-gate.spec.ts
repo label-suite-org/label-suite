@@ -398,7 +398,7 @@ async function setAnalyticsFilter(
 ) {
   // Filters sit in a collapsed disclosure; the report also holds import forms with their own selects.
   const select = page.getByRole("combobox", { name: `Filter analytics by ${label}`, exact: true });
-  if (!(await select.isVisible())) await page.locator("summary", { hasText: "Filters" }).click();
+  if (!(await select.isVisible())) await page.locator("details").filter({ has: select }).locator(":scope > summary").click();
   await expect(select).toBeVisible({ timeout: 5_000 });
   await select.click();
 
