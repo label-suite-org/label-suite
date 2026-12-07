@@ -59,11 +59,14 @@ const worktrees = [];
 const workDir = mkdtempSync(join(tmpdir(), "label-suite-ci-local-"));
 const unreported = [];
 const cleanup = () => {
+  // A run stopped by a signal or a setup failure must not leave its checks pending on GitHub.
+  for (const id of unreported.splice(0)) {
+    const error = postStatus(id, "error", "Local run stopped before this job finished");
+    if (error) console.error(`Could not mark ${id} as stopped on GitHub: ${error}`);
+  }
   stopServices();
   for (const path of worktrees.splice(0)) spawnSync("git", ["worktree", "remove", "--force", path], { cwd: root, stdio: "ignore" });
   rmSync(workDir, { recursive: true, force: true });
-  // A run stopped by a signal or a setup failure must not leave its checks pending on GitHub.
-  for (const id of unreported.splice(0)) postStatus(id, "error", "Local run stopped before this job finished");
 };
 process.on("exit", cleanup);
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
