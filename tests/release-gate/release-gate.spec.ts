@@ -625,7 +625,8 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
     ["Trends", "trends", () => page.getByRole("heading", { name: "Trends", exact: true })],
     ["Audience", "audience", () => page.getByRole("heading", { name: "Audience", exact: true })],
     ["Discovery", "discovery", () => page.getByRole("heading", { name: "Discovery", exact: true })],
-    ["Forecast", "forecast", () => page.getByRole("button", { name: "Cumulative streams", exact: true })],
+    // The fixture has no baseline artist, so Forecast shows its empty state rather than the chart.
+    ["Forecast", "forecast", () => page.locator("#forecast").getByRole("heading", { name: "No forecast for this scope", exact: true }).or(page.getByRole("button", { name: "Cumulative streams", exact: true }))],
     ["Data Health", "data-health", () => page.getByRole("heading", { name: "Analytics data health", exact: true })],
   ] as const;
 
