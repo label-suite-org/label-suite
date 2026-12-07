@@ -22,9 +22,12 @@ const prerequisites = ["docker", "git", "curl", "openssl", "psql", "pg_isready",
 
 const args = process.argv.slice(2);
 const listOnly = args.includes("--list");
+// --report posts each job's result as a GitHub commit status, so a pull request shows this run like a hosted check.
+// Only this machine starts runs; GitHub receives results and never triggers anything here.
+const report = args.includes("--report");
 const selectedJobs = args.flatMap((arg, index) => (args[index - 1] === "--job" ? [arg] : []));
-const unknownArgs = args.filter((arg, index) => arg !== "--list" && arg !== "--job" && args[index - 1] !== "--job");
-if (unknownArgs.length > 0) fail(`Unknown arguments: ${unknownArgs.join(" ")}\nUsage: npm run ci:local -- [--list] [--job <id>]...`);
+const unknownArgs = args.filter((arg, index) => !["--list", "--report", "--job"].includes(arg) && args[index - 1] !== "--job");
+if (unknownArgs.length > 0) fail(`Unknown arguments: ${unknownArgs.join(" ")}\nUsage: npm run ci:local -- [--list] [--report] [--job <id>]...`);
 
 const workflow = parse(readFileSync(join(root, workflowPath), "utf8"));
 const jobs = Object.entries(workflow.jobs).filter(([id]) => selectedJobs.length === 0 || selectedJobs.includes(id));
@@ -46,7 +49,7 @@ if (listOnly) {
   process.exit(0);
 }
 
-const missing = prerequisites.filter((command) => spawnSync("sh", ["-c", `command -v ${command}`]).status !== 0);
+const missing = [...prerequisites, ...(report ? ["gh"] : [])].filter((command) => spawnSync("sh", ["-c", `command -v ${command}`]).status !== 0);
 if (missing.length > 0) fail(`Missing local tools: ${missing.join(", ")}.`);
 console.log(`Checking out ${sha.slice(0, 12)} for each job.`);
 if (git(["status", "--porcelain"]) !== "") console.warn("warning: uncommitted changes are not part of this run; commit them first.");
@@ -54,22 +57,50 @@ if (git(["status", "--porcelain"]) !== "") console.warn("warning: uncommitted ch
 const containers = [];
 const worktrees = [];
 const workDir = mkdtempSync(join(tmpdir(), "label-suite-ci-local-"));
+const unreported = [];
 const cleanup = () => {
   stopServices();
   for (const path of worktrees.splice(0)) spawnSync("git", ["worktree", "remove", "--force", path], { cwd: root, stdio: "ignore" });
   rmSync(workDir, { recursive: true, force: true });
+  // A run stopped by a signal or a setup failure must not leave its checks pending on GitHub.
+  for (const id of unreported.splice(0)) postStatus(id, "error", "Local run stopped before this job finished");
 };
 process.on("exit", cleanup);
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(130));
 
+if (report) {
+  for (const { id } of plans) {
+    const error = postStatus(id, "pending", "Running locally");
+    if (error) fail(`Could not post a status for ${sha.slice(0, 12)}; push the commit first. ${error}`);
+    unreported.push(id);
+  }
+}
+
 const results = [];
-for (const plan of plans) results.push({ id: plan.id, ...(await runJob(plan)) });
+for (const plan of plans) {
+  const result = { id: plan.id, ...(await runJob(plan)) };
+  results.push(result);
+  if (!report) continue;
+  unreported.splice(unreported.indexOf(plan.id), 1);
+  const description = result.ok ? `Passed locally in ${result.seconds}s` : `Failed locally at "${result.failedStep}" after ${result.seconds}s`;
+  const error = postStatus(plan.id, result.ok ? "success" : "failure", description);
+  if (error) {
+    console.error(`Could not post the ${plan.id} status: ${error}`);
+    result.reportFailed = true;
+  }
+}
 
 console.log("\nLocal CI summary");
 for (const { id, ok, seconds, failedStep, evidence } of results) {
   console.log(`  ${ok ? "pass" : "FAIL"}  ${id} (${seconds}s)${failedStep ? ` at "${failedStep}"` : ""}${evidence ? `; evidence: ${evidence}` : ""}`);
 }
-process.exitCode = results.every((result) => result.ok) ? 0 : 1;
+process.exitCode = results.every((result) => result.ok && !result.reportFailed) ? 0 : 1;
+
+// Returns an error message, or null once GitHub has recorded the status.
+function postStatus(jobId, state, description) {
+  const posted = spawnSync("gh", ["api", "--method", "POST", `repos/{owner}/{repo}/statuses/${sha}`, "-f", `state=${state}`, "-f", `context=Verify (local) / ${jobId}`, "-f", `description=${description.slice(0, 140)}`], { cwd: root, encoding: "utf8" });
+  return posted.status === 0 ? null : (posted.stderr || posted.stdout).trim();
+}
 
 function planStep(step) {
   const name = step.name ?? step.uses ?? "unnamed step";

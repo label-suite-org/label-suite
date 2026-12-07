@@ -59,6 +59,12 @@ temporary folder named in the summary. `npm run ci:local -- --list` shows the
 plan; `--job verify` runs one job. Port 5432 must be free; if 4321 is taken, the
 app is served on another free port.
 
+To show the local result on a pull request, push the commit and run
+`npm run ci:local -- --report`. Each job is posted as a `Verify (local) / <job>`
+commit status through the signed-in `gh` CLI: pending when the job starts, then
+success or failure. A stopped run marks unfinished jobs as errors. Use it when
+hosted runners are unavailable; nothing on GitHub can start a run on your machine.
+
 The canonical workflow is `.github/workflows/verify.yml`. It grants only
 `contents: read`, uses `persist-credentials: false`, and runs against disposable
 PostgreSQL with synthetic fixtures. GitHub Actions must not receive production
