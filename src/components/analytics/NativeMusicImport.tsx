@@ -57,12 +57,12 @@ export default function NativeMusicImport({ artists, selectedArtistId }: { artis
     <p className="text-sm text-muted-foreground">These song totals refresh only when you import a new capture. Reloading Analytics reads saved data; it does not fetch new numbers from Spotify for Artists or Apple Music for Artists.</p>
     <p className="text-sm text-muted-foreground">Use a prepared snapshot JSON from a signed-in artist dashboard, with exact reporting dates, capture time, worldwide scope and provider song IDs. Provider CSV files are not supported here. Review the artist, dates and song sum before saving in the current workspace.</p>
     <label className="block">Label Suite artist
-      <select className="ml-3 border bg-transparent p-2" value={artistId} disabled={busy} onChange={(event) => { setArtistId(event.target.value); setPreview(null); setMessage(""); setError(""); }}>
+      <select className="mt-1 block w-full max-w-sm border bg-transparent p-2" value={artistId} disabled={busy} onChange={(event) => { setArtistId(event.target.value); setPreview(null); setMessage(""); setError(""); }}>
         <option value="">Choose artist</option>{artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.name}</option>)}
       </select>
     </label>
     <label className="block">Native snapshot file
-      <input type="file" accept=".json,application/json" disabled={busy} className="ml-3" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null); setMessage(""); setError(""); }} />
+      <input type="file" accept=".json,application/json" disabled={busy} className="mt-1 block w-full max-w-full text-sm" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null); setMessage(""); setError(""); }} />
     </label>
     <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={busy || !file || !artistId} onClick={() => void submit("preview")}>Preview native snapshot</button>
     {preview && <div className="space-y-2 rounded border p-3">
