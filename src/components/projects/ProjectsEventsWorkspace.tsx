@@ -6,7 +6,8 @@ import { ProjectFormDialog } from "./ProjectFormDialog";
 import { ProjectPortfolioView } from "./ProjectPortfolioView";
 import type { ReleaseOption, SelectOption } from "./ProjectFormDialog";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 export type ProjectRecord = {
   id: string;
   name: string;
@@ -72,14 +73,29 @@ export default function ProjectsEventsWorkspace({ projects: initialProjects, eve
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
         </div>
         {canMutate && <div className="flex flex-wrap gap-2">
-          <Button variant="outline" type="button" onClick={() => setEventDrawerOpen(true)} className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm font-medium hover:bg-muted"><CalendarPlus className="size-4" />New event</Button>
-          <Button type="button" onClick={() => setProjectDialogOpen(true)} className="inline-flex h-10 items-center gap-2 bg-foreground px-3 text-sm font-medium text-background"><FolderPlus className="size-4" />New project</Button>
+          <Button variant="outline" type="button" onClick={() => setEventDrawerOpen(true)} className="h-11 gap-2 px-3 sm:h-10"><CalendarPlus className="size-4" aria-hidden="true" />New event</Button>
+          <Button type="button" onClick={() => setProjectDialogOpen(true)} className="h-11 gap-2 px-3 sm:h-10"><FolderPlus className="size-4" aria-hidden="true" />New project</Button>
         </div>}
       </header>
 
-      <nav role="tablist" aria-label="Events and projects workspace views" className="flex border-b border-border">
-        <a role="tab" aria-selected={initialView === "events"} href={workspaceRoute === "events" ? eventsHref : `${eventsHref}?view=events`} className={`relative inline-flex h-11 items-center px-4 text-sm font-medium no-underline ${initialView === "events" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>Events{initialView === "events" && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" />}</a>
-        <a role="tab" aria-selected={initialView === "projects"} href={workspaceRoute === "projects" ? projectsHref : `${projectsHref}?view=projects`} className={`relative inline-flex h-11 items-center px-4 text-sm font-medium no-underline ${initialView === "projects" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>Projects{initialView === "projects" && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" />}</a>
+      <nav aria-label="Events and projects workspace views" className="flex border-b border-border">
+        {([
+          { view: "events", title: "Events", href: workspaceRoute === "events" ? eventsHref : `${eventsHref}?view=events` },
+          { view: "projects", title: "Projects", href: workspaceRoute === "projects" ? projectsHref : `${projectsHref}?view=projects` },
+        ] as const).map(({ view, title, href }) => (
+          <a
+            key={view}
+            href={href}
+            aria-current={initialView === view ? "page" : undefined}
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "h-11 rounded-none border-x-0 border-t-0 border-b-2 px-4",
+              initialView === view ? "border-primary text-primary" : "border-transparent text-muted-foreground",
+            )}
+          >
+            {title}
+          </a>
+        ))}
       </nav>
 
       {initialView === "projects" ? <ProjectPortfolioView projects={projects} events={events} /> : <EventAgendaView events={events} projects={projects} />}

@@ -4,24 +4,26 @@ import { listArtistOptions } from "../../server/artists";
 import { listReleaseOptions } from "../../server/releases";
 import { listRoyaltyRecords } from "../../server/royalties";
 import { getMasterPayoutPreview, getRoyaltiesDashboard } from "../../server/royalties-dashboard";
-import { getRoyaltyPipelineSummary } from "../../server/royalty-ledger";
+import { getRoyaltyPipelineSummary, listUnmatchedRoyaltyRecordings } from "../../server/royalty-ledger";
 import { RoyaltyManager } from "../../components/royalties/RoyaltyManager";
 import type { RoyaltyRecord } from "../../components/royalties/RoyaltyForm";
 import { serializeClientCapabilities } from "../../server/tenant";
 
 const orgId = Astro.locals.orgId!;
-const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows] = await Promise.all([
+const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows, unmatchedEarnings] = await Promise.all([
   listRoyaltyRecords(orgId),
   getRoyaltiesDashboard(orgId),
   getMasterPayoutPreview(orgId),
   getRoyaltyPipelineSummary(orgId),
   listArtistOptions(orgId),
   listReleaseOptions(orgId),
+  listUnmatchedRoyaltyRecordings(orgId, 50),
 ]);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Royalties">
+  <h1 class="mb-3 text-base font-semibold md:sr-only">Royalties</h1>
   <div class="space-y-6">
     <RoyaltyManager
       client:load
@@ -29,9 +31,11 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
       pipeline={pipeline}
       initialRecords={royaltyRows as Array<RoyaltyRecord & { artist_name?: string | null; release_title?: string | null }>}
       payoutPreview={payoutPreview}
+      unmatchedEarnings={unmatchedEarnings}
       artists={artistRows}
       releases={releaseRows}
       canMutate={canMutate}
+      initialSearch={Astro.url.search}
     />
   </div>
 </AppLayout>

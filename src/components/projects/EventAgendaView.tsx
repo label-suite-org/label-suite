@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
-import { Bed, BusFront, CalendarClock, CalendarDays, CircleCheck, CircleDashed, CircleX, Clapperboard, Filter, MapPin, MicVocal, Plane, UsersRound, type LucideIcon } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { Bed, BusFront, CalendarClock, CalendarDays, ChevronDown, CircleCheck, CircleDashed, CircleX, Clapperboard, Filter, MapPin, MicVocal, Plane, UsersRound, type LucideIcon } from "lucide-react";
 import { eventTypeLabels } from "../../lib/projects-events-core";
 import type { ProjectEventRecord, ProjectRecord } from "./ProjectsEventsWorkspace";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 function formatDay(value: string) {
@@ -23,12 +24,17 @@ function statusIcon(status?: string | null) {
 }
 
 export function EventAgendaView({ events, projects }: { events: ProjectEventRecord[]; projects: ProjectRecord[] }) {
+  const filtersId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [eventType, setEventType] = useState("all");
   const [projectId, setProjectId] = useState("all");
   const [artistId, setArtistId] = useState("all");
   const [status, setStatus] = useState("all");
   const [ownerId, setOwnerId] = useState("all");
+  const activeFilterCount = Number(Boolean(fromDate)) + Number(eventType !== "all")
+    + Number(projectId !== "all") + Number(artistId !== "all")
+    + Number(status !== "all") + Number(ownerId !== "all");
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const options = useMemo(() => ({
     artists: [...new Map(events.filter((event) => event.artist_id && event.artist_name).map((event) => [event.artist_id!, event.artist_name!])).entries()],
@@ -62,8 +68,21 @@ export function EventAgendaView({ events, projects }: { events: ProjectEventReco
 
   return (
     <section aria-label="Event agenda" className="space-y-4">
-      <div className="grid gap-2 border-y border-border py-3 sm:grid-cols-2 xl:grid-cols-6">
-        <label className="text-xs font-medium text-muted-foreground"><span className="flex items-center gap-1"><Filter className="size-3.5" />From date</span><Input aria-label="Filter events from date" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="mt-1 h-10 w-full border border-border bg-background px-2 text-sm text-foreground" /></label>
+      <Button
+        type="button"
+        variant="outline"
+        className="flex h-11 w-fit sm:hidden"
+        aria-controls={filtersId}
+        aria-expanded={filtersOpen}
+        onClick={() => setFiltersOpen((open) => !open)}
+      >
+        <Filter aria-hidden="true" />
+        <span>Filters</span>
+        {activeFilterCount > 0 && <span className="text-xs text-muted-foreground">{activeFilterCount} active</span>}
+        <ChevronDown className={filtersOpen ? "rotate-180" : undefined} aria-hidden="true" />
+      </Button>
+      <div id={filtersId} className={`${filtersOpen ? "grid" : "hidden"} gap-2 border-y border-border py-3 sm:grid sm:grid-cols-2 xl:grid-cols-6`}>
+        <label className="text-xs font-medium text-muted-foreground">From date<Input aria-label="Filter events from date" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="mt-1 h-10 w-full border border-border bg-background px-2 text-foreground sm:text-sm" /></label>
         <label className="text-xs font-medium text-muted-foreground">Type<NativeSelect aria-label="Filter events by type" value={eventType} onChange={(event) => setEventType(event.target.value)} className="mt-1 h-10 w-full border border-border bg-background px-2 text-sm text-foreground"><option value="all">All types</option>{Object.entries(eventTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect></label>
         <label className="text-xs font-medium text-muted-foreground">Project<NativeSelect aria-label="Filter events by project" value={projectId} onChange={(event) => setProjectId(event.target.value)} className="mt-1 h-10 w-full border border-border bg-background px-2 text-sm text-foreground"><option value="all">All projects</option><option value="standalone">No project</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</NativeSelect></label>
         <label className="text-xs font-medium text-muted-foreground">Artist<NativeSelect aria-label="Filter events by artist" value={artistId} onChange={(event) => setArtistId(event.target.value)} className="mt-1 h-10 w-full border border-border bg-background px-2 text-sm text-foreground"><option value="all">All artists</option>{options.artists.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</NativeSelect></label>

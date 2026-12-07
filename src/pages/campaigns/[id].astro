@@ -29,6 +29,7 @@ import CampaignOsWorkspace from "../../components/campaigns/CampaignOsWorkspace"
 import { CampaignContextRail, CampaignWorkingTasks, CampaignWorkspaceNavigation } from "../../components/campaigns/CampaignWorkspaceChrome";
 import { listOpsTasks } from "../../server/ops-tasks";
 import { openStatus } from "../../server/release-timeline-core";
+import { campaignTypeLabel } from "../../lib/campaign-labels";
 import {
   getCampaignOutreachFeatureAvailability,
   getCampaignOutreachWorkspace,
@@ -46,7 +47,7 @@ const campaignRailItems = campaignRows.map((row) => ({
   id: row.id,
   name: row.campaign_name,
   artist: row.artist_name,
-  purpose: row.campaign_type || row.release_title,
+  purpose: row.campaign_type ? campaignTypeLabel(row.campaign_type) : row.release_title,
   cover: row.cover_art_url,
 }));
 const goalDisplay = campaign
@@ -122,7 +123,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 }
 ---
 
-<AppLayout>
+<AppLayout title={campaign?.campaign_name ?? "Campaign not found"}>
   {!campaign ? <p class="text-muted-foreground">Campaign not found.</p> : (
     <div class="campaign-workspace flex min-w-0 border-y border-border bg-background lg:-mx-6 lg:min-h-[calc(100vh-3rem)]">
       <CampaignContextRail client:load campaigns={campaignRailItems} selectedId={id} />
@@ -148,7 +149,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
       {activeTab === "details" && <section class="max-w-3xl space-y-6">
         <h2 class="text-lg font-semibold">Campaign details</h2>
         <dl class="divide-y divide-border border-y border-border text-sm">
-          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Type</dt><dd>{campaign.campaign_type || "—"}</dd></div>
+          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Type</dt><dd>{campaign.campaign_type ? campaignTypeLabel(campaign.campaign_type) : "—"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Release</dt><dd>{campaign.release_title ? <a href={`/releases/${campaign.linked_release_id}`} class="font-medium hover:underline">{campaign.release_title}</a> : "No linked release"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Artist</dt><dd>{campaign.artist_name ? <a href={`/artists/${campaign.linked_artist_id}`} class="font-medium hover:underline">{campaign.artist_name}</a> : "No linked artist"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Platform</dt><dd>{campaign.main_platform || "—"}</dd></div>

@@ -9,10 +9,12 @@ describe("work scope navigation", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const originalScroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
-    window.history.replaceState(null, "", "/works/test-work?scope=master");
+    const initialSearch = "?scope=master&release=release-1&track=track-1&returnTo=today";
+    const previousUrl = window.location.href;
+    window.history.replaceState(null, "", `/works/test-work${initialSearch}`);
     const host = document.createElement("div"); document.body.append(host);
     const root = createRoot(host);
-    const props = { work: { id: "test-work", title: "Test work" }, roles: [], contacts: [], tracks: [{ id: "track-1", title: "Test track", release_id: "release-1" }], initialSearch: "?release=release-1&track=track-1&returnTo=today" };
+    const props = { work: { id: "test-work", title: "Test work" }, roles: [], contacts: [], tracks: [{ id: "track-1", title: "Test track", release_id: "release-1" }], initialSearch };
     const click = async (text: string) => act(async () => {
       [...host.querySelectorAll("button")].find(button => button.textContent?.trim() === text)!.click();
     });
@@ -23,6 +25,10 @@ describe("work scope navigation", () => {
       expect(document.activeElement?.id).toBe("work-master-add");
       expect(host.querySelector("#work-publishing")).toBeNull();
       await click("Activity");
+      const activityUrl = new URL(window.location.href);
+      expect(activityUrl.searchParams.get("tab")).toBe("activity");
+      expect(activityUrl.searchParams.has("scope")).toBe(false);
+      expect(activityUrl.searchParams.get("returnTo")).toBe("today");
       await act(async () => { [...host.querySelectorAll("button")].find(button => button.textContent?.includes("Add master split"))!.click(); });
       expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Master");
       expect(host.querySelector('[aria-label="Points"]')).not.toBeNull();
@@ -45,6 +51,7 @@ describe("work scope navigation", () => {
       expect(host.querySelector("header a")?.getAttribute("href")).toBe("/works");
     } finally {
       await act(async () => root.unmount()); host.remove();
+      window.history.replaceState(null, "", previousUrl);
       HTMLElement.prototype.scrollIntoView = originalScroll; vi.unstubAllGlobals();
     }
   });

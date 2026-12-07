@@ -13,7 +13,7 @@ const releaseRowsForForm = await listReleaseOptions(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
-<AppLayout>
+<AppLayout title="Campaigns">
   <CampaignManager
     client:load
     campaigns={campaignRows}

@@ -31,27 +31,28 @@ export default function TodayDecisionCards({ data }: Props) {
     : null;
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4" aria-labelledby="today-analytics-heading">
+      <h2 id="today-analytics-heading" className="sr-only">Analytics signals</h2>
       {/* Data freshness badge */}
       <div className="flex flex-wrap items-center gap-3">
         {hoursAgo !== null ? (
           <span className="inline-flex items-center gap-1.5 bg-muted/35 px-3 py-1 text-xs text-[var(--muted-foreground)]">
             <span className={`inline-block h-1.5 w-1.5 rounded-full ${hoursAgo < 24 ? "bg-emerald-500" : hoursAgo < 48 ? "bg-amber-500" : "bg-red-400"}`} />
-            Opdateret for {hoursAgo >= 48
-              ? `${Math.floor(hoursAgo / 24)}d siden`
+            Updated {hoursAgo >= 48
+              ? `${Math.floor(hoursAgo / 24)}d ago`
               : hoursAgo >= 1
-                ? `${hoursAgo}t siden`
-                : "under 1t siden"}
+                ? `${hoursAgo}h ago`
+                : "less than 1 hour ago"}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 bg-muted/35 px-3 py-1 text-xs text-[var(--muted-foreground)]">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
-            Afventer dataimport
+            Waiting for data import
           </span>
         )}
         {data.dataHealth.totalRows > 0 && (
           <span className="text-xs text-[var(--muted-foreground)]">
-            {formatCompact(data.dataHealth.totalRows)} rækker · {data.dataHealth.totalWidgets} kilder
+            {formatCompact(data.dataHealth.totalRows)} {data.dataHealth.totalRows === 1 ? "row" : "rows"} · {data.dataHealth.totalWidgets} {data.dataHealth.totalWidgets === 1 ? "source" : "sources"}
           </span>
         )}
         {data.dataHealth.evidencePartial && <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Evidence sample is truncated</span>}
@@ -60,7 +61,7 @@ export default function TodayDecisionCards({ data }: Props) {
       {/* Decision cards grid */}
       {data.cards.length === 0 ? (
         <p className="bg-muted/25 p-6 text-sm text-[var(--muted-foreground)]">
-          Ingen analytics-signaler endnu. Kør en Sisense-import for at få data.
+          No analytics signals yet. Import Sisense data to get started.
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

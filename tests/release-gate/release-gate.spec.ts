@@ -396,14 +396,13 @@ async function setAnalyticsFilter(
   value: string,
   optionName: string,
 ) {
-  const selects = page.getByRole("combobox");
-  await expect(selects).toHaveCount(2);
-
-  const select = label === "artist" ? selects.nth(0) : selects.nth(1);
+  // Filters sit in a collapsed disclosure; the report also holds import forms with their own selects.
+  const select = page.getByRole("combobox", { name: `Filter analytics by ${label}`, exact: true });
+  if (!(await select.isVisible())) await page.locator("summary", { hasText: /^\s*Filters\b/ }).click();
   await expect(select).toBeVisible({ timeout: 5_000 });
   await select.click();
 
-  const option = page.getByRole("option", { name: optionName, exact: true });
+  const option = page.getByRole("listbox").getByRole("option", { name: optionName, exact: true });
   await expect(option).toBeVisible({ timeout: 5_000 });
   await option.click();
 
@@ -604,8 +603,8 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
   await login(page);
   const renderLifecycleWarnings = captureRenderLifecycleWarnings(page);
 
-  await page.goto("/analytics?section=overview", { waitUntil: "domcontentloaded" });
-  const analyticsSections = page.getByRole("navigation", { name: "Analytics sections" });
+  await page.goto("/analytics", { waitUntil: "domcontentloaded" });
+  const analyticsSections = page.getByRole("navigation", { name: "Jump to analytics section" });
   await expect(analyticsSections).toBeVisible();
 
   const operations = page.locator("details").filter({ has: page.getByRole("heading", { name: "Royalties, campaigns, and tasks", exact: true }) });
@@ -620,21 +619,21 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
     await expect(operations.locator(".recharts-responsive-container")).toHaveCount(0);
   }
 
+  // One vertical report: each jump link scrolls to its section without reloading the page.
   const expected = [
-    ["Overview", "overview", () => page.getByRole("heading", { name: "Overview", exact: true })],
+    ["Overview", "overview", () => page.locator("#overview").getByRole("heading", { level: 2 }).first()],
     ["Trends", "trends", () => page.getByRole("heading", { name: "Trends", exact: true })],
     ["Audience", "audience", () => page.getByRole("heading", { name: "Audience", exact: true })],
     ["Discovery", "discovery", () => page.getByRole("heading", { name: "Discovery", exact: true })],
-    ["Forecast", "forecast", () => page.getByRole("button", { name: "Cumulative streams", exact: true })],
+    // The fixture has no baseline artist, so Forecast shows its empty state rather than the chart.
+    ["Forecast", "forecast", () => page.locator("#forecast").getByRole("heading", { name: "No forecast for this scope", exact: true }).or(page.getByRole("button", { name: "Cumulative streams", exact: true }))],
     ["Data Health", "data-health", () => page.getByRole("heading", { name: "Analytics data health", exact: true })],
   ] as const;
 
   for (const [label, section, clientIslandReady] of expected) {
-    const sectionLink = analyticsSections.getByRole("link", { name: label, exact: true });
-    await sectionLink.click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("section")).toBe(section);
-    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
-    await expect(sectionLink).toHaveAttribute("aria-current", "page");
+    await analyticsSections.getByRole("link", { name: label, exact: true }).click();
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#${section}`);
+    await expect(page.locator(`#${section}`)).toBeInViewport();
     await expect(clientIslandReady()).toBeVisible();
     if (section === "data-health") {
       await expect(page.getByText("Complete batched evidence: 1,832 rows reviewed.")).toBeVisible();

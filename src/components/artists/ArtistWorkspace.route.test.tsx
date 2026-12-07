@@ -9,6 +9,7 @@ let container: HTMLDivElement;
 let root: Root;
 let reactActEnvironment: typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
 let originalScrollIntoView: typeof HTMLElement.prototype.scrollIntoView;
+let previousUrl: string;
 
 const baseArtist = {
   id: "artist-1",
@@ -35,19 +36,8 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
 
-  const location = {
-    href: "http://localhost/artists/artist-1?tab=overview&focus=bio",
-    pathname: "/artists/artist-1",
-    hash: "",
-    search: "?tab=overview&focus=bio",
-    assign: vi.fn(),
-    replace: vi.fn(),
-    reload: vi.fn(),
-    toString: () => "http://localhost/artists/artist-1?tab=overview&focus=bio",
-  } as unknown as Location;
-
-  vi.stubGlobal("location", location);
-  vi.spyOn(window.history, "replaceState").mockImplementation(() => undefined);
+  previousUrl = window.location.href;
+  window.history.replaceState(null, "", "/artists/artist-1?tab=overview&focus=bio");
 });
 
 afterEach(async () => {
@@ -56,6 +46,7 @@ afterEach(async () => {
   });
   container.remove();
   HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+  window.history.replaceState(null, "", previousUrl);
   delete reactActEnvironment.IS_REACT_ACT_ENVIRONMENT;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -74,6 +65,7 @@ describe("ArtistWorkspace readiness destinations", () => {
       viewAll?.click();
     });
     expect(container.querySelectorAll('a[href^="/releases/"]')).toHaveLength(6);
+    expect(window.location.search).toBe("?tab=releases");
     expect(container.querySelector('a[href="/releases/release-5"]')?.textContent).toContain("Release 5");
   });
 

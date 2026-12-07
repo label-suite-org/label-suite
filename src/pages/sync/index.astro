@@ -18,4 +18,4 @@ try {
 }
 const next=page.next_cursor ? `/sync?${new URLSearchParams({...(artist?{artist}:{}),...(release?{release}:{}),cursor:page.next_cursor})}` : undefined;
 ---
-<AppLayout><SyncList items={page.items} artistId={artist} releaseId={release} nextPageHref={next}/></AppLayout>
+<AppLayout title="Sync"><SyncList items={page.items} artistId={artist} releaseId={release} nextPageHref={next}/></AppLayout>

@@ -1,3 +1,5 @@
 ---
-return Astro.redirect("/analytics?section=forecast", 308);
+import { analyticsSectionHref } from "../lib/analytics-workspace";
+
+return Astro.redirect(analyticsSectionHref("forecast", Astro.url), 308);
 ---

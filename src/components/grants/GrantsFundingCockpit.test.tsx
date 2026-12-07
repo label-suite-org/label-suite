@@ -50,22 +50,26 @@ describe("GrantsFundingCockpit", () => {
     expect(parseGrantRules(JSON.stringify({ commercial_allowed: true }))).toMatchObject({ commercialAllowed: true, playbook: null });
   });
 
-  it("exposes all five workspace views from the primary navigation", () => {
+  it("exposes all six workspace views and selects the worklist by default", () => {
     const html = renderToStaticMarkup(<GrantsFundingCockpit workspace={emptyWorkspace} />);
 
-    expect(html).toContain("Funding plan");
-    expect(html).toContain("Applications");
-    expect(html).toContain("Grants");
-    expect(html).not.toContain(">Opportunities<");
-    expect(html).toContain("Assets");
-    expect(html).toContain("Calendar &amp; reporting");
+    expect(html).toMatch(/role="tablist"[^>]*aria-label="Grants workspace views"|aria-label="Grants workspace views"[^>]*role="tablist"/);
+    expect(html.match(/role="tab"/g)).toHaveLength(6);
+    expect(html).toMatch(/<button(?=[^>]*role="tab")(?=[^>]*aria-selected="true")[^>]*>.*?What needs doing<\/button>/);
+    expect(html).toContain(">Funding plan</button>");
+    expect(html).toContain(">Applications</button>");
+    expect(html).toContain(">Grants</button>");
+    expect(html).toContain(">Assets</button>");
+    expect(html).toContain(">Calendar &amp; reporting</button>");
   });
 
-  it("exposes fundraiser funding-profile, recurring-deadline, and supporting-document workflows", () => {
+  it("puts the worklist before closed setup tools that retain the available workflows", () => {
     const html = renderToStaticMarkup(<GrantsFundingCockpit workspace={emptyWorkspace} canMutate />);
+    expect(html).toMatch(/role="tablist".*?role="tabpanel".*?No work in this horizon.*?<details(?![^>]*\sopen(?:=|\s|>))[^>]*><summary[^>]*>.*?Fundraising setup tools<\/summary>/);
     expect(html).toContain("Funding profile");
     expect(html).toContain("Recurring grant deadline");
     expect(html).toContain("Supporting documents");
+    expect(html.indexOf("No work in this horizon")).toBeLessThan(html.indexOf("Funding workspace summary"));
   });
 
   it("renders source-labelled evidence roles and recoverable extraction states in the application drawer", () => {
@@ -121,6 +125,31 @@ describe("GrantsFundingCockpit", () => {
     expect(html).toContain("What needs doing");
     expect(html).toContain("Finish treatment");
     expect(html).toContain("Mark done");
+  });
+
+  it("opens the worklist filtered to a linked project in the workspace", () => {
+    const project: FundingProjectView = {
+      id: "project-1", name: "Fountain video", currency: "DKK",
+      status: null, priority: null, artistName: null, releaseTitle: null, ownerName: null,
+      totalBudget: 0, confirmedFunding: 0, pendingFunding: 0, remainingGap: 0,
+      targetDate: null, goal: null, nextAction: null, nextActionDue: null, topMatch: null,
+      needs: [], applicationIds: [], assetReadiness: { ready: 0, total: 0, missing: 0, stale: 0 },
+    };
+    const action = {
+      kind: "deadline" as const, detail: "Submission deadline", dueDate: null, amountAtStake: 0,
+      applicationId: null, ownerName: null, currency: "DKK", priority: null, href: "/grants",
+    };
+    const initialWorklist = [
+      { ...action, id: "action-1", projectId: project.id, projectName: project.name, title: "Send selected application" },
+      { ...action, id: "action-2", projectId: "project-2", projectName: "Tour film", title: "Prepare other submission" },
+    ];
+    const html = renderToStaticMarkup(
+      <GrantsFundingCockpit workspace={{ ...emptyWorkspace, projects: [project] }} initialWorklist={initialWorklist} initialProjectId={project.id} />,
+    );
+
+    expect(html).toMatch(/<option(?=[^>]*value="project-1")(?=[^>]*selected="")[^>]*>Fountain video<\/option>/);
+    expect(html).toContain("Send selected application");
+    expect(html).not.toContain("Prepare other submission");
   });
 
   it("shows every application attempt linked to a reusable grant", () => {
@@ -187,6 +216,8 @@ describe("GrantsFundingCockpit", () => {
     expect(html).toContain("Lambs album");
     expect(html).toContain("Oct 20, 2026");
     expect(html).toContain("Record sent application");
+    expect(html).toContain("awarded");
+    expect(html).not.toContain("received");
     const linked = renderToStaticMarkup(<GrantsFundingCockpit workspace={{ ...emptyWorkspace, opportunities: [
       { ...grant, id: "other", name: "Other grant", requirements: "Other requirements" }, grant,
     ] }} initialGrantId={grant.id} />);
@@ -401,4 +432,7 @@ it("opens only an application present in the workspace supplied by the tenant-sc
   expect(missing).not.toContain("Edit application");
   const readOnly = renderToStaticMarkup(<GrantsFundingCockpit workspace={workspace} initialApplicationId="app-deep-link" canMutate={false} />);
   expect(readOnly).not.toContain("Edit application");
+  const readOnlyNew = renderToStaticMarkup(<GrantsFundingCockpit workspace={workspace} initialNewApplicationProjectId="project-1" canMutate={false} />);
+  expect(readOnlyNew).not.toContain("Fundraising setup tools");
+  expect(readOnlyNew).not.toContain("Create application");
 });

@@ -186,6 +186,7 @@ export async function listGrantApplications(orgId: string) {
       external_reference: grant_applications.external_reference,
       notes: grant_applications.notes,
       grant_name: grants.name,
+      grant_currency: grants.currency,
       project_name: budget_projects.name,
       owner_name: sql<string | null>`coalesce(${users.name}, ${contacts.name})`,
     })

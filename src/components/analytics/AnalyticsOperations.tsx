@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CampaignStatusBreakdown, OpsTasksBreakdown, RoyaltiesTimeseriesResult, TopArtistRow, TopReleaseRow } from "../../server/analytics-extra";
 import CampaignBreakdown from "./CampaignBreakdown";
 import OpsTasksBreakdownView from "./OpsTasksBreakdownView";
@@ -13,14 +13,18 @@ export default function AnalyticsOperations({ royaltiesTimeseries, topArtists, t
   opsBreakdown: OpsTasksBreakdown;
 }) {
   const [open, setOpen] = useState(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  // The island hydrates when visible; a disclosure opened before then must still render its charts.
+  useEffect(() => {
+    if (detailsRef.current?.open) setOpen(true);
+  }, []);
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="group border-t border-[var(--border)] pt-5">
+    <details ref={detailsRef} onToggle={(event) => setOpen(event.currentTarget.open)} className="group border-t border-[var(--border)] pt-5">
       <summary className="cursor-pointer list-none">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Ops layer</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">Royalties, campaigns, and tasks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Review revenue, campaign progress, and open tasks.</p>
+            <h2 className="text-lg font-semibold tracking-tight">Royalties, campaigns, and tasks</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Workspace-wide. Analytics filters do not apply.</p>
           </div>
           <span className="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:hidden">Show</span>
           <span className="hidden rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:inline">Hide</span>

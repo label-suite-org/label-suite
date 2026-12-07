@@ -178,10 +178,10 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
 
   return (
     <div className="min-w-0 space-y-5">
-      <header className="space-y-4">
-        <div><h1 className="text-2xl font-semibold">Money & budgets</h1><p className="mt-1 text-sm text-muted-foreground">Know what each project costs and what your funding can cover.</p></div>
+      <header>
+        <h1 className="sr-only">Money & budgets</h1>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-0 flex-1 basis-64">
+          <div className="min-w-0 flex-1 basis-full sm:basis-64">
             <label htmlFor="budget-project" className="mb-1 block text-sm font-medium">Project</label>
             <NativeSelect id="budget-project" value={activeProjectId ?? ""} onChange={event => {
               setActiveProjectId(event.target.value);
@@ -206,6 +206,10 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
       {!canMutate && <p className="text-sm text-muted-foreground">Read-only for your role</p>}
       {kpi && <>
         <BudgetKpiStrip kpi={kpi} coverage={coverage} sources={funding} currency={activeCurrency} />
+        <section id="spending-plan" className="min-w-0 space-y-3">
+          <div><h2 className="text-lg font-semibold">Spending plan</h2><p className="text-sm text-muted-foreground">What you plan to spend, recorded payments and the intended funding source.</p></div>
+          {lines.length > 0 ? <ReadOnlySurface readOnly={!canMutate}><BudgetLineTable key={activeProjectId} lines={lines} varianceRequests={varianceRequests} canDecideVariance={canDecideVariance} onChanged={() => void refetch()} currency={activeCurrency} /></ReadOnlySurface> : <p className="text-sm text-muted-foreground">No expense lines recorded.</p>}
+        </section>
         {(projectNotes || projectGrants.some(grant => grant.next_action && grant.workflow_stage !== "closed") || pendingSources.length > 0) && <section aria-label="Next actions" className="rounded-lg border border-border p-4">
           <h2 className="font-semibold">Next actions</h2>
           <ul className="mt-2 space-y-2 text-sm">
@@ -214,10 +218,6 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
             {pendingSources.length > 0 && <li><a href="#project-funding" className="underline">Review {pendingSources.length} grant plans and applications</a></li>}
           </ul>
         </section>}
-        <section id="spending-plan" className="min-w-0 space-y-3">
-          <div><h2 className="text-lg font-semibold">Spending plan</h2><p className="text-sm text-muted-foreground">What you plan to spend, recorded payments and the intended funding source.</p></div>
-          {lines.length > 0 ? <ReadOnlySurface readOnly={!canMutate}><BudgetLineTable key={activeProjectId} lines={lines} varianceRequests={varianceRequests} canDecideVariance={canDecideVariance} onChanged={() => void refetch()} currency={activeCurrency} /></ReadOnlySurface> : <p className="text-sm text-muted-foreground">No expense lines recorded.</p>}
-        </section>
         <div id="project-funding"><FundingStack key={activeProjectId} sources={funding} currency={activeCurrency} onChanged={canMutate ? () => void refetch() : undefined} onAdd={canMutate ? () => setShowNewFunding(true) : undefined} /></div>
         {projectGrants.length > 0 && <details open={grantDetailsOpen} onToggle={event => setGrantDetailsOpen(event.currentTarget.open)} className="rounded-lg border border-border p-4">
           <summary className="cursor-pointer font-medium">Grant purposes for this project · {projectGrants.length}</summary>

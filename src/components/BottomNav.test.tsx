@@ -49,3 +49,30 @@ it("keeps Events, Artists and radio reachable after moving recurring work into p
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  ["/releases", "Releases"],
+  ["/releases/example?section=details", "Releases"],
+  ["/campaigns", "Campaigns"],
+  ["/works/example", "More"],
+  ["/radio-stations", "More"],
+])("shows only %s in its matching phone navigation destination", async (path, expected) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  document.body.append(host);
+  const previousUrl = window.location.href;
+  window.history.replaceState(null, "", path);
+  try {
+    await act(async () => root.render(<BottomNav />));
+    const selected = [...host.querySelectorAll("nav a, nav button")]
+      .filter((item) => item.classList.contains("bg-accent"))
+      .map((item) => item.textContent);
+    expect(selected).toEqual([expected]);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    window.history.replaceState(null, "", previousUrl);
+    vi.unstubAllGlobals();
+  }
+});

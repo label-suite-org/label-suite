@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  List,
-  Search,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LayoutGrid, List, Search } from "lucide-react";
 import { resolveFileUrl } from "../../lib/storage-client";
 import type { ArtistRosterRow } from "../../server/artists";
 import { buildArtistProfileReadiness, firstIncompleteArtistReadinessAction } from "./artist-readiness";
@@ -17,12 +14,13 @@ import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "@/components/ui/table";
-import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription } from "@/components/ui/item";
 import { Button } from "@/components/ui/button";
 type FilterMode = "all" | "active" | "attention" | "quiet";
 type RelationshipMode = "all" | "roster" | "collaborator" | "unclassified";
 type SortMode = "name" | "followers" | "releases" | "attention";
 type ViewMode = "browse" | "ops";
+
+const ARTISTS_PER_PAGE = 9;
 
 function formatNumber(value: number | null | undefined): string {
   if (value == null) return "-";
@@ -192,6 +190,8 @@ export function ArtistRoster({
   const [relationship, setRelationship] = useState<RelationshipMode>("all");
   const [sort, setSort] = useState<SortMode>("name");
   const [view, setView] = useState<ViewMode>("browse");
+  const [page, setPage] = useState(1);
+  const gridRef = useRef<HTMLUListElement>(null);
 
   const [routeReady, setRouteReady] = useState(false);
   useEffect(() => {
@@ -206,24 +206,14 @@ export function ArtistRoster({
       setRelationship(["all", "roster", "collaborator", "unclassified"].includes(nextRelationship) ? nextRelationship : "all");
       setSort(["name", "followers", "releases", "attention"].includes(nextSort) ? nextSort : "name");
       setView(nextView === "ops" ? "ops" : "browse");
+      const nextPage = Number(params.get("page"));
+      setPage(Number.isSafeInteger(nextPage) && nextPage > 0 ? nextPage : 1);
     };
     restore();
     setRouteReady(true);
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  useEffect(() => {
-    if (!routeReady) return;
-    const url = new URL(window.location.href);
-    for (const [key, value] of [
-      ["q", query], ["filter", filter === "all" ? "" : filter],
-      ["relationship", relationship === "all" ? "" : relationship],
-      ["sort", sort === "name" ? "" : sort], ["view", view === "browse" ? "" : view],
-    ]) {
-      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
-    }
-    window.history.replaceState(window.history.state, "", url);
-  }, [query, filter, relationship, sort, view, routeReady]);
 
   const stats = useMemo(() => {
     const roster = artists.filter((artist) => artistRelationship(artist) === "roster").length;
@@ -269,11 +259,29 @@ export function ArtistRoster({
       });
   }, [artists, filter, query, relationship, sort]);
 
-  const groupedVisible = useMemo(() => ({
-    roster: visible.filter((artist) => artistRelationship(artist) === "roster"),
-    collaborators: visible.filter((artist) => artistRelationship(artist) === "collaborator"),
-    unclassified: visible.filter((artist) => artistRelationship(artist) === "unclassified"),
-  }), [visible]);
+  const pageCount = Math.max(1, Math.ceil(visible.length / ARTISTS_PER_PAGE));
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * ARTISTS_PER_PAGE;
+
+  useEffect(() => {
+    if (!routeReady) return;
+    const url = new URL(window.location.href);
+    for (const [key, value] of [
+      ["q", query], ["filter", filter === "all" ? "" : filter],
+      ["relationship", relationship === "all" ? "" : relationship],
+      ["sort", sort === "name" ? "" : sort], ["view", view === "browse" ? "" : view],
+      ["page", currentPage === 1 ? "" : String(currentPage)],
+    ]) {
+      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, "", url);
+  }, [query, filter, relationship, sort, view, currentPage, routeReady]);
+
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    gridRef.current?.focus({ preventScroll: true });
+    gridRef.current?.scrollIntoView({ block: "start" });
+  }
 
   return (
     <div className="space-y-6">
@@ -299,7 +307,7 @@ export function ArtistRoster({
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setQuery(event.target.value); setPage(1); }}
               aria-label="Search artists"
               placeholder="Search roster, PRO, release..."
               className="w-full pl-9"
@@ -307,9 +315,9 @@ export function ArtistRoster({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Select value={relationship} onValueChange={value => setRelationship((value ?? "all") as RelationshipMode)} aria-label="Filter artists by relationship" className="max-sm:w-full" options={[{ value: "all", label: "All relationships" }, { value: "roster", label: "Roster artists" }, { value: "collaborator", label: "Collaborators" }, { value: "unclassified", label: "Unclassified" }]} />
-            <Select value={filter} onValueChange={value => setFilter((value ?? "all") as FilterMode)} aria-label="Filter artists by activity state" className="max-sm:w-full" options={[{ value: "all", label: "All artists" }, { value: "active", label: "Active work" }, { value: "attention", label: "Needs attention" }, { value: "quiet", label: "Quiet roster" }]} />
-            <Select value={sort} onValueChange={value => setSort((value ?? "name") as SortMode)} aria-label="Sort artists" className="max-sm:w-full" options={[{ value: "name", label: "Name" }, { value: "followers", label: "Followers" }, { value: "releases", label: "Releases" }, { value: "attention", label: "Attention" }]} />
+            <Select value={relationship} onValueChange={value => { setRelationship((value ?? "all") as RelationshipMode); setPage(1); }} aria-label="Filter artists by relationship" className="max-sm:w-full" options={[{ value: "all", label: "All relationships" }, { value: "roster", label: "Roster artists" }, { value: "collaborator", label: "Collaborators" }, { value: "unclassified", label: "Unclassified" }]} />
+            <Select value={filter} onValueChange={value => { setFilter((value ?? "all") as FilterMode); setPage(1); }} aria-label="Filter artists by activity state" className="max-sm:w-full" options={[{ value: "all", label: "All artists" }, { value: "active", label: "Active work" }, { value: "attention", label: "Needs attention" }, { value: "quiet", label: "Quiet roster" }]} />
+            <Select value={sort} onValueChange={value => { setSort((value ?? "name") as SortMode); setPage(1); }} aria-label="Sort artists" className="max-sm:w-full" options={[{ value: "name", label: "Name" }, { value: "followers", label: "Followers" }, { value: "releases", label: "Releases" }, { value: "attention", label: "Attention" }]} />
             {canMutate && <ArtistCreateDialog contactOptions={contactOptions} />}
           </div>
         </div>
@@ -322,7 +330,7 @@ export function ArtistRoster({
               onClick={() => setView("browse")}
               aria-pressed={view === "browse"}
             >
-              <List className="h-4 w-4" />
+              <LayoutGrid className="h-4 w-4" />
               Browse
             </Button>
             <Button
@@ -339,28 +347,21 @@ export function ArtistRoster({
       </div>
 
       {visible.length ? view === "browse" ? (
-        <div className="space-y-6">
-          {groupedVisible.roster.length ? (
-            <RosterGroup
-              title="Roster artists"
-              detail="Artists signed to the label and actively represented in the roster."
-              artists={groupedVisible.roster}
-            />
-          ) : null}
-          {groupedVisible.collaborators.length ? (
-            <RosterGroup
-              title="Collaborators"
-              detail="Artists and contributors connected to releases, rights, sessions, or campaigns."
-              artists={groupedVisible.collaborators}
-            />
-          ) : null}
-          {groupedVisible.unclassified.length ? (
-            <RosterGroup
-              title="Unclassified artists"
-              detail="Artist profiles that still need their roster relationship set."
-              artists={groupedVisible.unclassified}
-            />
-          ) : null}
+        <div className="@container space-y-6">
+          <ul ref={gridRef} role="list" aria-label="Artist profiles" tabIndex={-1} className="grid scroll-mt-20 grid-cols-2 items-start gap-x-3 gap-y-6 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring @min-[32rem]:grid-cols-3 @min-[32rem]:gap-x-6">
+            {visible.slice(pageStart, pageStart + ARTISTS_PER_PAGE).map((artist) => (
+              <ArtistTile key={artist.id} artist={artist} />
+            ))}
+          </ul>
+          {pageCount > 1 && (
+            <nav aria-label="Artist pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="text-sm text-muted-foreground" role="status">{pageStart + 1}–{Math.min(pageStart + ARTISTS_PER_PAGE, visible.length)} of {visible.length} artists</p>
+              <div className="flex gap-2">
+                <Button variant="outline" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>Previous</Button>
+                <Button variant="outline" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}>Next</Button>
+              </div>
+            </nav>
+          )}
         </div>
       ) : (
         <ArtistOpsTable artists={visible} contactOptions={contactOptions} canMutate={canMutate} />
@@ -368,69 +369,36 @@ export function ArtistRoster({
         <div className="py-12 text-center">
           <p className="text-sm font-medium text-foreground">{artists.length ? "No artists match this view." : "No artists yet."}</p>
           <p className="mt-1 text-sm text-muted-foreground">{artists.length ? "Adjust the search or roster filter." : "Create the first roster profile to connect releases, assets, campaigns, and royalty records."}</p>
-          {artists.length > 0 && <Button variant="outline" className="mt-4" onClick={() => { setQuery(""); setFilter("all"); setRelationship("all"); }}>Clear filters</Button>}
+          {artists.length > 0 && <Button variant="outline" className="mt-4" onClick={() => { setQuery(""); setFilter("all"); setRelationship("all"); setPage(1); }}>Clear filters</Button>}
         </div>
       )}
     </div>
   );
 }
 
-function RosterGroup({
-  title,
-  detail,
-  artists,
-}: {
-  title: string;
-  detail: string;
-  artists: ArtistRosterRow[];
-}) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-          <p className="sr-only">{detail}</p>
-        </div>
-        <span className="text-sm font-medium text-muted-foreground">{artists.length}</span>
-      </div>
-      <div className="divide-y divide-border">
-        {artists.map((artist) => (
-          <ArtistRosterLine key={artist.id} artist={artist} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ArtistRosterLine({
-  artist,
-}: {
-  artist: ArtistRosterRow;
-}) {
+function ArtistTile({ artist }: { artist: ArtistRosterRow }) {
   const status = statusLabel(artist);
   const relationship = relationshipLabel(artist);
   const health = completeness(artist);
   const releaseHref = linkedReleaseHref(artist);
-  const openArtistHref = `/artists/${artist.id}`;
   const readinessHref = primaryReadinessHref(artist);
 
   return (
-    <article className="py-4">
-      <Item className="px-0 py-0">
-        <ItemMedia>
-          <a href={openArtistHref} className="size-12 overflow-hidden rounded-lg" aria-label={`Open ${artist.name} artist workspace`}>
-            <ArtistCoverArt artist={artist} size="thumb" />
-          </a>
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="line-clamp-none w-full break-words"><a href={openArtistHref} className="inline-flex min-h-6 items-center hover:underline">{artist.name}</a></ItemTitle>
-          <ItemDescription className="text-xs">
-            {releaseHref ? <a href={releaseHref} className="inline-flex min-h-6 items-center">{linkedReleaseTitle(artist)}</a> : "No release linked"}
-          </ItemDescription>
-        </ItemContent>
+    <li className="min-w-0">
+      <a href={`/artists/${artist.id}`} className="group block space-y-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+        <div className="aspect-square overflow-hidden rounded-lg">
+          <ArtistCoverArt artist={artist} size="tile" />
+        </div>
+        <h2 className="text-base font-semibold break-words group-hover:underline">{artist.name}</h2>
+      </a>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-xs text-muted-foreground">{relationship.label}</span>
         <Badge variant={status.variant}>{status.label}</Badge>
-      </Item>
-      <div className="mt-2 pl-[58px]">
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">
+        {releaseHref ? <a href={releaseHref} className="inline-flex min-h-6 items-center break-words hover:underline">{linkedReleaseTitle(artist)}</a> : <p className="py-1">No release linked</p>}
+      </div>
+      <div>
         <a href={readinessHref} className="inline-flex min-h-6 items-center text-xs text-muted-foreground hover:text-foreground hover:underline">
           {missingProfileItems(artist).length ? readinessSummary({ ...artist, bio: null }) : `${health}% ready`}
           {artist.release_count === 0 ? " · No catalog yet" : ""}
@@ -439,10 +407,10 @@ function ArtistRosterLine({
           <AccordionItem value="details">
             <AccordionTrigger className="py-1.5">Details <span className="sr-only">for {artist.name}</span></AccordionTrigger>
             <AccordionContent className="space-y-3">
-              <Badge variant={relationship.variant}>{relationship.label}</Badge>
+              <p className="text-xs text-muted-foreground">{relationship.detail}</p>
               <p className="text-xs text-muted-foreground">Evidence: {relationshipEvidence(artist)}</p>
               {artist.bio ? <p className="text-sm text-muted-foreground">{artist.bio}</p> : null}
-              <dl className="grid gap-3 sm:grid-cols-3">
+              <dl className="grid gap-3">
                 <div><dt className="text-xs text-muted-foreground">Spotify followers</dt><dd>{formatNumber(artist.spotify_followers)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Catalog</dt><dd>{artist.release_count} releases</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Next release</dt><dd>{formatDate(artist.next_release_date)}</dd></div>
@@ -452,7 +420,7 @@ function ArtistRosterLine({
           </AccordionItem>
         </Accordion>
       </div>
-    </article>
+    </li>
   );
 }
 
@@ -518,9 +486,10 @@ function ArtistCoverArt({
   size,
 }: {
   artist: ArtistRosterRow;
-  size: "hero" | "thumb";
+  size: "tile" | "thumb";
 }) {
   const artLink = coverArtLink(artist);
+  const imageWidth = size === "tile" ? 800 : 320;
   const [src, setSrc] = useState<string | null>(/^https?:\/\//i.test(artLink || "") ? artLink : null);
   const [failed, setFailed] = useState(false);
 
@@ -540,7 +509,7 @@ function ArtistCoverArt({
 
     setSrc(null);
 
-    resolveFileUrl(artLink, size === "hero" ? 800 : 320)
+    resolveFileUrl(artLink, imageWidth)
       .then((resolved) => {
         if (!cancelled) setSrc(resolved);
       })
@@ -554,26 +523,25 @@ function ArtistCoverArt({
     return () => {
       cancelled = true;
     };
-  }, [artLink]);
+  }, [artLink, imageWidth]);
 
   if (src && !failed) {
     return (
       <img
         src={src}
-        alt={`${artist.name} cover art`}
-        width={size === "hero" ? 800 : 320}
-        height={size === "hero" ? 800 : 320}
-        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-        loading={size === "hero" ? "eager" : "lazy"}
+        alt=""
+        width={imageWidth}
+        height={imageWidth}
+        className="h-full w-full object-cover"
+        loading="lazy"
         decoding="async"
-        fetchPriority={size === "hero" ? "high" : "auto"}
         onError={() => setFailed(true)}
       />
     );
   }
 
   return (
-    <div className="grid h-full w-full place-items-center bg-muted text-sm font-medium text-muted-foreground">
+    <div aria-hidden="true" className={`grid h-full w-full place-items-center bg-muted font-medium text-muted-foreground ${size === "tile" ? "text-3xl" : "text-sm"}`}>
       {initials(artist.name)}
     </div>
   );

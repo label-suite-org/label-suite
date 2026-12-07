@@ -33,7 +33,7 @@ export default function DemographicsTable({ rows }: Props) {
       <p className="text-xs text-[var(--muted-foreground)]">
         {rows.length} data points
       </p>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Audience demographics">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="text-xs text-[var(--muted-foreground)]">

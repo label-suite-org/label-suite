@@ -55,7 +55,7 @@ const suggestions = enrichmentSuggestions.map((suggestion) => ({
 const activeGmailConnection = gmailConnections.find((connection) => connection.status === "connected");
 ---
 
-<AppLayout>
+<AppLayout title="Contacts">
   <ContactsBook
     client:load
     initialContactId={Astro.url.searchParams.get("contact")}

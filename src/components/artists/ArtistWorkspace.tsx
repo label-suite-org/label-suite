@@ -17,6 +17,7 @@ import { ArtistDeleteButton, ArtistEditButton, ArtistEditDialog } from "./Artist
 import { buildArtistProfileReadiness, type ArtistReadinessState, type ReadinessDestination } from "./artist-readiness";
 import type { Artist, ArtistFocusField, ContactOption } from "./ArtistForm";
 import { normalizeReviewedRichText } from "../../lib/reviewed-rich-text";
+import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -162,6 +163,14 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "visuals", label: "Images" },
 ];
 
+export function parseArtistTab(value: string | null) {
+  return TABS.find(({ key }) => key === value)?.key;
+}
+
+function readArtistTab(params: URLSearchParams): TabKey {
+  return parseArtistTab(params.get("tab")) ?? "overview";
+}
+
 function formatNumber(value: number | null | undefined): string {
   if (value == null) return "-";
   return value.toLocaleString("en-US");
@@ -266,10 +275,11 @@ export function ArtistWorkspace({
   initialFocusField?: ArtistFocusField | null;
   initialReadinessDestination?: ReadinessDestination | null;
 }) {
-  const [activeTab, setActiveTab] = useState<TabKey>(() => (
-    initialTab
-    || (initialReadinessDestination ? readinessDestinationTarget(initialReadinessDestination).tab : "overview")
-  ));
+  const [activeTab, setActiveTab] = useWorkspaceTab(
+    initialTab ?? (initialReadinessDestination ? readinessDestinationTarget(initialReadinessDestination).tab : "overview"),
+    readArtistTab,
+    ["focus", "destination"],
+  );
   const [pendingDestination, setPendingDestination] = useState<ReadinessDestination | null>(initialReadinessDestination ?? null);
   const [routeEditOpen, setRouteEditOpen] = useState(Boolean(canMutate && initialFocusField));
   const heroImageLink = primaryVisualLink(artist, assets);
@@ -322,7 +332,10 @@ export function ArtistWorkspace({
       const url = new URL(window.location.href);
       url.searchParams.delete("focus");
       url.searchParams.delete("destination");
-      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+      if (initialReadinessDestination && !parseArtistTab(url.searchParams.get("tab"))) {
+        url.searchParams.set("tab", readinessDestinationTarget(initialReadinessDestination).tab);
+      }
+      window.history.replaceState(window.history.state, "", url);
     } catch {
       /* ignore — nothing to clean up when the location cannot be parsed */
     }
@@ -435,7 +448,7 @@ export function ArtistSectionNavigation() {
   return (
     <div className="overflow-x-auto border-b border-border">
       <TabsList variant="line" aria-label="Artist sections" className="h-11 p-0 group-data-horizontal/tabs:h-11">
-        {TABS.map(tab => <TabsTrigger key={tab.key} value={tab.key} className="rounded-none px-3 group-data-horizontal/tabs:after:bottom-0">{tab.label}</TabsTrigger>)}
+        {TABS.map(tab => <TabsTrigger key={tab.key} value={tab.key} className="h-11 rounded-none px-3 group-data-horizontal/tabs:after:bottom-0">{tab.label}</TabsTrigger>)}
       </TabsList>
     </div>
   );

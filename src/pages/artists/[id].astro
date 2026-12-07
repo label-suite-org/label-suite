@@ -5,7 +5,7 @@ import { emptyAnalyticsSummary, getArtistSisenseSection, listAnalyticsSummary } 
 import { listContactOptions } from "../../server/contacts";
 import AnalyticsPanel from "../../components/analytics/AnalyticsPanel.astro";
 import ArtistSisensePanel from "../../components/analytics/ArtistSisensePanel";
-import { ArtistWorkspace } from "../../components/artists/ArtistWorkspace";
+import { ArtistWorkspace, parseArtistTab } from "../../components/artists/ArtistWorkspace";
 import type { ArtistFocusField } from "../../components/artists/ArtistForm";
 import type { ReadinessDestination } from "../../components/artists/artist-readiness";
 import { serializeClientCapabilities } from "../../server/tenant";
@@ -26,12 +26,9 @@ const {
   primaryContact,
 } = await getArtistDetail(orgId, id);
 const contactOptions = canMutate ? await listContactOptions(orgId) : [];
-const tabParam = Astro.url.searchParams.get("tab");
 const focusParam = Astro.url.searchParams.get("focus");
 const destinationParam = Astro.url.searchParams.get("destination");
-const initialTab = tabParam && ["overview", "visuals", "releases", "team", "rights", "campaigns", "analytics"].includes(tabParam)
-  ? tabParam as "overview" | "visuals" | "releases" | "team" | "rights" | "campaigns" | "analytics"
-  : undefined;
+const initialTab = parseArtistTab(Astro.url.searchParams.get("tab"));
 const initialFocusField = canMutate && focusParam && ["bio", "pro", "ipi", "spotify_id", "instagram", "tiktok"].includes(focusParam)
   ? focusParam as ArtistFocusField
   : undefined;
@@ -44,7 +41,7 @@ const analytics = artist
 const sisense = artist ? await getArtistSisenseSection(orgId, id) : null;
 ---
 
-<AppLayout>
+<AppLayout title={artist?.name ?? "Artist not found"}>
   {!artist ? <p class="text-muted-foreground">Artist not found.</p> : (
     <ArtistWorkspace
       client:load

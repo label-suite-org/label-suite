@@ -16,6 +16,15 @@ it("opens the linked contact and does not substitute another person when it is u
   expect(missing).not.toContain("First private note");
 });
 
+it("opens the Organizations view when the directory has organizations but no people", () => {
+  const html = renderToStaticMarkup(<ContactsBook
+    contacts={[]}
+    organizations={[{ id: "label", name: "Example Label", contact_count: 0 }]}
+    canMutate={false}
+  />);
+  expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>organizations<\/button>/i);
+  expect(html).not.toContain("No records match those filters.");
+});
 
 afterEach(() => vi.restoreAllMocks());
 

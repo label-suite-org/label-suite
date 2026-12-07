@@ -7,11 +7,13 @@ import { formatCoverageMoney } from "../funding/money";
 import type { FundingProjectView, GrantApplicationView } from "./grants-workspace-ui";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 type Props = {
   applications: GrantApplicationView[];
   projects?: FundingProjectView[];
   currentUserName?: string | null;
+  initialProjectId?: string | null;
   today?: string;
   canMutate?: boolean;
   onEdit?: (application: GrantApplicationView) => void;
@@ -21,10 +23,10 @@ type Props = {
 
 const HORIZONS = [7, 30, 90] as const;
 
-export default function GrantsWorklistView({ applications, projects = [], currentUserName = null, today, canMutate = true, onEdit, onComplete, additionalItems = [] }: Props) {
+export default function GrantsWorklistView({ applications, projects = [], currentUserName = null, initialProjectId = null, today, canMutate = true, onEdit, onComplete, additionalItems = [] }: Props) {
   const [horizon, setHorizon] = useState<(typeof HORIZONS)[number]>(30);
   const [owner, setOwner] = useState("all");
-  const [project, setProject] = useState("all");
+  const [project, setProject] = useState(() => initialProjectId && projects.some((item) => item.id === initialProjectId) ? initialProjectId : "all");
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [completing, setCompleting] = useState<string | null>(null);
   const owners = [...new Set(applications.map((application) => application.ownerName).filter(Boolean) as string[])].sort();
@@ -80,7 +82,22 @@ function WorklistRow({ item, canMutate, today, completing, onEdit, onComplete }:
       <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className={`inline-flex border px-2 py-1 text-[11px] font-medium ${overdue ? "border-red-200 bg-red-50 text-red-700" : item.kind === "materials" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-sky-200 bg-sky-50 text-sky-700"}`}>{overdue ? "Overdue" : item.kind}</span><p className="font-medium">{item.title}</p></div><p className="mt-1 text-sm text-muted-foreground">{item.detail} · {item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p></div>
       <div><p className="text-xs text-muted-foreground">Due</p><p className={`mt-1 text-sm font-medium ${overdue ? "text-red-700" : ""}`}>{dueLabel}</p></div>
       <div className="md:text-right"><p className="text-xs text-muted-foreground">At stake</p><p className="mt-1 text-sm font-medium tabular-nums">{formatCoverageMoney(item.amountAtStake, item.currency)}</p></div>
-      <div className="flex items-center gap-2 md:justify-end">{["action", "reporting"].includes(item.kind) && canMutate && <Button variant="outline" type="button" onClick={onComplete} disabled={completing} className="inline-flex h-9 items-center gap-1.5 border border-foreground px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">{completing ? "Saving…" : item.kind === "reporting" ? "Mark report done" : "Mark done"}</Button>}{onEdit ? <Button variant="outline" type="button" onClick={onEdit} className="inline-flex size-9 items-center justify-center border border-border text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Open ${item.title}`}><ExternalLink className="size-4" /></Button> : <a href={item.href} className="inline-flex size-9 items-center justify-center border border-border text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Open ${item.title}`}><ExternalLink className="size-4" /></a>}</div>
+      <div className="flex flex-wrap items-center gap-2 md:justify-end">
+        {["action", "reporting"].includes(item.kind) && canMutate && (
+          <Button variant="outline" type="button" onClick={onComplete} disabled={completing} className="h-11 border-foreground px-3 text-xs sm:h-9">
+            {completing ? "Saving…" : item.kind === "reporting" ? "Mark report done" : "Mark done"}
+          </Button>
+        )}
+        {onEdit ? (
+          <Button variant="outline" type="button" onClick={onEdit} className="size-11 text-muted-foreground sm:size-9" aria-label={`Open ${item.title}`}>
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <a href={item.href} className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "size-11 text-muted-foreground sm:size-9")} aria-label={`Open ${item.title}`}>
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        )}
+      </div>
     </article>
   );
 }
