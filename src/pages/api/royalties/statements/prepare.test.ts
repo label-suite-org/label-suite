@@ -4,6 +4,7 @@ import { HttpError } from "../../../../server/errors";
 
 const service = vi.hoisted(() => ({
   prepareRoyaltyStatements: vi.fn(),
+  countRoyaltyStatementSources: vi.fn(),
 }));
 const tenant = vi.hoisted(() => ({
   requireCapability: vi.fn(),
@@ -11,6 +12,7 @@ const tenant = vi.hoisted(() => ({
 
 vi.mock("../../../../server/royalty-statements", () => ({
   prepareRoyaltyStatements: service.prepareRoyaltyStatements,
+  countRoyaltyStatementSources: service.countRoyaltyStatementSources,
   prepareRoyaltyStatementsSchema: z.object({
     period_start: z.string(),
     period_end: z.string(),
@@ -19,7 +21,7 @@ vi.mock("../../../../server/royalty-statements", () => ({
 }));
 vi.mock("../../../../server/tenant", () => tenant);
 
-import { POST } from "./prepare";
+import { GET, POST } from "./prepare";
 
 describe("royalty statement preparation route", () => {
   beforeEach(() => {
@@ -66,6 +68,24 @@ describe("royalty statement preparation route", () => {
     } as never);
 
     expect(response.status).toBe(403);
+    expect(service.prepareRoyaltyStatements).not.toHaveBeenCalled();
+  });
+
+  it("counts the source rows for the authenticated tenant without preparing statements", async () => {
+    service.countRoyaltyStatementSources.mockResolvedValue({ rowCount: 12, workMatchedCount: 9 });
+    const response = await GET({
+      locals: { orgId: "caller-supplied-org" },
+      url: new URL("https://suite.test/api/royalties/statements/prepare?period_start=2026-01-01&period_end=2026-03-31&currency=usd"),
+    } as never);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ rowCount: 12, workMatchedCount: 9 });
+    expect(tenant.requireCapability).toHaveBeenCalledWith(expect.anything(), "royalties.mutate");
+    expect(service.countRoyaltyStatementSources).toHaveBeenCalledWith("org-a", {
+      period_start: "2026-01-01",
+      period_end: "2026-03-31",
+      currency: "USD",
+    });
     expect(service.prepareRoyaltyStatements).not.toHaveBeenCalled();
   });
 });
