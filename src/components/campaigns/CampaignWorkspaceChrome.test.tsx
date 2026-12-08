@@ -28,10 +28,16 @@ describe("CampaignWorkspaceNavigation", () => {
     expect(html).toContain("border-b-primary text-primary");
     expect(html).not.toContain("border-primary text-primary");
     expect(html).toContain('<h1 class="sr-only">Hollow River launch</h1>');
+    // Section tabs are plain links: navigation semantics, never role="button".
+    const nav = document.createElement("div");
+    nav.innerHTML = html;
+    const overview = nav.querySelector<HTMLAnchorElement>('nav[aria-label="Campaign sections"] a[href="/campaigns/campaign-1?tab=overview"]')!;
+    expect(overview.getAttribute("role")).toBeNull();
+    expect(nav.querySelector('nav[aria-label="Campaign sections"] [role="button"]')).toBeNull();
   });
 
   it("links a campaign task to the existing task editor", () => {
-    const html = renderToStaticMarkup(<CampaignWorkingTasks tasks={[{ id: "task-1", title: "Review radio pitch", nextAction: "Check the draft", dueDate: "2026-09-30" }]} />);
+    const html = renderToStaticMarkup(<CampaignWorkingTasks tasks={[{ id: "task-1", title: "Review radio pitch", nextAction: "Check the draft", dueDate: "2026-09-30", overdue: false }]} />);
     expect(html).toContain("/ops-tasks?task=task-1");
     expect(html).toContain("Check the draft");
   });
@@ -50,6 +56,7 @@ describe("CampaignWorkspaceNavigation", () => {
 
 it("focuses both columns and restores their independent prior states across Campaigns islands", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   const sidebar = document.createElement("div"); sidebar.dataset.slot = "sidebar"; sidebar.dataset.state = "expanded"; document.body.append(sidebar);
   const host = document.createElement("div"); document.body.append(host);
   const root = createRoot(host);
@@ -61,7 +68,7 @@ it("focuses both columns and restores their independent prior states across Camp
       <CampaignContextRail campaigns={[]} selectedId="selected" />
       <CampaignWorkspaceNavigation campaignId="selected" campaignName="Selected campaign" status="active" activeTab="overview" sections={[]} campaigns={[]} />
     </>));
-    const focus = [...host.querySelectorAll("button")].find(button => button.textContent === "Focus")!;
+    const focus = host.querySelector<HTMLButtonElement>('button[aria-label="Focus: hide side columns"]')!;
     const rail = host.querySelector("aside")!;
     await act(async () => focus.click());
     expect(rail.dataset.campaignRailState).toBe("collapsed");

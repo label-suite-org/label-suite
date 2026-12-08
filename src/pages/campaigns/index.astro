@@ -1,15 +1,25 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
-import { listCampaigns } from "../../server/campaigns";
+import { listCampaigns, renderCampaignDocumentForDisplay } from "../../server/campaigns";
+import { listCampaignNextTasks } from "../../server/campaign-next-steps";
+import { campaignNextStep, type CampaignNextStep } from "../../lib/campaign-next-step";
 import { listArtistOptions } from "../../server/artists";
 import { listReleaseOptions } from "../../server/releases";
 import { CampaignManager } from "../../components/campaigns/CampaignManager";
 import { serializeClientCapabilities } from "../../server/tenant";
 
 const orgId = Astro.locals.orgId!;
-const campaignRows = await listCampaigns(orgId);
-const artistRowsForForm = await listArtistOptions(orgId);
-const releaseRowsForForm = await listReleaseOptions(orgId);
+const [campaignRows, artistRowsForForm, releaseRowsForForm, nextTasks] = await Promise.all([
+  listCampaigns(orgId),
+  listArtistOptions(orgId),
+  listReleaseOptions(orgId),
+  listCampaignNextTasks(orgId),
+]);
+const nextSteps: Record<string, CampaignNextStep> = {};
+for (const row of campaignRows) {
+  const step = campaignNextStep(row.status, renderCampaignDocumentForDisplay(row.goal_document, row.goal).plainText, nextTasks[row.id]);
+  if (step) nextSteps[row.id] = step;
+}
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
@@ -20,5 +30,6 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
     releases={releaseRowsForForm}
     artists={artistRowsForForm}
     canMutate={canMutate}
+    nextSteps={nextSteps}
   />
 </AppLayout>

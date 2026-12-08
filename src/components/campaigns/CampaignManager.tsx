@@ -1,8 +1,10 @@
 "use client";
 
-import { CampaignEditButton, CampaignDeleteButton } from "./CampaignActionButtons";
+import { CampaignRowMenu } from "./CampaignActionButtons";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
+import { campaignStatusKey, formatCampaignDate, type CampaignNextStep } from "../../lib/campaign-next-step";
 import { CampaignCreateDialog } from "./CampaignCreateDialog";
+import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 interface CampaignRow {
@@ -21,6 +23,13 @@ interface CampaignRow {
   artist_name: string | null;
 }
 
+type BoardContext = {
+  releases: Array<{ id: string; title: string }>;
+  artists: Array<{ id: string; name: string }>;
+  canMutate: boolean;
+  nextSteps: Record<string, CampaignNextStep>;
+};
+
 const STATUS_ORDER = ["planning", "active", "completed"];
 const STATUS_LABELS: Record<string, string> = {
   planning: "Planning",
@@ -28,6 +37,35 @@ const STATUS_LABELS: Record<string, string> = {
   completed: "Completed",
 };
 
+function campaignKeyDate(status: string, start: string | null, end: string | null): string {
+  if (status === "completed") {
+    if (end) return `Ended ${formatCampaignDate(end)}`;
+    return start ? `Started ${formatCampaignDate(start)}` : "No dates set";
+  }
+  if (status === "active") {
+    if (end) return `End ${formatCampaignDate(end)}`;
+    return start ? `Started ${formatCampaignDate(start)}` : "No dates set";
+  }
+  // Planned dates may already have passed, so they are labelled without a tense.
+  if (start) return `Start ${formatCampaignDate(start)}`;
+  return end ? `End ${formatCampaignDate(end)}` : "No start date";
+}
+
+function CampaignNextStepLine({ step, canMutate }: { step: CampaignNextStep | undefined; canMutate: boolean }) {
+  if (step?.kind === "task") {
+    const { task } = step;
+    const due = task.dueDate ? ` · due ${formatCampaignDate(task.dueDate)}` : "";
+    return task.overdue
+      ? <p className="break-words text-xs text-destructive"><span className="font-medium">Overdue:</span> {task.title}{due}</p>
+      : <p className="break-words text-xs text-foreground"><span className="font-medium">Next:</span> {task.title}{due}</p>;
+  }
+  if (step?.kind === "goal") {
+    return canMutate
+      ? <p className="text-xs text-foreground"><span className="font-medium">Next:</span> Set a campaign goal</p>
+      : <p className="text-xs text-muted-foreground">No goal yet</p>;
+  }
+  return <p className="text-xs text-muted-foreground">No open tasks</p>;
+}
 
 function KpiBadge({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
@@ -58,30 +96,25 @@ function PlatformBadge({ platform }: { platform: string | null }) {
   );
 }
 
-function CampaignCard({
-  campaign: c,
-  releases,
-  artists,
-  canMutate,
-  showStatus,
-}: {
-  campaign: CampaignRow;
-  releases: Array<{ id: string; title: string }>;
-  artists: Array<{ id: string; name: string }>;
-  canMutate: boolean;
-  showStatus: boolean;
-}) {
-  // Actions and their dialogs stay outside the link, so clicks in them never navigate.
+function CampaignCard({ campaign: c, board }: { campaign: CampaignRow; board: BoardContext }) {
+  const status = campaignStatusKey(c.status);
+  // The row menu and its dialogs stay outside the link, so clicks in them never navigate.
   return (
-    <article className="relative space-y-2 border border-border bg-card p-3 transition-colors hover:bg-accent">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <article className="relative flex flex-col gap-2 border border-border bg-card p-3 transition-colors hover:bg-accent">
+      <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 break-words text-sm font-medium leading-snug">
           <a href={`/campaigns/${c.id}`} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-ring">{c.campaign_name}</a>
         </h3>
-        {showStatus && c.status && (
-          <span className="shrink-0 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{STATUS_LABELS[c.status.trim().toLowerCase()] ?? campaignTypeLabel(c.status)}</span>
+        {board.canMutate && (
+          <div className="relative z-10 -mt-1 -mr-1 shrink-0">
+            <CampaignRowMenu campaign={c} releases={board.releases} artists={board.artists} />
+          </div>
         )}
       </div>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <Badge variant={status === "active" ? "success" : "secondary"}>{STATUS_LABELS[status] ?? campaignTypeLabel(status)}</Badge>
+        <span>{campaignKeyDate(status, c.start_date, c.end_date)}</span>
+      </p>
       <div className="flex flex-wrap gap-1">
         <KpiBadge label="Type" value={c.campaign_type} />
         <PlatformBadge platform={c.main_platform} />
@@ -90,12 +123,7 @@ function CampaignCard({
       <p className="flex flex-wrap items-center gap-x-2 break-words text-[11px] text-muted-foreground">
         {[c.artist_name, c.release_title, c.owner].filter(Boolean).join(" · ")}
       </p>
-      {canMutate && (
-        <div className="relative z-10 flex w-fit gap-1.5 pt-1">
-          <CampaignEditButton campaign={c} releases={releases} artists={artists} />
-          <CampaignDeleteButton campaign={c} />
-        </div>
-      )}
+      <CampaignNextStepLine step={board.nextSteps[c.id]} canMutate={board.canMutate} />
     </article>
   );
 }
@@ -105,21 +133,24 @@ export function CampaignManager({
   releases,
   artists,
   canMutate = true,
+  nextSteps,
 }: {
   campaigns: CampaignRow[];
   releases: Array<{ id: string; title: string }>;
   artists: Array<{ id: string; name: string }>;
   canMutate?: boolean;
+  /** Missing entries have no next step. */
+  nextSteps: Record<string, CampaignNextStep>;
 }) {
-  const statusKey = (status: string | null) => status?.trim().toLowerCase() || "planning";
+  const board: BoardContext = { releases, artists, canMutate, nextSteps };
   const grouped = STATUS_ORDER.map((status) => ({
     status,
     label: STATUS_LABELS[status] || status,
-    items: campaigns.filter((c) => statusKey(c.status) === status),
+    items: campaigns.filter((c) => campaignStatusKey(c.status) === status),
   }));
 
   const otherStatuses = campaigns.filter(
-    (c) => !STATUS_ORDER.includes(statusKey(c.status))
+    (c) => !STATUS_ORDER.includes(campaignStatusKey(c.status))
   );
   const otherLabel = otherStatuses.length > 0 ? "Other" : null;
 
@@ -153,7 +184,7 @@ export function CampaignManager({
                   </div>
                 ) : (
                   col.items.map((c) => (
-                    <CampaignCard key={c.id} campaign={c} releases={releases} artists={artists} canMutate={canMutate} showStatus={false} />
+                    <CampaignCard key={c.id} campaign={c} board={board} />
                   ))
                 )}
               </div>
@@ -167,7 +198,7 @@ export function CampaignManager({
           <h2 className="text-sm font-semibold text-foreground">{otherLabel}</h2>
           <div className="space-y-2">
             {otherStatuses.map((c) => (
-              <CampaignCard key={c.id} campaign={c} releases={releases} artists={artists} canMutate={canMutate} showStatus />
+              <CampaignCard key={c.id} campaign={c} board={board} />
             ))}
           </div>
         </div>
