@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { openExternalUrl } from "@/lib/external-url";
+import { useConfirm } from "@/components/ConfirmDialog";
 const APPROVAL_STYLES: Record<string, string> = {
   approved: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
   pending: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
@@ -86,6 +87,7 @@ export function MediaAssetManager({
 }) {
   const [assets, setAssets] = useState(initialAssets);
   const [creating, setCreating] = useState(false);
+  const [confirm, dialog] = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState("all");
@@ -134,7 +136,7 @@ export function MediaAssetManager({
   }, [filtered]);
 
   async function deleteAsset(id: string) {
-    if (!confirm("Delete this media asset?")) return;
+    if (!(await confirm({ title: "Delete this media asset?", confirmLabel: "Delete asset", destructive: true }))) return;
     try {
       const res = await fetch("/api/media-assets", {
         method: "DELETE",
@@ -170,6 +172,7 @@ export function MediaAssetManager({
 
   return (
     <div className="space-y-6">
+      {dialog}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Read-only for fundraiser</p>}
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">

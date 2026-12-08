@@ -7,6 +7,7 @@ import { CalendarDays, ChevronDown, ChevronRight, MoreHorizontal, Pencil, Plus, 
 import { workBucket } from "../../server/release-workback-core";
 import { formatShortDate } from "../../lib/dates";
 import { OpsTaskForm, type OpsTask } from "./OpsTaskForm";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 import {
   AlertDialog,
@@ -73,6 +74,7 @@ export function OpsTaskManager({
   planningOptions?: TaskPlanningOptions;
   initialTaskId?: string | null;
 }) {
+  const [confirm, dialog] = useConfirm();
   const boardId = useId();
   const summaryRef = useRef<HTMLParagraphElement>(null);
   // The actions button of the task being deleted; focus returns there on cancel, or to the task count once it is gone.
@@ -228,7 +230,8 @@ export function OpsTaskManager({
 
   return (
     <div className="space-y-4">
-      {conflict && <div role="alert" className="space-y-2 text-sm"><p>This task changed elsewhere. Reload the latest tasks before making more changes.</p><Button type="button" variant="outline" className="max-md:min-h-11" onClick={() => { if (confirm("Reload the latest tasks and discard any unsaved edits?")) window.location.reload(); }}>Reload latest tasks</Button></div>}
+      {dialog}
+      {conflict && <div role="alert" className="space-y-2 text-sm"><p>This task changed elsewhere. Reload the latest tasks before making more changes.</p><Button type="button" variant="outline" className="max-md:min-h-11" onClick={async () => { if (await confirm({ title: "Reload the latest tasks?", description: "Any unsaved edits will be discarded.", confirmLabel: "Reload tasks", cancelLabel: "Keep editing", destructive: true })) window.location.reload(); }}>Reload latest tasks</Button></div>}
       {error && !conflict && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Read-only access</p>}
       <div className="flex items-center justify-between gap-3">

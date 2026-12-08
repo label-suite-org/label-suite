@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 export interface OpsTask {
   id?: string;
   revision?: number;
@@ -52,6 +53,7 @@ export function OpsTaskForm({
   planningOptions?: TaskPlanningOptions;
   onClose: () => void;
 }) {
+  const [confirm, dialog] = useConfirm();
   const [planning, setPlanning] = useState({ assignee_ids: initial?.assignee_ids ?? [], labels: initial?.labels ?? [], dependency_ids: initial?.dependency_ids ?? [] });
   const formId = useId();
   const isEdit = !!initial;
@@ -118,6 +120,7 @@ export function OpsTaskForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      {dialog}
       <TaskPlanningFields value={planning} onChange={setPlanning} options={planningOptions} taskId={initial?.id} />
       <div>
         <label htmlFor={`${formId}-task-name`} className="block text-sm font-medium text-foreground mb-1">Task Name *</label>
@@ -234,7 +237,7 @@ export function OpsTaskForm({
         <Textarea id={`${formId}-notes`} value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
           className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background" />
       </div>
-      {conflict && <div role="alert" className="space-y-2 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest task to review it before editing again.</p><Button type="button" variant="outline" onClick={() => { if (confirm("Reload the latest task and discard your unsaved edits?")) window.location.reload(); }}>Reload latest task</Button></div>}
+      {conflict && <div role="alert" className="space-y-2 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest task to review it before editing again.</p><Button type="button" variant="outline" onClick={async () => { if (await confirm({ title: "Reload the latest task?", description: "Your unsaved edits will be discarded.", confirmLabel: "Reload task", cancelLabel: "Keep editing", destructive: true })) window.location.reload(); }}>Reload latest task</Button></div>}
       {error && !conflict && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2 justify-end">
         <Button variant="ghost" type="button" onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</Button>

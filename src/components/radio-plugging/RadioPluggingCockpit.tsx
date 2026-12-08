@@ -7,6 +7,7 @@ import type { RadioStation } from "../radio-stations/RadioStationForm";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 const STATUSES = [
   "selected",
   "drafted",
@@ -102,6 +103,7 @@ export function RadioPluggingCockpit({
   const [stationSearch, setStationSearch] = useState("");
   const [stationId, setStationId] = useState("");
   const [adding, setAdding] = useState(false);
+  const [confirm, dialog] = useConfirm();
   const [savingId, setSavingId] = useState<string | null>(null);
   const linkedStationIds = useMemo(() => new Set(current?.stations.map((s) => s.station_id) ?? []), [current]);
   const availableStations = useMemo(() => {
@@ -155,7 +157,7 @@ export function RadioPluggingCockpit({
   }
 
   async function removeStation(id: string) {
-    if (!confirm("Remove this station from the campaign?")) return;
+    if (!(await confirm({ title: "Remove this station from the campaign?", confirmLabel: "Remove station", destructive: true }))) return;
     setSavingId(id);
     try {
       const res = await fetch("/api/campaign-stations", {
@@ -340,6 +342,7 @@ export function RadioPluggingCockpit({
 
   return (
     <div className="space-y-6">
+      {dialog}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">Read-only for fundraiser</p>}
       {embedded ? (
         emptyState ?? currentView

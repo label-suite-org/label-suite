@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useConfirm } from "@/components/ConfirmDialog";
 
 const STATUS_STYLES: Record<string, string> = {
   paid: "text-emerald-700 dark:text-emerald-400",
@@ -74,6 +75,7 @@ export function RoyaltyManager({
   }
   const [records, setRecords] = useState(initialRecords);
   const [creating, setCreating] = useState(false);
+  const [confirm, dialog] = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
@@ -112,7 +114,7 @@ export function RoyaltyManager({
   }, [records, search, filterStatus, filterSource]);
 
   async function deleteRecord(id: string) {
-    if (!confirm("Delete this royalty record?")) return;
+    if (!(await confirm({ title: "Delete this royalty record?", confirmLabel: "Delete record", destructive: true }))) return;
     try {
       const res = await fetch("/api/royalties", {
         method: "DELETE",
@@ -146,6 +148,7 @@ export function RoyaltyManager({
 
   return (
     <div className="space-y-6">
+      {dialog}
       {canMutate ? (
         <div className="flex flex-wrap gap-2">
           <StatementImport onImported={() => window.location.reload()} />

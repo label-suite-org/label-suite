@@ -98,7 +98,19 @@ describe("ReleaseWorkspace", () => {
     window.history.replaceState(null, "", "/releases/release-1?section=overview&returnTo=today");
     const host = document.createElement("div"); document.body.append(host);
     const root = createRoot(host);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const alertDialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+    const answer = async (name: string) => {
+      await act(async () => [...alertDialog()!.querySelectorAll("button")].find(button => button.textContent === name)!.click());
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+    };
+    const type = (field: HTMLInputElement, value: string) => act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const navigate = (url: string) => act(async () => {
+      window.history.replaceState(null, "", url);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
     try {
       await act(async () => root.render(<ReleaseWorkspace
         release={{ id: "release-1", title: "Fixture", upc_ean: "123" }}
@@ -113,34 +125,47 @@ describe("ReleaseWorkspace", () => {
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
       const input = host.querySelector<HTMLInputElement>("#release-upc-ean")!;
       expect(document.activeElement).toBe(input);
-      await act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "789");
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
+      await type(input, "789");
       const close = [...host.querySelectorAll("button")].find(button => button.textContent === "Close correction")!;
       await act(async () => close.click());
-      expect(confirm).toHaveBeenCalledOnce();
+      expect(alertDialog()?.textContent).toContain("Leave this correction?");
+      await answer("Keep editing");
+      expect(alertDialog()).toBeNull();
       expect(input.value).toBe("789");
       expect(host.contains(input)).toBe(true);
-      confirm.mockReturnValue(true);
       await act(async () => close.click());
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      await answer("Discard changes");
       expect(host.contains(input)).toBe(false);
       expect(document.activeElement).toBe(host.querySelector("#release-correct-upc"));
       expect(window.location.search).toContain("returnTo=today");
-      await act(async () => {
-        window.history.replaceState(null, "", "/releases/release-1?section=details&focus=date&returnTo=today");
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      });
+      await navigate("/releases/release-1?section=details&focus=date&returnTo=today");
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
-      expect(document.activeElement).toBe(host.querySelector("#release-date"));
+      const date = host.querySelector<HTMLInputElement>("#release-date")!;
+      expect(document.activeElement).toBe(date);
+      await type(date, "2026-11-01");
+      const draftUrl = window.location.href;
+      await navigate("/releases/release-1?section=overview&returnTo=today");
+      expect(window.location.href).toBe(draftUrl);
+      expect(alertDialog()?.textContent).toContain("Leave this correction?");
+      await answer("Keep editing");
+      expect(window.location.href).toBe(draftUrl);
+      expect(host.contains(date)).toBe(true);
+      expect(date.value).toBe("2026-11-01");
       await act(async () => {
         [...host.querySelectorAll("button")].find(button => button.textContent === "Close correction")!.click();
       });
-      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      await answer("Discard changes");
       expect(document.activeElement).toBe(host.querySelector("#release-correct-date"));
+      await act(async () => { host.querySelector<HTMLButtonElement>("#release-correct-date")!.click(); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      await type(host.querySelector<HTMLInputElement>("#release-date")!, "2026-11-02");
+      await navigate("/releases/release-1?section=overview&returnTo=today");
+      await answer("Discard changes");
+      expect(window.location.search).toBe("?section=overview&returnTo=today");
+      expect(host.querySelector("#release-date")).toBeNull();
+      expect(host.querySelector("#release-overview")).not.toBeNull();
     } finally {
-      act(() => root.unmount()); host.remove(); confirm.mockRestore(); vi.unstubAllGlobals();
+      act(() => root.unmount()); host.remove(); vi.unstubAllGlobals();
       if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
       else delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
     }

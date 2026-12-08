@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useConfirm } from "@/components/ConfirmDialog";
 interface ReleaseDetail {
   id: string;
   title: string;
@@ -64,7 +65,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
   const currentLocation = useRef("");
   const [pendingSelection, setPendingSelection] = useState<{ id: string; filter?: FilterKey; url?: string } | null>(null);
   const onDirtyChange = useCallback((value: boolean) => { dirty.current = value; }, []);
-  const confirmDeparture = useCallback(() => !dirty.current || window.confirm("Discard unsaved track changes? An in-flight save may still complete."), []);
+  const [confirm, dialog] = useConfirm();
   const selectTrack = useCallback((id: string) => {
     if (id === selectedIdRef.current) return true;
     if (dirty.current) { setPendingSelection({ id }); return false; }
@@ -141,7 +142,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
   }, [selectedTrack?.id, pendingTrackFocus]);
 
   async function assignMissingIsrcs() {
-    if (!confirmDeparture()) return;
+    if (dirty.current && !(await confirm({ title: "Discard unsaved track changes?", description: "An in-flight save may still complete.", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true }))) return;
     setAssigningIsrcs(true);
     setIsrcAssignmentError("");
     try {
@@ -157,6 +158,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
 
   return (
     <div className="space-y-6">
+      {dialog}
       <Dialog open={pendingSelection !== null} onOpenChange={open => { if (!open) setPendingSelection(null); }}>
         <DialogContent>
           <DialogHeader>

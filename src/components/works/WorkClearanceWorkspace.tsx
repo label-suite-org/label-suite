@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useConfirm } from "@/components/ConfirmDialog";
 type Work = {
   id: string;
   title: string;
@@ -144,6 +145,7 @@ export function WorkClearanceWorkspace({
   const [roleRows, setRoleRows] = useState<RoleRow[]>(roles);
   const [modal, setModal] = useState<ModalState>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirm, dialog] = useConfirm();
   const [savingId, setSavingId] = useState<string | null>(null);
   const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
@@ -341,7 +343,7 @@ export function WorkClearanceWorkspace({
       return;
     }
 
-    if (!window.confirm(`Delete ${role.role || "this role"} from ${role.contact_name || "this work"}?`)) {
+    if (!(await confirm({ title: `Delete ${role.role || "this role"} from ${role.contact_name || "this work"}?`, confirmLabel: "Delete role", destructive: true }))) {
       return;
     }
     setDeletingId(role.id);
@@ -377,6 +379,7 @@ export function WorkClearanceWorkspace({
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-2 pb-12 sm:px-0">
+      {dialog}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Read-only for fundraiser</p>}
       <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">

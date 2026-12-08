@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 type CatalogEntryKind = "release" | "cd" | "lp" | "video";
 type CatalogStatus = "planned" | "scheduled" | "published" | "archived";
 type ReleaseOption = { id: string; title: string };
@@ -55,6 +56,7 @@ export function CatalogWorkspace({
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [confirm, dialog] = useConfirm();
 
   const visibleEntries = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -129,7 +131,7 @@ export function CatalogWorkspace({
   }
 
   async function archive(entry: CatalogEntryRow) {
-    if (!window.confirm(`Archive ${entry.catalog_number ?? entry.title}?`)) return;
+    if (!(await confirm({ title: `Archive ${entry.catalog_number ?? entry.title}?`, confirmLabel: "Archive entry" }))) return;
     setLoading(true);
     setError("");
     try {
@@ -150,6 +152,7 @@ export function CatalogWorkspace({
 
   return (
     <div className="space-y-6">
+      {dialog}
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Shared numbering</p>

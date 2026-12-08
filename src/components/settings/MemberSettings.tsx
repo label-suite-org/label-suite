@@ -6,6 +6,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
+import { useConfirm } from "../ConfirmDialog";
 import { SectionIntro, SettingsStatus } from "./SettingsControls";
 import type { SettingsInvitation, SettingsMember, SettingsUser } from "./settings-types";
 
@@ -87,6 +88,7 @@ export function MemberSettings({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusWarning, setStatusWarning] = useState<string | null>(null);
+  const [confirm, dialog] = useConfirm();
   const mutationInFlight = useRef(false);
   const isMutating = busyKey !== null;
 
@@ -140,7 +142,7 @@ export function MemberSettings({
   async function applyRole(member: SettingsMember) {
     const nextRole = pendingRoles[member.userId];
     if (!nextRole || nextRole === member.role) return;
-    if (!window.confirm(`Change ${member.name || member.email}'s role from ${member.role} to ${nextRole}?`)) return;
+    if (!(await confirm({ title: `Change ${member.name || member.email}'s role from ${member.role} to ${nextRole}?`, confirmLabel: "Change role" }))) return;
     const changed = await mutate(`member:${member.userId}`, () => fetch(`/api/members/${encodeURIComponent(member.userId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -156,14 +158,14 @@ export function MemberSettings({
   }
 
   async function removeMember(member: SettingsMember) {
-    if (!window.confirm(`Remove ${member.name || member.email} from this workspace?`)) return;
+    if (!(await confirm({ title: `Remove ${member.name || member.email} from this workspace?`, confirmLabel: "Remove member", destructive: true }))) return;
     await mutate(`member:${member.userId}`, () => fetch(`/api/members/${encodeURIComponent(member.userId)}`, {
       method: "DELETE",
     }), `${member.name || member.email} was removed.`);
   }
 
   async function updateInvitation(invitation: SettingsInvitation, action: "resend" | "revoke") {
-    if (action === "revoke" && !window.confirm(`Revoke the invitation to ${invitation.email}?`)) return;
+    if (action === "revoke" && !(await confirm({ title: `Revoke the invitation to ${invitation.email}?`, confirmLabel: "Revoke invitation", destructive: true }))) return;
     await mutate(`invite:${invitation.id}`, () => fetch(`/api/invitations/${encodeURIComponent(invitation.id)}/${action}`, {
       method: "POST",
     }), action === "resend" ? `Invitation resent to ${invitation.email}.` : `Invitation to ${invitation.email} was revoked.`);
@@ -173,6 +175,7 @@ export function MemberSettings({
 
   return (
     <div className="space-y-4">
+      {dialog}
       <SectionIntro title="Members" description="Access overview for the active workspace." />
       <SettingsStatus statusError={statusError} statusMessage={statusMessage} statusWarning={statusWarning} />
       <Card>

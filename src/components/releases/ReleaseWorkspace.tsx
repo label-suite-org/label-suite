@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useConfirm } from "@/components/ConfirmDialog";
 interface ReleaseDetail extends Release {
   release_ready?: boolean | null;
   updated_at?: string | Date | null;
@@ -232,7 +233,10 @@ export function ReleaseWorkspace({
   const currentLocation = useRef("");
   const onCorrectionDirty = useCallback((dirty: boolean) => { correctionDirty.current = dirty; }, []);
   const onScheduleDirty = useCallback((dirty: boolean) => { scheduleDirty.current = dirty; }, []);
-  const confirmDeparture = () => scheduleDirty.current ? window.confirm("Leave the schedule? Unsaved edits will be discarded; an in-flight save may still complete.") : !correctionDirty.current || window.confirm("Leave this correction? Unsaved input will be discarded; an in-flight save may still complete.");
+  const [confirm, dialog] = useConfirm();
+  const confirmDeparture = () => confirm(scheduleDirty.current
+    ? { title: "Leave the schedule?", description: "Unsaved edits will be discarded; an in-flight save may still complete.", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true }
+    : { title: "Leave this correction?", description: "Unsaved input will be discarded; an in-flight save may still complete.", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true });
   const acceptReadiness = (snapshot: ReleaseReadinessSnapshot) => {
     setReadiness(snapshot);
     setRelease(current => ({ ...current, ...snapshot.release, release_ready: snapshot.readiness.isReady }));
@@ -258,12 +262,7 @@ export function ReleaseWorkspace({
   const reviewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    currentLocation.current = window.location.href;
-    const applyRoute = () => {
-      if (!confirmDeparture()) {
-        window.history.pushState(null, "", currentLocation.current);
-        return;
-      }
+    const applyLocation = () => {
       currentLocation.current = window.location.href;
       correctionTrigger.current = null;
       setRouteSearch(window.location.search);
@@ -273,7 +272,18 @@ export function ReleaseWorkspace({
       setActiveFix(route.section === "overview" || route.section === "details" ? route.focus : null);
       setPendingSectionFocus(route.section === "overview" || route.section === "details" ? route.focus : null);
     };
-    applyRoute();
+    const applyRoute = async () => {
+      const target = window.location.href;
+      if (target === currentLocation.current) return;
+      if (scheduleDirty.current || correctionDirty.current) {
+        // The browser has already navigated: keep the user's place and draft while they decide, then redo it on confirm.
+        window.history.pushState(null, "", currentLocation.current);
+        if (!(await confirmDeparture())) return;
+        window.history.pushState(null, "", target);
+      }
+      applyLocation();
+    };
+    applyLocation();
     window.addEventListener("hashchange", applyRoute);
     window.addEventListener("popstate", applyRoute);
     return () => {
@@ -444,9 +454,9 @@ export function ReleaseWorkspace({
     }
     return brief;
   }, [fromToday, hasScopedAnalytics, pitches, release, timeline, tracks]);
-  const handleFixSelect = (key: FixKey) => {
+  const handleFixSelect = async (key: FixKey) => {
     if (key === "pitch") {
-      if (selectSection("budget")) setPitchOpen(true);
+      if (await selectSection("budget")) setPitchOpen(true);
     } else if (key === "tracks" || key === "track-readiness") {
       selectSection("tracks");
     } else if (key === "cover" || key === "upc" || key === "date" || key === "format") {
@@ -455,9 +465,10 @@ export function ReleaseWorkspace({
       selectSection(key);
     }
   };
-  const selectSection = (section: ReleaseSection, focus?: ReleaseOverviewFixFocus) => {
-    if (!confirmDeparture()) return false;
-    if (focus) correctionTrigger.current = document.activeElement as HTMLElement | null;
+  const selectSection = async (section: ReleaseSection, focus?: ReleaseOverviewFixFocus) => {
+    const trigger = document.activeElement as HTMLElement | null;
+    if ((scheduleDirty.current || correctionDirty.current) && !(await confirmDeparture())) return false;
+    if (focus) correctionTrigger.current = trigger;
     setActiveSection(section);
     setActiveFix(section === "overview" || section === "details" ? focus ?? null : null);
     if ((section === "overview" || section === "details") && focus) {
@@ -534,6 +545,7 @@ export function ReleaseWorkspace({
 
   return (
     <div className={cn("min-w-0 space-y-6", reviewSelection && "pb-44 md:pb-24")}>
+      {dialog}
       <ReleaseHeader release={release} coverActive={activeFix === "cover"}
         onOpenCover={() => selectSection("overview", "cover")} canManage={canManage}
         artists={artists} parentReleases={parentReleases} />
@@ -579,7 +591,7 @@ export function ReleaseWorkspace({
             fallbackValue={({ cover: release.cover_art_url, upc: release.upc_ean, date: release.release_date, format: release.format })[activeFix as ReleaseOverviewFixFocus]}
             inputId={releaseFocusId(activeFix as ReleaseOverviewFixFocus)} initial={readiness} canManage={canManage}
             onSnapshot={acceptReadiness} onDirtyChange={onCorrectionDirty}
-            onClose={() => { if (selectSection(activeSection)) requestAnimationFrame(() => (correctionTrigger.current?.isConnected ? correctionTrigger.current : document.getElementById(activeSection === "details" ? `release-correct-${activeFix}` : "release-tab-overview"))?.focus()); }} />
+            onClose={async () => { if (await selectSection(activeSection)) requestAnimationFrame(() => (correctionTrigger.current?.isConnected ? correctionTrigger.current : document.getElementById(activeSection === "details" ? `release-correct-${activeFix}` : "release-tab-overview"))?.focus()); }} />
         </section>
       )}
 

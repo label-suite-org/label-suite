@@ -9,6 +9,7 @@ import { ReleaseWorkItemForm } from "./ReleaseWorkItemForm";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 type Props = { releaseId: string; canManage: boolean; timeline: ReleaseTimelineData | null; initialTaskId?: string | null; returnToToday?: boolean; onDirtyChange?: (dirty: boolean) => void };
 type WorkItem = (ReleaseTimelineMilestone & { kind: "milestone" }) | (ReleaseTimelineTask & { kind: "task" });
 const buckets = ["Overdue", "Next 7 days", "Upcoming", "Unscheduled", "Done"] as const;
@@ -31,7 +32,8 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
   const [taskConflict, setTaskConflict] = useState(false);
   const editorDirty = useRef(false);
   const onEditorDirty = useCallback((dirty: boolean) => { editorDirty.current = dirty; onDirtyChange?.(dirty); }, [onDirtyChange]);
-  const confirmDeparture = () => !editorDirty.current || window.confirm("Discard unsaved schedule edits?");
+  const [confirm, dialog] = useConfirm();
+  const confirmDeparture = () => confirm({ title: "Discard unsaved schedule edits?", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true });
 
   const [refreshing, setRefreshing] = useState(true);
   const [refreshError, setRefreshError] = useState("");
@@ -102,8 +104,8 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save your change."); return false; }
     finally { setBusy(false); }
   };
-  const edit = (kind: "task" | "milestone", item?: WorkItem) => { if (!confirmDeparture()) return; setEditor({ kind, item }); setBuilder(false); setError(""); };
-  const closeEditor = (saved = false) => { if (saved || confirmDeparture()) { setEditor(null); onEditorDirty(false); } };
+  const edit = async (kind: "task" | "milestone", item?: WorkItem) => { if (editorDirty.current && !(await confirmDeparture())) return; setEditor({ kind, item }); setBuilder(false); setError(""); };
+  const closeEditor = async (saved = false) => { if (!saved && editorDirty.current && !(await confirmDeparture())) return; setEditor(null); onEditorDirty(false); };
   const renderItem = (item: WorkItem) => {
           const done = !openStatus(item.status);
           const parent = item.kind === "task" ? milestones.find((entry) => entry.id === item.milestoneId) : null;
@@ -124,10 +126,11 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
           </li>;
   };
   return <section className="space-y-4 border border-border bg-background p-3 sm:p-4" aria-label="Release schedule">
+    {dialog}
     {returnToToday && <a className="inline-block text-sm underline" href="/today#today-tasks">← Back to Today</a>}
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="font-semibold">Release schedule</h2><p className="mt-1 text-sm text-muted-foreground">{timeline.releaseDate ? `${timeline.releaseDate} · ${daysBetween(timeline.today, timeline.releaseDate) >= 0 ? `${daysBetween(timeline.today, timeline.releaseDate)} days to release` : `${-daysBetween(timeline.today, timeline.releaseDate)} days since release`}` : "Set a release date to plan backwards."}</p></div>
-      <div className="flex flex-wrap gap-2"><a className="min-h-9 border border-border px-3 py-2 text-xs" href="/ops-tasks">All tasks</a>{canManage && <Button disabled={busy || taskConflict || !timeline.releaseDate} className="min-h-9 bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50" type="button" onClick={() => { if (!confirmDeparture()) return; setBuilder(!builder); setEditor(null); }}>Add suggested tasks</Button>}</div>
+      <div className="flex flex-wrap gap-2"><a className="min-h-9 border border-border px-3 py-2 text-xs" href="/ops-tasks">All tasks</a>{canManage && <Button disabled={busy || taskConflict || !timeline.releaseDate} className="min-h-9 bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50" type="button" onClick={async () => { if (editorDirty.current && !(await confirmDeparture())) return; setBuilder(!builder); setEditor(null); }}>Add suggested tasks</Button>}</div>
     </header>
     <ReleaseCalendar releaseId={releaseId} canManage={canManage} />
     <section aria-label="Release dates and milestones" className="overflow-x-auto border border-border">
@@ -155,7 +158,7 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
     {pending.length > 0 && <div className="border border-amber-300 bg-amber-50/30 p-3 text-sm"><p>{pending.length} relative deadlines differ from the current release date.</p><Button variant="link" className="min-h-9 underline" type="button" onClick={() => setShowReschedule(!showReschedule)}>Review deadline changes</Button>
       {showReschedule && <div className="space-y-2"><ul>{pending.map((item) => <li key={item.id}>{item.title}: {item.dueDate || "No date"} → {item.newDate}{item.newDate < timeline.today ? " · Already past" : ""}</li>)}</ul><p className="text-xs">Fixed deadlines and completed tasks keep their dates.</p>{canManage && <Button disabled={busy || taskConflict} type="button" className="min-h-9 bg-primary px-3 text-primary-foreground disabled:opacity-50" onClick={async () => { if (await mutate("/api/release-workback", "POST", { action: "reschedule", releaseId, releaseDate: timeline.releaseDate, preview: pending })) setShowReschedule(false); }}>Apply deadline changes</Button>}</div>}
     </div>}
-    {taskConflict && <div role="alert" className="space-y-2 border border-red-300 p-3 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest schedule to review it before editing again.</p><Button type="button" variant="outline" onClick={() => { if (confirm("Reload the latest schedule and discard your unsaved edits?")) window.location.reload(); }}>Reload latest schedule</Button></div>}
+    {taskConflict && <div role="alert" className="space-y-2 border border-red-300 p-3 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest schedule to review it before editing again.</p><Button type="button" variant="outline" onClick={async () => { if (await confirm({ title: "Reload the latest schedule?", description: "Your unsaved edits will be discarded.", confirmLabel: "Reload schedule", cancelLabel: "Keep editing", destructive: true })) window.location.reload(); }}>Reload latest schedule</Button></div>}
     {error && !taskConflict && <p role="alert" className="border border-red-300 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
     {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
     {builder && timeline.releaseDate && <ReleaseWorkbackBuilder releaseDate={timeline.releaseDate} today={timeline.today} tasks={tasks} planningOptions={options} busy={busy || taskConflict} onClose={() => setBuilder(false)} onApply={(entries) => mutate("/api/release-workback", "POST", { action: "apply", releaseId, releaseDate: timeline.releaseDate, items: entries })} />}
