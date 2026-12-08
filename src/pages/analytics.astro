@@ -112,23 +112,32 @@ const forecastScope = isForecast ? resolveAnalyticsForecastScope(url, artists) :
 ---
 
 <AppLayout title={`${activeSectionLabel} · Analytics`}>
-  <script is:inline define:vars={{ anchorSections: ANALYTICS_ANCHOR_SECTIONS, activeSection }}>
+  <script slot="head" is:inline define:vars={{ anchorSections: ANALYTICS_ANCHOR_SECTIONS, activeSection }}>
     // Older links address a section by #hash; open the section that owns the anchor before this view paints.
-    function followSectionHash() {
+    function sectionHashTarget() {
       let anchor;
       try {
         anchor = decodeURIComponent(location.hash.slice(1));
       } catch {
-        return;
+        return null;
       }
       const section = Object.hasOwn(anchorSections, anchor) ? anchorSections[anchor] : null;
-      if (!section || section === activeSection) return;
+      if (!section || section === activeSection) return null;
       const params = new URLSearchParams(location.search);
       params.set("section", section);
-      location.replace(`/analytics?${params}${section === anchor ? "" : `#${anchor}`}`);
+      return `/analytics?${params}${section === anchor ? "" : `#${anchor}`}`;
     }
-    followSectionHash();
-    addEventListener("hashchange", followSectionHash);
+    const initialTarget = sectionHashTarget();
+    if (initialTarget) {
+      // This document is being replaced, and WebKit stops parsing it once the new load starts. Runs before the
+      // first island, so registering an inert <astro-island> keeps every island from hydrating a cut-off DOM.
+      customElements.define("astro-island", class extends HTMLElement {});
+      location.replace(initialTarget);
+    }
+    addEventListener("hashchange", () => {
+      const target = sectionHashTarget();
+      if (target) location.replace(target);
+    });
   </script>
   <div class="min-w-0 space-y-8">
     <div class="space-y-3">

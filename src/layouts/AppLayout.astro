@@ -36,6 +36,7 @@ const isPayee = membershipRole === "payee";
         document.documentElement.classList.toggle("dark", dark);
       })();
     </script>
+    <slot name="head" />
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
     <AppShell client:load orgName={orgName} membershipRole={membershipRole} capabilities={capabilities} isPayee={isPayee}>
