@@ -90,21 +90,22 @@ if (campaign && campaignAudienceSchemaAvailable) {
     campaignAudienceSchemaAvailable = false;
   }
 }
+// Overview, Outreach and Content stay visible; the rest sit in More under these group labels.
 const campaignTabs = [
   { key: "overview", label: "Overview" },
   { key: "outreach", label: "Outreach" },
-  ...(canMutate ? [{ key: "pitches", label: "Pitches" }] : []),
-  { key: "creators", label: "Creators" },
-  ...(campaign && canMutate && campaignAudienceSchemaAvailable ? [{ key: "audience", label: "Audience" }] : []),
-  ...(campaign && !canMutate ? [{ key: "audience", label: "Audience" }] : []),
+  ...(canMutate ? [{ key: "pitches", label: "Pitches", group: "Outreach" }] : []),
+  { key: "creators", label: "Creators", group: "Outreach" },
+  ...(campaign && canMutate && campaignAudienceSchemaAvailable ? [{ key: "audience", label: "Audience", group: "Outreach" }] : []),
+  ...(campaign && !canMutate ? [{ key: "audience", label: "Audience", group: "Outreach" }] : []),
+  { key: "channels", label: "Channels", group: "Outreach" },
   { key: "content", label: "Content" },
-  { key: "details", label: "Details" },
-  { key: "channels", label: "Channels" },
-  { key: "budget", label: "Budget" },
-  { key: "cost", label: "Cost" },
-  { key: "posts", label: "Posts" },
-  { key: "report", label: "Report" },
-  { key: "activity", label: "Activity" },
+  { key: "posts", label: "Posts", group: "Results" },
+  { key: "report", label: "Report", group: "Results" },
+  { key: "activity", label: "Activity", group: "Results" },
+  { key: "budget", label: "Budget", group: "Money" },
+  { key: "cost", label: "Cost", group: "Money" },
+  { key: "details", label: "Details", group: "Setup" },
 ] as const;
 const requestedTab = Astro.url.searchParams.get("tab");
 const activeTab = campaignTabs.some((tab) => tab.key === requestedTab) ? requestedTab! : "overview";
@@ -127,13 +128,24 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
   {!campaign ? <p class="text-muted-foreground">Campaign not found.</p> : (
     <div class="campaign-workspace flex min-w-0 border-y border-border bg-background lg:-mx-6 lg:min-h-[calc(100vh-3rem)]">
       <CampaignContextRail client:load campaigns={campaignRailItems} selectedId={id} />
-      <div class="min-w-0 flex-1 space-y-8 px-4 py-5 sm:px-6">
-        <CampaignWorkspaceNavigation client:load campaignId={id} campaignName={campaign.campaign_name} status={campaign.status} activeTab={activeTab} sections={campaignTabs.map((tab) => ({ key: tab.key, label: tab.label }))} campaigns={campaignRailItems} />
+      <div class="flex min-w-0 flex-1 flex-col gap-8 px-4 py-5 sm:px-6">
+        <CampaignWorkspaceNavigation client:load campaignId={id} campaignName={campaign.campaign_name} status={campaign.status} activeTab={activeTab} sections={campaignTabs.map((tab) => ({ key: tab.key, label: tab.label, group: "group" in tab ? tab.group : undefined }))} campaigns={campaignRailItems} />
 
       {activeTab === "pitches" && canMutate && <section class="space-y-3"><h2 class="text-lg font-semibold">Music pitches</h2><p class="text-muted-foreground">Prepare exact recording selections and track recipient follow-up.</p><a class="underline" href={`/pitches?campaign=${encodeURIComponent(id)}`}>Open campaign pitches →</a></section>}
 
       {activeTab === "overview" && <>
-        <CampaignWorkingTasks tasks={campaignWorkingTasks.map((task) => ({ id: task.id, title: task.task_name || "Untitled task", nextAction: task.next_action, dueDate: task.due_date }))} />
+        {!goalDisplay?.plainText && (
+          <section class="max-w-4xl space-y-3" aria-labelledby="campaign-next-step">
+            <h2 id="campaign-next-step" class="text-lg font-semibold">Next step</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
+              <p class="text-sm text-muted-foreground">{canMutate
+                ? `${campaignWorkingTasks.length ? "This campaign has no goal yet." : "No goal or open tasks yet."} Set a goal so outreach and tasks work toward the same result.`
+                : "No campaign goal has been added yet."}</p>
+              {canMutate && <CampaignEditButton client:load campaign={campaign} releases={releaseRowsForForm} artists={artistRowsForForm} label="Set a campaign goal" />}
+            </div>
+          </section>
+        )}
+        {(goalDisplay?.plainText || campaignWorkingTasks.length > 0) && <CampaignWorkingTasks tasks={campaignWorkingTasks.map((task) => ({ id: task.id, title: task.task_name || "Untitled task", nextAction: task.next_action, dueDate: task.due_date }))} />}
         {goalDisplay?.plainText && (
           <section>
             <h2 class="text-lg font-semibold mb-2">Goal</h2>
@@ -143,7 +155,6 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
             />
           </section>
         )}
-        {!goalDisplay?.plainText && <p class="text-sm text-muted-foreground">No campaign goal has been added yet.</p>}
       </>}
 
       {activeTab === "details" && <section class="max-w-3xl space-y-6">
@@ -212,29 +223,19 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 
       {activeTab === "content" && <>
         {canMutate && (
-          <section class="rounded-xl border border-border bg-card p-5">
+          <section class="max-w-4xl space-y-4">
             <h2 class="text-lg font-semibold">Reviewed template preview</h2>
             <CampaignContentManager client:load campaignId={id} canMutate={canMutate} />
           </section>
         )}
 
-        <section>
-          <h2 class="text-lg font-semibold mb-3">KPI Summary</h2>
+        <section class="max-w-4xl">
+          <h2 class="text-lg font-semibold mb-3">KPI summary</h2>
           {campaign.kpi_summary || campaign.performance_rating ? (
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {campaign.performance_rating && (
-                <div class="p-4 border border-border rounded-xl bg-card text-center">
-                  <p class="text-3xl font-bold">{campaign.performance_rating}/10</p>
-                  <p class="text-xs text-muted-foreground mt-1">Performance Rating</p>
-                </div>
-              )}
-              {campaign.kpi_summary && (
-                <div class="p-4 border border-border rounded-xl bg-card">
-                  <p class="text-sm font-medium">Summary</p>
-                  <p class="text-sm text-muted-foreground mt-1">{campaign.kpi_summary}</p>
-                </div>
-              )}
-            </div>
+            <dl class="divide-y divide-border border-y border-border text-sm">
+              {campaign.performance_rating && <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Performance rating</dt><dd class="tabular-nums">{campaign.performance_rating}/10</dd></div>}
+              {campaign.kpi_summary && <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Summary</dt><dd class="max-w-prose whitespace-pre-wrap">{campaign.kpi_summary}</dd></div>}
+            </dl>
           ) : (
             <p class="text-sm text-muted-foreground">No KPI data available.</p>
           )}
@@ -243,7 +244,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 
       {activeTab === "content" && campaign.owner && (
         <section>
-          <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Owner</h2>
+          <h2 class="text-base font-semibold mb-2">Owner</h2>
           <p class="text-sm">{campaign.owner}</p>
         </section>
       )}

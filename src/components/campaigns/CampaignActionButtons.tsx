@@ -1,31 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { CampaignForm, type Campaign } from "./CampaignForm";
 
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+type CampaignFormOptions = {
+  releases: Array<{ id: string; title: string }>;
+  artists: Array<{ id: string; name: string }>;
+};
+
+/** Opens the campaign form; pass `label` to name a specific step such as setting the goal. */
 export function CampaignEditButton({
   campaign,
   releases,
   artists,
-}: {
-  campaign: Campaign;
-  releases: Array<{ id: string; title: string }>;
-  artists: Array<{ id: string; name: string }>;
-}) {
+  label,
+}: CampaignFormOptions & { campaign: Campaign; label?: string }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <Button
+        ref={trigger}
+        variant="outline"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
-        className="px-2.5 py-1 text-xs font-medium text-foreground bg-muted hover:bg-accent rounded-md transition-colors"
-        aria-label={`Edit ${campaign.campaign_name}`}
+        aria-label={label ? undefined : `Edit ${campaign.campaign_name}`}
       >
-        Edit
+        {label ?? "Edit"}
       </Button>
       {open && (
-        <EditDialog campaign={campaign} releases={releases} artists={artists} onClose={() => setOpen(false)} />
+        <EditDialog campaign={campaign} releases={releases} artists={artists} onClose={() => { setOpen(false); trigger.current?.focus(); }} />
       )}
     </>
   );
@@ -36,10 +53,8 @@ function EditDialog({
   releases,
   artists,
   onClose,
-}: {
+}: CampaignFormOptions & {
   campaign: Campaign;
-  releases: Array<{ id: string; title: string }>;
-  artists: Array<{ id: string; name: string }>;
   onClose: () => void;
 }) {
   const [aiDecisionPending, setAiDecisionPending] = useState(false);
@@ -53,8 +68,17 @@ function EditDialog({
   );
 }
 
-export function CampaignDeleteButton({ campaign }: { campaign: Campaign }) {
-  const [confirming, setConfirming] = useState(false);
+function CampaignDeleteDialog({
+  campaign,
+  open,
+  onOpenChange,
+  finalFocus,
+}: {
+  campaign: Campaign;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  finalFocus?: RefObject<HTMLElement | null>;
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,40 +96,73 @@ export function CampaignDeleteButton({ campaign }: { campaign: Campaign }) {
         throw new Error(data.error || "Delete failed");
       }
       window.location.reload();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Delete failed");
       setLoading(false);
     }
   }
 
-  if (!confirming) {
-    return (
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => { if (!loading) { setError(""); onOpenChange(next); } }}>
+      <AlertDialogContent finalFocus={finalFocus}>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="break-words">Delete {campaign.campaign_name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This deletes the campaign and its linked station placements. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
+          <Button variant="destructive" onClick={onDelete} disabled={loading}>
+            {loading ? "Deleting…" : "Delete campaign"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export function CampaignDeleteButton({ campaign }: { campaign: Campaign }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
       <Button
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirming(true); }}
-        className="rounded-md border border-destructive/35 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-destructive/20"
+        ref={trigger}
+        variant="destructive"
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
         aria-label={`Delete ${campaign.campaign_name}`}
       >
         Delete
       </Button>
-    );
-  }
+      <CampaignDeleteDialog campaign={campaign} open={open} onOpenChange={setOpen} finalFocus={trigger} />
+    </>
+  );
+}
+
+/** Row menu for a board card: editing and the confirmed delete stay behind one quiet trigger. */
+export function CampaignRowMenu({ campaign, releases, artists }: CampaignFormOptions & { campaign: Campaign }) {
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => !loading && setConfirming(false)}>
-      <div className="bg-card rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-bold mb-2">Delete {campaign.campaign_name}?</h2>
-        <p className="text-sm text-muted-foreground mb-2">
-          This deletes the campaign and its linked station placements. This action cannot be undone.
-        </p>
-        {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
-        <div className="flex gap-2 justify-end">
-          <Button onClick={() => setConfirming(false)} disabled={loading} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</Button>
-          <Button variant="ghost" onClick={onDelete} disabled={loading}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50">
-            {loading ? "Deleting..." : "Delete"}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button ref={trigger} variant="ghost" size="icon-sm" aria-label={`Actions for ${campaign.campaign_name}`} />}>
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto min-w-36">
+          <DropdownMenuItem onClick={() => setEditing(true)}><Pencil /> Edit</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}><Trash2 /> Delete…</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {editing && (
+        <EditDialog campaign={campaign} releases={releases} artists={artists} onClose={() => { setEditing(false); trigger.current?.focus(); }} />
+      )}
+      <CampaignDeleteDialog campaign={campaign} open={deleting} onOpenChange={setDeleting} finalFocus={trigger} />
+    </>
   );
 }

@@ -48,3 +48,31 @@ test("asks before a tab switch discards an unsaved template selection", async ()
   await act(async () => root.unmount());
   expect(leave()).toBe(false);
 });
+
+test("offers to save a template choice only once a template is selected", async () => {
+  // Break caught: the save control was enabled with "No template selected",
+  // which silently cleared the campaign's content sources.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+    campaign: { id: "campaign-1", campaign_name: "Sprint", linked_release_id: null, linked_artist_id: null },
+    templates: [{ id: "t1", name: "Press note", subject: "", body: "", is_default: null, review_status: "reviewed", source_version: 1, current_version: 1 }],
+    selection: null,
+    source_options: { documents: [], media_assets: [] },
+  })));
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<CampaignContentManager campaignId="campaign-1" canMutate />));
+  const save = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Save template choice")!;
+
+  expect(save().disabled).toBe(true);
+  expect(container.textContent).toContain("Choose a template to save it for this campaign.");
+  const select = container.querySelector<HTMLSelectElement>("#campaign-content-template")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "t1");
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(save().disabled).toBe(false);
+
+  await act(async () => root.unmount());
+});

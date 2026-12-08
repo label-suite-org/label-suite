@@ -279,23 +279,26 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
   }
 
   if (loading) {
-    return <section className="space-y-4"><p className="text-sm text-muted-foreground">Loading reviewed template context…</p></section>;
+    return <p className="text-sm text-muted-foreground">Loading reviewed template context…</p>;
   }
 
   if (!context) {
-    return <section className="space-y-4"><p className="text-sm text-red-600">{error || "Unable to load campaign content context."}</p></section>;
+    return <p role="alert" className="text-sm text-destructive">{error || "Unable to load campaign content context."}</p>;
   }
 
+  // Saving with no template clears a stored choice, so it is only offered when there is one to clear.
+  const clearsTemplate = !selectedTemplateId && Boolean(savedSelection?.reviewed_template_id);
+
   return (
-    <section className="space-y-4">
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div>
-        <label className="block text-sm font-medium text-foreground mb-2" htmlFor="campaign-content-template">
+    <div className="space-y-4">
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="max-w-xl">
+        <label className="mb-2 block text-sm font-medium text-foreground" htmlFor="campaign-content-template">
           Reviewed template
         </label>
         <NativeSelect
           id="campaign-content-template"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="w-full"
           value={selectedTemplateId}
           onChange={(event) => setSelectedTemplateId(event.target.value)}
           disabled={!canMutate}
@@ -307,101 +310,112 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
             </option>
           ))}
         </NativeSelect>
+        {!selectedTemplateId && !clearsTemplate && (
+          <p id="campaign-content-save-hint" className="mt-2 text-sm text-muted-foreground">Choose a template to save it for this campaign.</p>
+        )}
       </div>
 
-      <div className="rounded-lg border border-border p-3">
-        <h3 className="text-sm font-semibold">Source documents</h3>
-        <div className="mt-2 space-y-2">
-          {context.source_options.documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No documents are linked to this release.</p>
-          ) : (
-            context.source_options.documents.map((document) => (
-              <label key={document.id} className="flex items-center gap-2 text-sm">
-                <Input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={selectedDocumentIds.includes(document.id)}
-                  onChange={(event) => {
-                    const nextChecked = event.target.checked;
-                    setSelectedDocumentIds((current) => nextChecked
-                      ? [...new Set([...current, document.id])]
-                      : current.filter((id) => id !== document.id));
-                  }}
-                  disabled={!canMutate}
-                />
-                {document.name}
-              </label>
-            ))
-          )}
+      <div className="divide-y divide-border border-y border-border">
+        <div className="py-3">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Source documents</legend>
+            {context.source_options.documents.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No documents are linked to this release.</p>
+            ) : (
+              context.source_options.documents.map((document) => (
+                <label key={document.id} className="flex items-center gap-2 text-sm">
+                  <Input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={selectedDocumentIds.includes(document.id)}
+                    onChange={(event) => {
+                      const nextChecked = event.target.checked;
+                      setSelectedDocumentIds((current) => nextChecked
+                        ? [...new Set([...current, document.id])]
+                        : current.filter((id) => id !== document.id));
+                    }}
+                    disabled={!canMutate}
+                  />
+                  {document.name}
+                </label>
+              ))
+            )}
+          </fieldset>
+        </div>
+
+        <div className="py-3">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Source media assets</legend>
+            {context.source_options.media_assets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No media assets are linked to this release.</p>
+            ) : (
+              context.source_options.media_assets.map((asset) => (
+                <label key={asset.id} className="flex items-center gap-2 text-sm">
+                  <Input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={selectedMediaAssetIds.includes(asset.id)}
+                    onChange={(event) => {
+                      const nextChecked = event.target.checked;
+                      setSelectedMediaAssetIds((current) => nextChecked
+                        ? [...new Set([...current, asset.id])]
+                        : current.filter((id) => id !== asset.id));
+                    }}
+                    disabled={!canMutate}
+                  />
+                  {asset.name}
+                </label>
+              ))
+            )}
+          </fieldset>
         </div>
       </div>
 
-      <div className="rounded-lg border border-border p-3">
-        <h3 className="text-sm font-semibold">Source media assets</h3>
-        <div className="mt-2 space-y-2">
-          {context.source_options.media_assets.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No media assets are linked to this release.</p>
-          ) : (
-            context.source_options.media_assets.map((asset) => (
-              <label key={asset.id} className="flex items-center gap-2 text-sm">
-                <Input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={selectedMediaAssetIds.includes(asset.id)}
-                  onChange={(event) => {
-                    const nextChecked = event.target.checked;
-                    setSelectedMediaAssetIds((current) => nextChecked
-                      ? [...new Set([...current, asset.id])]
-                      : current.filter((id) => id !== asset.id));
-                  }}
-                  disabled={!canMutate}
-                />
-                {asset.name}
-              </label>
-            ))
-          )}
-        </div>
-      </div>
-
-      <form className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
+          onClick={(event) => void handleSave(event)}
+          disabled={!canMutate || isSaving || isReviewing || (!selectedTemplateId && !clearsTemplate)}
+          aria-describedby={!selectedTemplateId && !clearsTemplate ? "campaign-content-save-hint" : undefined}
+        >
+          {clearsTemplate ? "Clear template choice" : "Save template choice"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={(event) => void handleReview(event)}
+          disabled={isReviewing || isSaving || !canMutate || !selectedTemplateId}
+          title="Review the selected template with current source selections."
+        >
+          {isReviewing ? "Reviewing…" : "Review selected template"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
           onClick={(event) => void handlePreview(event)}
-          className="rounded-md bg-secondary px-3 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90 disabled:opacity-50"
           disabled={isSaving || !canMutate}
         >
           Generate no-send preview
         </Button>
-        <Button
-          type="button"
-          onClick={(event) => void handleReview(event)}
-          className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground hover:opacity-90 disabled:opacity-50"
-          disabled={isReviewing || isSaving || !canMutate || !selectedTemplateId}
-          title="Review the selected template with current source selections."
-        >
-          {isReviewing ? "Reviewing..." : "Review selected template"}
-        </Button>
-        <Button
-          type="button"
-          onClick={(event) => void handleSave(event)}
-          className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          disabled={!canMutate || isSaving || isReviewing}
-        >
-          Persist reviewed template selection
-        </Button>
-      </form>
+      </div>
 
       {preview ? (
-        <div className="rounded-lg border border-border bg-muted/40 p-3">
-          <h3 className="text-sm font-semibold">No-send preview</h3>
-          <p className="mt-1 text-xs text-muted-foreground">This preview is intentionally not sent.</p>
-          <p className="mt-1 text-sm"><span className="text-muted-foreground">Template:</span> {preview.template_id || "none"}</p>
-          <p className="mt-1 text-sm font-medium">Subject</p>
-          <pre className="mt-1 rounded-md border border-border bg-background p-2 text-xs whitespace-pre-wrap break-words">{preview.preview_subject || "—"}</pre>
-          <p className="mt-3 text-sm font-medium">Body</p>
-          <pre className="mt-1 rounded-md border border-border bg-background p-2 text-xs whitespace-pre-wrap break-words">{preview.preview_body || "—"}</pre>
+        <section className="space-y-3 border-t border-border pt-4" aria-labelledby="campaign-content-preview">
+          <div>
+            <h3 id="campaign-content-preview" className="text-base font-semibold">No-send preview</h3>
+            <p className="text-xs text-muted-foreground">This preview is intentionally not sent.</p>
+          </div>
+          <p className="text-sm"><span className="text-muted-foreground">Template:</span> {preview.template_id || "none"}</p>
+          <div>
+            <p className="text-sm font-medium">Subject</p>
+            <pre className="mt-1 rounded-md bg-muted/50 p-3 text-xs whitespace-pre-wrap break-words">{preview.preview_subject || "—"}</pre>
+          </div>
+          <div>
+            <p className="text-sm font-medium">Body</p>
+            <pre className="mt-1 rounded-md bg-muted/50 p-3 text-xs whitespace-pre-wrap break-words">{preview.preview_body || "—"}</pre>
+          </div>
 
-          <div className="mt-3 space-y-1 text-sm">
+          <div className="space-y-1 text-sm">
             <p className="font-semibold">Provenance</p>
             <p>
               <span className="text-muted-foreground">Campaign:</span> {preview.provenance.campaign.name} ({preview.provenance.campaign.id})
@@ -427,25 +441,25 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
           </div>
 
           {preview.blockers.length > 0 ? (
-            <div className="mt-3">
-              <p className="text-sm font-semibold text-red-700">Blockers (send blocked)</p>
+            <div>
+              <p className="text-sm font-semibold text-destructive">Blockers (send blocked)</p>
               <ul className="mt-1 space-y-1">
                 {preview.blockers.map((blocker) => (
-                  <li key={`${blocker.code}-${blocker.message}`} className="text-xs text-red-600">
+                  <li key={`${blocker.code}-${blocker.message}`} className="text-xs text-destructive">
                     {blocker.message}
                   </li>
                 ))}
               </ul>
             </div>
           ) : (
-            <p className="mt-3 text-sm text-emerald-700">No blockers</p>
+            <p className="text-sm text-success-foreground">No blockers</p>
           )}
 
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             template version {preview.template_version ?? "n/a"} · reviewed version {preview.reviewed_version ?? "n/a"}
           </p>
-        </div>
+        </section>
       ) : null}
-    </section>
+    </div>
   );
 }
