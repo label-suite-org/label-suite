@@ -3,10 +3,9 @@
 import type { JSX } from "react";
 import { AlertTriangle, Check, CircleX } from "lucide-react";
 import type { RoyaltiesDashboard } from "../../server/royalties-dashboard-core";
+import { formatMoney, REPORTING_ROW_CURRENCY } from "./money";
 
-function formatMoney(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+const money = (value: number) => formatMoney(value, REPORTING_ROW_CURRENCY);
 
 function formatIssueLabel(issueType: RoyaltiesDashboard["splitIssues"][number]["issueType"]): string {
   switch (issueType) {
@@ -45,12 +44,6 @@ function periodRange(first: string | null, last: string | null): string {
   return first === last || !last ? first : `${first} – ${last}`;
 }
 
-/** Groups thousands without converting the exact ledger decimal string. */
-function exactAmount(value: string): string {
-  const [whole, fraction] = value.split(".");
-  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${fraction ? `.${fraction}` : ""}`;
-}
-
 export function RoyaltyDataQualityPanel({
   dashboard,
   ledger,
@@ -86,7 +79,7 @@ export function RoyaltyDataQualityPanel({
       detail:
         summary.splitIssueCount === 0
           ? "All payable works balance to 100% Master"
-          : `${summary.splitIssueCount} blockers keep ${formatMoney(summary.blockedNet)} out of payout preview`,
+          : `${summary.splitIssueCount} blockers keep ${money(summary.blockedNet)} out of payout preview`,
       status: checklistStatus(summary.splitIssueCount === 0),
     },
     {
@@ -94,7 +87,7 @@ export function RoyaltyDataQualityPanel({
       detail:
         summary.mechanicalRows === 0
           ? "No quarantined mechanical rows"
-          : `${summary.mechanicalRows} rows / ${formatMoney(summary.mechanicalNet)} quarantined outside Master payout`,
+          : `${summary.mechanicalRows} rows / ${money(summary.mechanicalNet)} quarantined outside Master payout`,
       status: checklistStatus(summary.mechanicalRows === 0, true),
     },
   ];
@@ -159,7 +152,7 @@ export function RoyaltyDataQualityPanel({
                     <td className="px-4 py-3 font-mono text-xs">{row.isrc || "Missing"}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-[var(--muted-foreground)]">{periodRange(row.firstPeriod, row.lastPeriod)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{row.rowCount.toLocaleString()}</td>
-                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{row.currency} {exactAmount(row.netAmount)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatMoney(row.netAmount, row.currency)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -193,7 +186,7 @@ export function RoyaltyDataQualityPanel({
                 <tr key={`${issue.issueType}:${issue.workId ?? issue.title}`}>
                   <td className="px-4 py-3 font-medium">{issue.title}</td>
                   <td className="px-4 py-3 text-[var(--muted-foreground)]">{formatIssueLabel(issue.issueType)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatMoney(issue.unpaidNet)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">{money(issue.unpaidNet)}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{issue.masterRoleCount}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{issue.masterPct.toFixed(2)}%</td>
                   <td className="px-4 py-3 text-xs">

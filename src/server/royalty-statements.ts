@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   contacts,
@@ -52,10 +52,30 @@ export interface PreparedRoyaltyStatements {
   allocatedTotal: string;
 }
 
-export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoyaltyStatementsInput): Promise<PreparedRoyaltyStatements> {
-  const periodStartMonth = input.period_start.slice(0, 7);
-  const periodEndMonth = input.period_end.slice(0, 7);
+/** Earnings a calculation for these dates and currency reads: whole report months from From through Through. */
+function statementEarningsScope(orgId: string, input: PrepareRoyaltyStatementsInput) {
+  return and(
+    eq(royalty_earnings.org_id, orgId),
+    eq(royalty_earnings.currency, input.currency),
+    gte(royalty_earnings.report_period, input.period_start.slice(0, 7)),
+    lte(royalty_earnings.report_period, input.period_end.slice(0, 7)),
+    isNotNull(royalty_earnings.report_period),
+  );
+}
 
+/** Counts the earning rows a calculation would read, without writing anything. An aggregate always returns one row. */
+export async function countRoyaltyStatementSources(orgId: string, input: PrepareRoyaltyStatementsInput): Promise<{ rowCount: number; workMatchedCount: number }> {
+  const [counts] = await db
+    .select({
+      rowCount: sql<number>`count(*)::int`,
+      workMatchedCount: sql<number>`count(${royalty_earnings.work_id})::int`,
+    })
+    .from(royalty_earnings)
+    .where(statementEarningsScope(orgId, input));
+  return counts;
+}
+
+export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoyaltyStatementsInput): Promise<PreparedRoyaltyStatements> {
   return db.transaction(async (tx) => {
     const earningRows = await tx
       .select({
@@ -70,13 +90,7 @@ export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoya
         revenueStream: royalty_earnings.revenue_stream,
       })
       .from(royalty_earnings)
-      .where(and(
-        eq(royalty_earnings.org_id, orgId),
-        eq(royalty_earnings.currency, input.currency),
-        gte(royalty_earnings.report_period, periodStartMonth),
-        lte(royalty_earnings.report_period, periodEndMonth),
-        isNotNull(royalty_earnings.report_period),
-      ));
+      .where(statementEarningsScope(orgId, input));
 
     const workIds = [...new Set(earningRows.map((row) => row.workId).filter((id): id is string => Boolean(id)))];
     const roleRows = workIds.length

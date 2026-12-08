@@ -5,6 +5,7 @@ import { useState, type DragEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { formatMoney, REPORTING_ROW_CURRENCY } from "./money";
 
 interface ParsedRow {
   record_name: string;
@@ -38,7 +39,7 @@ export function StatementImport({ onImported }: { onImported: () => void }) {
         onImported();
       }
     }}>
-      <DialogTrigger render={<Button className="max-md:min-h-11" />}>Import Statement</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" className="max-md:min-h-11" />}>Import Statement</DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={status !== "importing"}>
         <DialogHeader className="pr-8">
           <DialogTitle>Import statement</DialogTitle>
@@ -189,7 +190,7 @@ function StatementImportForm({ status, setStatus }: { status: ImportStatus; setS
             {stemResult ? (
               <p className="text-muted-foreground">{stemResult.duplicate
                 ? "No new rows were added."
-                : `${stemResult.rows_imported.toLocaleString()} aggregated rows from ${stemResult.rows_parsed.toLocaleString()} STEM rows. ${stemResult.isrcs_matched} of ${stemResult.isrcs_total} ISRCs matched to works. Net total: ${stemResult.total_net.toLocaleString("en-US", { style: "currency", currency: "USD" })}.`}</p>
+                : `${stemResult.rows_imported.toLocaleString()} aggregated rows from ${stemResult.rows_parsed.toLocaleString()} STEM rows. ${stemResult.isrcs_matched} of ${stemResult.isrcs_total} ISRCs matched to works. Net total: ${formatMoney(stemResult.total_net, "USD")}.`}</p>
             ) : statement?.kind === "csv" && (
               <p className="text-muted-foreground">Royalty rows imported: {statement.rows.length.toLocaleString()}</p>
             )}
@@ -240,7 +241,7 @@ function StatementImportForm({ status, setStatus }: { status: ImportStatus; setS
                 <li key={i} className="flex justify-between gap-3 px-3 py-2">
                   <span className="min-w-0 break-words">{row.record_name}</span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {row.net_revenue == null ? "—" : `$${row.net_revenue.toFixed(2)}`}
+                    {row.net_revenue == null ? "Not recorded" : formatMoney(row.net_revenue, REPORTING_ROW_CURRENCY)}
                   </span>
                 </li>
               ))}
