@@ -33,6 +33,27 @@ describe("OpsTaskManager", () => {
     expect(html).toContain("Vega");
   });
 
+  it("shows readable due dates and marks only open past-due tasks as overdue", () => {
+    const html = renderToStaticMarkup(
+      <OpsTaskManager
+        initialTasks={[
+          { id: "late", task_name: "Send stems", status: "todo", due_date: "2026-06-10", today: "2026-07-01" },
+          { id: "closed", task_name: "Book studio", status: "done", due_date: "2026-06-12", today: "2026-07-01" },
+        ]}
+        artists={[]}
+        releases={[]}
+        campaigns={[]}
+        contacts={[]}
+        projects={[]}
+        events={[]}
+      />,
+    );
+
+    expect(html).toContain('<time dateTime="2026-06-10">Jun 10</time>');
+    expect(html).toContain('<time dateTime="2026-06-12">Jun 12</time>');
+    expect(html.match(/>Overdue</g)).toHaveLength(1);
+  });
+
   it("offers event options in the task create surface", () => {
     const html = renderToStaticMarkup(
       <OpsTaskForm

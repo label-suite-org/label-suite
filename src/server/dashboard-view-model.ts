@@ -1,4 +1,5 @@
 import type { DashboardIndicatorId, DashboardPreferences, DashboardSectionId } from "../lib/dashboard-preferences";
+import { formatShortDate as formatDate } from "../lib/dates";
 import type { TodayHubCard } from "./analytics";
 import { presentCatalogIssue, summarizeReleaseBlockers } from "./dashboard-presentation";
 
@@ -307,11 +308,6 @@ function formatMoney(value: number | string | null, currency = "USD"): string {
   } catch {
     return `${safeAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`;
   }
-}
-
-function formatDate(value: Date | string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function formatDataAge(value: Date | string | null): string {
