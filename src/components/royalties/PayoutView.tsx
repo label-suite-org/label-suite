@@ -5,9 +5,9 @@ import { CircleAlert, ShieldCheck } from "lucide-react";
 import type { MasterPayoutPreview } from "../../server/royalties-dashboard-core";
 
 import { Button } from "@/components/ui/button";
-function formatMoney(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { formatMoney, REPORTING_ROW_CURRENCY } from "./money";
+
+const money = (value: number) => formatMoney(value, REPORTING_ROW_CURRENCY);
 
 export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
         <p className="text-sm text-[var(--muted-foreground)]">{preview.caveat}</p>
         {!preview.readyToPay && (
           <p className="text-sm text-[var(--muted-foreground)]">
-            {formatMoney(preview.blockedNet)} is blocked by split issues. {formatMoney(preview.mechanicalNet)} is quarantined as mechanical / MPAY.
+            {money(preview.blockedNet)} is blocked by split issues. {money(preview.mechanicalNet)} is quarantined as mechanical / MPAY.
           </p>
         )}
       </div>
@@ -44,15 +44,15 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
       <div className="grid gap-6 md:grid-cols-4">
         <div>
           <div className="text-xs text-[var(--muted-foreground)]">Payable preview</div>
-          <div className="text-2xl font-semibold tabular-nums mt-1">{formatMoney(preview.totalOwed)}</div>
+          <div className="text-2xl font-semibold tabular-nums mt-1">{money(preview.totalOwed)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--muted-foreground)]">Blocked by split issues</div>
-          <div className="text-2xl font-semibold tabular-nums mt-1">{formatMoney(preview.blockedNet)}</div>
+          <div className="text-2xl font-semibold tabular-nums mt-1">{money(preview.blockedNet)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--muted-foreground)]">Mechanical quarantine</div>
-          <div className="text-2xl font-semibold tabular-nums mt-1">{formatMoney(preview.mechanicalNet)}</div>
+          <div className="text-2xl font-semibold tabular-nums mt-1">{money(preview.mechanicalNet)}</div>
         </div>
         <div>
           <div className="text-xs text-[var(--muted-foreground)]">Contacts owed</div>
@@ -90,7 +90,7 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
                 <Fragment key={contact.contact_id}>
                   <tr key={contact.contact_id}>
                     <td className="px-4 py-3 font-medium">{contact.contact_name}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{formatMoney(contact.master_owed)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{money(contact.master_owed)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{contact.line_count}</td>
                     <td className="px-4 py-3 text-right">
                       <Button variant="link"
@@ -120,10 +120,10 @@ export function PayoutView({ preview }: { preview: MasterPayoutPreview }) {
                               <tr key={`${contact.contact_id}:${line.work_id ?? line.work_title}:${index}`} className="border-b border-[var(--border)]/60 last:border-b-0">
                                 <td className="py-2 pr-4">{line.work_title}</td>
                                 <td className="py-2 pr-4 text-[var(--muted-foreground)]">{line.statement_period ?? "—"}</td>
-                                <td className="py-2 pr-4 text-right tabular-nums">{formatMoney(line.net_revenue)}</td>
+                                <td className="py-2 pr-4 text-right tabular-nums">{money(line.net_revenue)}</td>
                                 <td className="py-2 pr-4 text-[var(--muted-foreground)]">{line.role}</td>
                                 <td className="py-2 pr-4 text-right tabular-nums">{line.percent_share.toFixed(2)}%</td>
-                                <td className="py-2 text-right tabular-nums font-medium">{formatMoney(line.amount_owed)}</td>
+                                <td className="py-2 text-right tabular-nums font-medium">{money(line.amount_owed)}</td>
                               </tr>
                             ))}
                           </tbody>

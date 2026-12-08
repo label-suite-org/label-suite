@@ -74,14 +74,16 @@ describe("RoyaltyManager normalized pipeline display", () => {
             artists={[]}
             releases={[]}
             canMutate={false}
+            workspaceCurrency="DKK"
           />,
         );
       });
 
-      expect(container.textContent).toContain("EUR 9,007,199,254,740,993.12345678");
-      expect(container.textContent).toContain("USD 2.00");
-      expect(container.textContent).toContain("EUR 0.25");
+      expect(container.textContent).toContain("EUR\u00a09,007,199,254,740,993.12");
+      expect(container.textContent).toContain("USD\u00a02.00");
+      expect(container.textContent).toContain("EUR\u00a00.25");
       expect(container.textContent).not.toContain("$9,007,199,254,740,993");
+      expect(container.textContent).toContain("not converted to the workspace currency (DKK)");
       expect(container.textContent).toContain("Earnings imported · statements not calculated");
       expect(container.textContent).not.toContain("Ready to prepare payout");
     } finally {
@@ -130,7 +132,50 @@ describe("RoyaltyManager normalized pipeline display", () => {
       const table = container.querySelector('[aria-label="Unmatched recordings"]')!;
       expect(table.textContent).toContain("FR59R2456850");
       expect(table.textContent).toContain("2025-09 – 2026-02");
-      expect(table.textContent).toContain("USD 1,194.39443880");
+      expect(table.textContent).toContain("USD\u00a01,194.39");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
+  it("shows Track Revenue as unavailable, not zero, when only the earnings ledger has rows", async () => {
+    // Break caught: Track Revenue rendered $0.00 totals beside a ledger
+    // holding thousands of rows, implying the label earned nothing.
+    const pipeline = {
+      earnings: { rowCount: 28096, matchedCount: 26263, unmatchedCount: 1833, netAmount: "5627.67" },
+      imports: [{ id: "import-1" }],
+      statements: { count: 0, openCount: 0, closingBalance: "0" },
+      payouts: { count: 0, recordedAmount: "0", outstandingAmount: "0" },
+      balances: [],
+      earningTotals: [{ currency: "USD", amount: "5627.67" }],
+      postedTotals: [],
+    } as unknown as Pipeline;
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root: Root = createRoot(container);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+
+    try {
+      await act(async () => {
+        root.render(
+          <RoyaltyManager
+            dashboard={dashboard}
+            pipeline={pipeline}
+            initialRecords={[]}
+            payoutPreview={payoutPreview}
+            artists={[]}
+            releases={[]}
+            canMutate={false}
+            initialSearch="?tab=track-revenue"
+          />,
+        );
+      });
+
+      const panel = container.querySelector('[role="tabpanel"]')!;
+      expect(panel.textContent).toContain("No statement reporting rows");
+      expect(panel.textContent).toContain("The earnings ledger holds 28,096 rows");
+      expect(panel.textContent).not.toMatch(/0\.00/);
     } finally {
       await act(async () => root.unmount());
       container.remove();

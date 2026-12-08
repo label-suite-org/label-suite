@@ -70,3 +70,31 @@ it("records multiple selected statements with one stable key when a response is 
     expect(element.textContent).toContain("Payout batch recorded. No money was sent.");
   } finally { await act(async()=>root.unmount()); }
 });
+
+it("keeps Calculate disabled until the period and currency are valid, then confirms the matched rows before preparing", async () => {
+  // Break caught: Calculate ran immediately on click with an empty or
+  // reversed period, creating statements without saying what it would do.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT",true);
+  const fetch=vi.fn(async(url:string,_options?:RequestInit)=>new Response(JSON.stringify(
+    url.startsWith("/api/royalties/statements/prepare?") ? {rowCount:12,workMatchedCount:10} : {rows:[],next_offset:null},
+  )));
+  vi.stubGlobal("fetch",fetch);
+  const element=document.createElement("div");document.body.append(element);const root=createRoot(element);
+  const input=(name:string,value:string)=>{const field=element.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field,value);field.dispatchEvent(new Event("input",{bubbles:true}));};
+  const calculate=()=>[...element.querySelectorAll("button")].find(button=>button.textContent==="Calculate statements")!;
+  try {
+    await act(async()=>root.render(<StatementReview canMutate />));
+    expect(calculate().disabled).toBe(true);
+    expect(element.textContent).toContain("Choose From and Through dates to calculate statements.");
+    await act(async()=>{input("period_start","2026-03-01");input("period_end","2026-01-31");input("currency","usd");});
+    expect(calculate().disabled).toBe(true);
+    expect(element.textContent).toContain("Through must be on or after From.");
+    await act(async()=>input("period_end","2026-03-31"));
+    expect(calculate().disabled).toBe(false);
+    await act(async()=>calculate().click());
+    expect(document.body.textContent).toContain("12 earning rows in USD were reported in Mar 2026; 10 of them are matched to works.");
+    expect(document.body.textContent).toContain("nothing is sent to payees");
+    expect(fetch.mock.calls.some(([url])=>url==="/api/royalties/statements/prepare?period_start=2026-03-01&period_end=2026-03-31&currency=USD")).toBe(true);
+    expect(fetch.mock.calls.some(([,options])=>options?.method==="POST")).toBe(false);
+  } finally { await act(async()=>root.unmount()); }
+});
