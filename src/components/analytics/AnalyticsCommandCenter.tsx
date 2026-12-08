@@ -71,7 +71,7 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
     </div>
   );
 
-  if (section === "overview" && command.dataHealth.totalRows === 0) {
+  if (command.dataHealth.totalRows === 0) {
     const failed = command.dataHealth.latestRunStatus === "failed";
     return (
       <section aria-labelledby={`analytics-${section}-heading`} className="space-y-3">

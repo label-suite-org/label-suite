@@ -640,6 +640,12 @@ it("offers an import entry point for missing data and retains failed-import guid
   expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
   expect(container.querySelector('a[href="/analytics?section=data-health"]')?.textContent).toBe("Import analytics");
 
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="discovery" search="?section=discovery&artist=artist-a" />);
+  expect(container.querySelector("h2")?.textContent).toBe("Discovery");
+  expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
+  const importLink = [...container.querySelectorAll("a")].find((link) => link.textContent === "Import analytics");
+  expect(importLink?.getAttribute("href")).toBe("/analytics?section=data-health&artist=artist-a");
+
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
   expect(container.querySelector("h3")?.textContent).toBe("Latest import failed");
   expect(container.querySelector('a[href="/analytics?section=data-health#analytics-sync-runs"]')?.textContent).toBe("Review import");

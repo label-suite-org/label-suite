@@ -37,31 +37,22 @@ export function analyticsSyncRunsHref(currentUrl: URL): string {
   return `${analyticsSectionHref("data-health", currentUrl)}#analytics-sync-runs`;
 }
 
-/** Section-level and in-section anchors kept from the single-page report. */
-const ANALYTICS_ANCHOR_SECTIONS = new Map<string, AnalyticsSection>([
-  ...ANALYTICS_SECTIONS.map(({ id }) => [id, id] as const),
-  ["native-music-heading", "overview"],
-  ["native-music-import", "data-health"],
-  ["analytics-data-health", "data-health"],
-  ["analytics-sync-runs", "data-health"],
-]);
-
 /**
- * Older links address a section by `#hash`. Resolve one that belongs to another
- * section to that section's URL, keeping scope and any in-section anchor.
+ * Section-level and in-section anchors kept from the single-page report. Older links
+ * address a section by `#hash`; the page redirects one that belongs to another section
+ * to that section's URL, keeping scope and any in-section anchor.
  */
-export function analyticsHashHref(currentUrl: URL, activeSection: AnalyticsSection): string | null {
-  let anchor: string;
-  try {
-    anchor = decodeURIComponent(currentUrl.hash.slice(1));
-  } catch {
-    return null;
-  }
-  const section = ANALYTICS_ANCHOR_SECTIONS.get(anchor);
-  if (!section || section === activeSection) return null;
-  const href = analyticsSectionHref(section, currentUrl);
-  return section === anchor ? href : `${href}#${anchor}`;
-}
+export const ANALYTICS_ANCHOR_SECTIONS: Readonly<Record<string, AnalyticsSection>> = {
+  ...Object.fromEntries(ANALYTICS_SECTIONS.map(({ id }) => [id, id])),
+  "native-music-heading": "overview",
+  "native-music-import": "data-health",
+  "native-music-import-heading": "data-health",
+  "spotify-csv-import-heading": "data-health",
+  "sisense-track-snapshot-import-heading": "data-health",
+  "analytics-data-health": "data-health",
+  "analytics-data-health-heading": "data-health",
+  "analytics-sync-runs": "data-health",
+};
 
 export const ANALYTICS_FORECAST_BASELINE = {
   artist: "True Blue",

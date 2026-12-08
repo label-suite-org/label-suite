@@ -17,6 +17,7 @@ import SpotifyCsvImport from "../components/analytics/SpotifyCsvImport";
 import SisenseTrackSnapshotImport from "../components/analytics/SisenseTrackSnapshotImport";
 import TrueBlueForecast from "../components/forecast/TrueBlueForecast";
 import AnalyticsWorkspaceNav from "../components/analytics/AnalyticsWorkspaceNav.astro";
+import DataHealthArtistScope from "../components/analytics/DataHealthArtistScope";
 import AnalyticsSandboxBanner from "../components/analytics/AnalyticsSandboxBanner.astro";
 import {
   listAnalyticsCommandCenter,
@@ -37,7 +38,7 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { ANALYTICS_FORECAST_BASELINE, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
+import { ANALYTICS_ANCHOR_SECTIONS, ANALYTICS_FORECAST_BASELINE, ANALYTICS_SECTIONS, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
 import { buttonVariants } from "../components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
@@ -48,6 +49,7 @@ const sandboxState = resolveAnalyticsSandboxRuntimeState({ env: process.env, isD
 
 const url = new URL(Astro.request.url);
 const activeSection = parseAnalyticsSection(url.searchParams.get("section"));
+const activeSectionLabel = ANALYTICS_SECTIONS.find((section) => section.id === activeSection)!.label;
 const artistParam = url.searchParams.get("artist") || undefined;
 const releaseParam = url.searchParams.get("release") || undefined;
 const platformParam = url.searchParams.get("platform");
@@ -109,7 +111,25 @@ const [
 const forecastScope = isForecast ? resolveAnalyticsForecastScope(url, artists) : null;
 ---
 
-<AppLayout title="Analytics">
+<AppLayout title={`${activeSectionLabel} · Analytics`}>
+  <script is:inline define:vars={{ anchorSections: ANALYTICS_ANCHOR_SECTIONS, activeSection }}>
+    // Older links address a section by #hash; open the section that owns the anchor before this view paints.
+    function followSectionHash() {
+      let anchor;
+      try {
+        anchor = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return;
+      }
+      const section = Object.hasOwn(anchorSections, anchor) ? anchorSections[anchor] : null;
+      if (!section || section === activeSection) return;
+      const params = new URLSearchParams(location.search);
+      params.set("section", section);
+      location.replace(`/analytics?${params}${section === anchor ? "" : `#${anchor}`}`);
+    }
+    followSectionHash();
+    addEventListener("hashchange", followSectionHash);
+  </script>
   <div class="min-w-0 space-y-8">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>
@@ -172,6 +192,7 @@ const forecastScope = isForecast ? resolveAnalyticsForecastScope(url, artists) :
             Review source coverage, freshness, duplicate candidates, unmatched rows, and sync outcomes. Missing or unmatched data remains visible until reviewed.
           </p>
         </div>
+        <DataHealthArtistScope client:load artists={artists} selectedArtistId={artistParam} />
         <div id="native-music-import">
           <NativeMusicImport client:load artists={artists} selectedArtistId={artistParam} />
         </div>
@@ -201,7 +222,7 @@ const forecastScope = isForecast ? resolveAnalyticsForecastScope(url, artists) :
               />
             ) : (
               <p class="border border-border p-4 text-sm text-muted-foreground">
-                Select an artist to inspect dated track snapshot evidence.
+                Choose an artist in <a href="#data-health-artist-scope" class="underline underline-offset-2">Artist scope</a> to inspect dated track snapshot evidence.
               </p>
             )}
             <CitiesByStreams client:only="react" rows={cities} />

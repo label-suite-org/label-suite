@@ -439,13 +439,14 @@ test("light initial theme preserves explicit system preference", async ({ page }
 });
 
 test("core-surfaces-light-dark-a11y", async ({ page }, testInfo) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   expect(requiredFlows).toHaveLength(9);
   const renderLifecycleWarnings = captureRenderLifecycleWarnings(page);
   await login(page);
   const releaseId = requiredFixture("E2E_RELEASE_ID", "Schedule accessibility requires a seeded release.");
   const trackId = requiredFixture("E2E_TRACK_ID", "Catalog accessibility requires a seeded track.");
-  const surfaces = ["/dashboard", "/analytics", "/artists", "/releases", `/catalog?track=${trackId}`, `/releases/${releaseId}?section=timeline`, "/campaigns", "/events", "/settings"];
+  const analyticsSurfaces = ["/analytics", ...["trends", "audience", "discovery", "forecast", "data-health"].map((section) => `/analytics?section=${section}`)];
+  const surfaces = ["/dashboard", ...analyticsSurfaces, "/artists", "/releases", `/catalog?track=${trackId}`, `/releases/${releaseId}?section=timeline`, "/campaigns", "/events", "/settings"];
 
   for (const path of surfaces) {
     await scanSurface(page, testInfo, path);
@@ -656,6 +657,7 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
   await page.goto("/analytics#analytics-sync-runs", { waitUntil: "domcontentloaded" });
   await page.waitForURL((url) => url.searchParams.get("section") === "data-health" && url.hash === "#analytics-sync-runs");
   await expect(page.locator("#analytics-sync-runs")).toBeVisible();
+  await expect(page.locator("#analytics-sync-runs")).toBeInViewport();
 
   expect(renderLifecycleWarnings).toEqual([]);
 });
