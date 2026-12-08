@@ -89,4 +89,13 @@ expect_failure pr 'unpublished feature commit'
 git -C "$fixture" update-ref refs/remotes/origin/feature HEAD
 run_flow pr >/dev/null
 
+# Verify tests the pull request merged with main, so a branch behind main may still open a PR.
+git -C "$fixture" checkout -q main
+touch "$fixture/main-moved-again"
+git -C "$fixture" add main-moved-again
+git -C "$fixture" commit -qm 'advance main after branching'
+git -C "$fixture" update-ref refs/remotes/origin/main HEAD
+git -C "$fixture" checkout -q feature
+run_flow pr >/dev/null
+
 echo 'repository-flow-check.test: canonical GitHub variants and delivery protections verified offline'

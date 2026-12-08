@@ -18,15 +18,34 @@ configuration must continue to fail closed. This rollout does not enable
 APNs, telemetry, outreach, payments or other providers. Calendar acceptance
 remains explicit; passing mocked reconciliation tests is not live acceptance.
 
-## Before deployment
+## Routine release
+
+A change that touches no migrations, `compose.prod.yml`, Dockerfiles, package
+manifests or runtime variables follows the short path:
+
+1. GitHub Verify and review pass on the pull request.
+2. Host admission is green: `ssh winona 'winona-batch-run true'` prints
+   `state=green`. Do not merge while it reports `state=red`.
+3. Record the current `/api/health` revision as the rollback point, then merge.
+4. Wait until `https://suite.truenature.online/api/health` returns HTTP 200
+   with the merged revision and healthy database and worker.
+5. Check the affected signed-in pages with a read-only member account.
+
+Recover with a reviewed revert through `main`.
+
+## Before deployment: migrations or runtime changes
+
+Follow these steps, then "Deploy and verify", when a change touches any of the
+files listed above.
 
 1. Verify required checks on the exact reviewed public `main` SHA. Record
    the current deployed SHA and preserve private Dokploy source configuration,
    runtime image identities and database recovery evidence.
-2. Follow the host's resource admission rules. Do not start heavy work while
-   admission is red or bypass a frozen batch workload.
-   Dokploy can deploy automatically on merge to `main`, so check admission
-   before a merge that triggers deployment as well as before a manual deploy.
+2. Follow the host's resource admission rules: `ssh winona 'winona-batch-run true'`
+   must print `state=green`. Do not start heavy work while admission is red or
+   bypass a frozen batch workload. Dokploy can deploy automatically on merge to
+   `main`, so check admission before a merge that triggers deployment as well as
+   before a manual deploy.
 3. Take a fresh production backup and rehearse the candidate migrations on an
    isolated copy with no worker, scheduler or outbound provider activity.
    Verify the upgraded schema against the private approved drift policy and

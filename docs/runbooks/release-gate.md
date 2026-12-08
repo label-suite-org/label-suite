@@ -11,29 +11,12 @@ authority path is `origin/main` → GitHub Actions verification → merged `main
 Dokploy deployment. GitHub Actions is verification-only: it never contacts
 production and has no production credentials or deployment authority.
 
-## Before a PR: schema and repository gates
+## Schema and repository gates
 
-From a clean worktree based on the intended `origin/main` revision:
-
-```bash
-npm run db:manifest-check
-git fetch --no-tags --force origin "cc93da93b67eca34e4c8d7a4c8f5dee35fc67ac7:refs/ci/schema-policy-provenance/cc93da93b67eca34e4c8d7a4c8f5dee35fc67ac7"
-test "$(git rev-parse --verify refs/ci/schema-policy-provenance/cc93da93b67eca34e4c8d7a4c8f5dee35fc67ac7^{commit})" = cc93da93b67eca34e4c8d7a4c8f5dee35fc67ac7
-npm run db:policy-check -- --policy config/schema-drift-policy.json
-export EXPECTED_DATABASE_URL='postgres://...'
-DATABASE_URL="$EXPECTED_DATABASE_URL" npm run db:migrate
-npm run db:schema-contract -- --database-url-env EXPECTED_DATABASE_URL --output /tmp/label-suite-schema-contract.json
-printf '%s\n' '{"version":1,"entries":[]}' > /tmp/label-suite-empty-policy.json
-npm run db:drift-check -- --database-url-env EXPECTED_DATABASE_URL --contract /tmp/label-suite-schema-contract.json --policy /tmp/label-suite-empty-policy.json --report /tmp/label-suite-schema-report.json --revision "$(git rev-parse HEAD)"
-npm test -- scripts/schema-contract.test.ts
-npm run check
-npm run build
-git diff --check
-```
-
-The identical expected contract uses the empty policy only for its self-check;
-the committed policy is validated separately and against approved production
-evidence.
+GitHub Verify runs the schema gates on every pull request through
+`scripts/run-ci-release-gate.sh`: migration manifest, committed policy, fresh
+schema contract and drift check. Do not repeat them by hand before a PR. A
+production upgrade still needs the private approved policy and provenance.
 
 The committed policy uses exact `(kind, object)` matching and fails closed. An
 `adopt` entry must be absent after its canonical migration; `retain` and
