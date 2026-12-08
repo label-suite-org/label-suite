@@ -17,6 +17,7 @@ import SpotifyCsvImport from "../components/analytics/SpotifyCsvImport";
 import SisenseTrackSnapshotImport from "../components/analytics/SisenseTrackSnapshotImport";
 import TrueBlueForecast from "../components/forecast/TrueBlueForecast";
 import AnalyticsWorkspaceNav from "../components/analytics/AnalyticsWorkspaceNav.astro";
+import DataHealthArtistScope from "../components/analytics/DataHealthArtistScope";
 import AnalyticsSandboxBanner from "../components/analytics/AnalyticsSandboxBanner.astro";
 import {
   listAnalyticsCommandCenter,
@@ -37,7 +38,7 @@ import { listAnalyticsDataQuality } from "../server/analytics-data-quality";
 import { listArtists } from "../server/artists";
 import { createSpotifyAnalyticsImportService } from "../server/spotify-analytics-import";
 import { createProductionSisenseTrackSnapshotService } from "../server/sisense-track-snapshot-import";
-import { ANALYTICS_FORECAST_BASELINE, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
+import { ANALYTICS_ANCHOR_SECTIONS, ANALYTICS_FORECAST_BASELINE, ANALYTICS_SECTIONS, parseAnalyticsSection, resolveAnalyticsForecastScope } from "../lib/analytics-workspace";
 import { resolveAnalyticsSandboxRuntimeState } from "../lib/analytics-sandbox";
 import { buttonVariants } from "../components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
@@ -48,6 +49,7 @@ const sandboxState = resolveAnalyticsSandboxRuntimeState({ env: process.env, isD
 
 const url = new URL(Astro.request.url);
 const activeSection = parseAnalyticsSection(url.searchParams.get("section"));
+const activeSectionLabel = ANALYTICS_SECTIONS.find((section) => section.id === activeSection)!.label;
 const artistParam = url.searchParams.get("artist") || undefined;
 const releaseParam = url.searchParams.get("release") || undefined;
 const platformParam = url.searchParams.get("platform");
@@ -57,6 +59,14 @@ const platforms = platformParam
 const filter = artistParam || releaseParam || platforms
   ? { artistId: artistParam, releaseId: releaseParam, platforms }
   : undefined;
+
+// One section renders at a time; load only the data that section shows.
+const commandSection = activeSection === "overview" || activeSection === "trends" || activeSection === "audience" || activeSection === "discovery"
+  ? activeSection
+  : null;
+const isOverview = activeSection === "overview";
+const isForecast = activeSection === "forecast";
+const isDataHealth = activeSection === "data-health";
 
 const [
   commandCenter,
@@ -78,52 +88,80 @@ const [
   latestSisenseTrackSnapshotImports,
   nativeMusicCatalogues,
 ] = await Promise.all([
-  listAnalyticsCommandCenter(orgId, filter),
-  artistParam ? listDatedTrackSnapshotWorkspace(orgId, artistParam) : Promise.resolve(null),
-  listAnalyticsCities(orgId, 50),
-  listAnalyticsStreamSources(orgId),
-  listAnalyticsWidgetRows(orgId, "spotify-demographics-passion-indicators", 100),
-  listAnalyticsWidgetRows(orgId, "spotify-playlist-listings", 100),
-  listAnalyticsWidgetRows(orgId, "passion-indicator-benchmarks-genre", 100),
-  listAnalyticsRunHistory(orgId, 50),
-  listRoyaltiesTimeseries(orgId),
-  listTopArtistsByNet(orgId, 10),
-  listTopReleasesByNet(orgId, 10),
-  listCampaignStatusBreakdown(orgId),
-  listOpsTasksBreakdown(orgId),
-  listAnalyticsDataQuality(orgId),
-  listArtists(orgId),
-  spotifyImportService.listLatestSpotifyAudienceImports(orgId),
-  createProductionSisenseTrackSnapshotService().listLatestByArtist(orgId),
-  releaseParam ? Promise.resolve([]) : listNativeMusicCatalogues(orgId, artistParam),
+  commandSection ? listAnalyticsCommandCenter(orgId, filter) : null,
+  isDataHealth && artistParam ? listDatedTrackSnapshotWorkspace(orgId, artistParam) : null,
+  isDataHealth ? listAnalyticsCities(orgId, 50) : [],
+  isDataHealth ? listAnalyticsStreamSources(orgId) : null,
+  isDataHealth ? listAnalyticsWidgetRows(orgId, "spotify-demographics-passion-indicators", 100) : [],
+  isDataHealth ? listAnalyticsWidgetRows(orgId, "spotify-playlist-listings", 100) : [],
+  isDataHealth ? listAnalyticsWidgetRows(orgId, "passion-indicator-benchmarks-genre", 100) : [],
+  isDataHealth ? listAnalyticsRunHistory(orgId, 50) : [],
+  isOverview ? listRoyaltiesTimeseries(orgId) : null,
+  isOverview ? listTopArtistsByNet(orgId, 10) : [],
+  isOverview ? listTopReleasesByNet(orgId, 10) : [],
+  isOverview ? listCampaignStatusBreakdown(orgId) : [],
+  isOverview ? listOpsTasksBreakdown(orgId) : null,
+  isDataHealth ? listAnalyticsDataQuality(orgId) : null,
+  isForecast || isDataHealth ? listArtists(orgId) : [],
+  isDataHealth ? spotifyImportService.listLatestSpotifyAudienceImports(orgId) : [],
+  isDataHealth ? createProductionSisenseTrackSnapshotService().listLatestByArtist(orgId) : [],
+  isOverview && !releaseParam ? listNativeMusicCatalogues(orgId, artistParam) : [],
 ]);
 
-const forecastScope = resolveAnalyticsForecastScope(url, artists);
+const forecastScope = isForecast ? resolveAnalyticsForecastScope(url, artists) : null;
 ---
 
-<AppLayout title="Analytics">
-  <div class="min-w-0 space-y-10">
+<AppLayout title={`${activeSectionLabel} · Analytics`}>
+  <script slot="head" is:inline define:vars={{ anchorSections: ANALYTICS_ANCHOR_SECTIONS, activeSection }}>
+    // Older links address a section by #hash; open the section that owns the anchor before this view paints.
+    function sectionHashTarget() {
+      let anchor;
+      try {
+        anchor = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return null;
+      }
+      const section = Object.hasOwn(anchorSections, anchor) ? anchorSections[anchor] : null;
+      if (!section || section === activeSection) return null;
+      const params = new URLSearchParams(location.search);
+      params.set("section", section);
+      return `/analytics?${params}${section === anchor ? "" : `#${anchor}`}`;
+    }
+    const initialTarget = sectionHashTarget();
+    if (initialTarget) {
+      // This document is being replaced, and WebKit stops parsing it once the new load starts. Runs before the
+      // first island, so registering an inert <astro-island> keeps every island from hydrating a cut-off DOM.
+      customElements.define("astro-island", class extends HTMLElement {});
+      location.replace(initialTarget);
+    }
+    addEventListener("hashchange", () => {
+      const target = sectionHashTarget();
+      if (target) location.replace(target);
+    });
+  </script>
+  <div class="min-w-0 space-y-8">
     <div class="space-y-3">
       <h1 class="sr-only">Analytics</h1>
       {sandboxState.enabled && <AnalyticsSandboxBanner />}
-      <AnalyticsWorkspaceNav />
+      <AnalyticsWorkspaceNav active={activeSection} url={url} />
     </div>
 
-    <div id="overview" class="space-y-6">
-        <AnalyticsCommandCenterView client:load command={commandCenter} section="overview" search={url.search} />
-        <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
-        <AnalyticsOperations client:visible royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
-    </div>
-
-    {(["trends", "audience", "discovery"] as const).map(section => (
-      <div id={section} class="border-t border-border pt-6">
-        <AnalyticsCommandCenterView command={commandCenter} section={section} search={url.search} />
+    {commandSection && commandCenter && (
+      <div id={commandSection} class="min-w-0 space-y-8">
+        <AnalyticsCommandCenterView client:load command={commandCenter} section={commandSection} search={url.search} />
+        {commandSection === "overview" && royaltiesTimeseries && opsBreakdown && (
+          <>
+            <NativeMusicCatalogues catalogues={nativeMusicCatalogues.filter((catalogue) => !platforms?.length || platforms.includes(catalogue.provider === "spotify_for_artists" ? "spotify" : "apple"))} />
+            <AnalyticsOperations client:visible royaltiesTimeseries={royaltiesTimeseries} topArtists={topArtists} topReleases={topReleases} campaignBreakdown={campaignBreakdown} opsBreakdown={opsBreakdown} />
+          </>
+        )}
       </div>
-    ))}
+    )}
 
-      <section id="forecast" aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6 border-t border-border pt-6">
+    {forecastScope && (
+      <section id="forecast" aria-labelledby="analytics-forecast-heading" class="min-w-0 space-y-6">
         <div class="space-y-1">
-          <h2 id="analytics-forecast-heading" class="text-lg font-semibold tracking-tight">
+          <h2 id="analytics-forecast-heading" tabindex="-1" class="text-xl font-semibold tracking-tight outline-none sm:text-2xl">
             {forecastScope.status === "available" ? `${ANALYTICS_FORECAST_BASELINE.artist} forecast` : "Forecast"}
           </h2>
           {forecastScope.status === "available" && (
@@ -134,7 +172,7 @@ const forecastScope = resolveAnalyticsForecastScope(url, artists);
           )}
         </div>
         {forecastScope.status === "available" ? (
-          <TrueBlueForecast client:visible />
+          <TrueBlueForecast client:load />
         ) : (
           <Empty className="items-start px-0 text-left">
             <EmptyHeader className="items-start">
@@ -153,15 +191,17 @@ const forecastScope = resolveAnalyticsForecastScope(url, artists);
           </Empty>
         )}
       </section>
+    )}
 
-      <section id="data-health" aria-labelledby="analytics-data-health-heading" class="space-y-8 border-t border-border pt-6">
-        <div>
-          <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Trust and remediation</p>
-          <h2 id="analytics-data-health-heading" class="mt-1 text-2xl font-semibold tracking-tight">Data Health</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
+    {isDataHealth && dataQuality && streamSources && (
+      <section id="data-health" aria-labelledby="analytics-data-health-heading" class="min-w-0 space-y-8">
+        <div class="space-y-1">
+          <h2 id="analytics-data-health-heading" tabindex="-1" class="text-xl font-semibold tracking-tight outline-none sm:text-2xl">Data Health</h2>
+          <p class="max-w-prose text-sm text-muted-foreground">
             Review source coverage, freshness, duplicate candidates, unmatched rows, and sync outcomes. Missing or unmatched data remains visible until reviewed.
           </p>
         </div>
+        <DataHealthArtistScope client:load artists={artists} selectedArtistId={artistParam} />
         <div id="native-music-import">
           <NativeMusicImport client:load artists={artists} selectedArtistId={artistParam} />
         </div>
@@ -171,16 +211,15 @@ const forecastScope = resolveAnalyticsForecastScope(url, artists);
         <div id="analytics-sync-runs">
           <SyncRunsLog client:visible runs={runHistory} />
         </div>
-        <details class="group border-t border-[var(--border)] pt-5">
-          <summary class="cursor-pointer list-none">
+        <details class="group border-t border-border pt-5">
+          <summary class="cursor-pointer list-none rounded-md focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Raw drilldown</p>
-                <h3 class="mt-1 text-xl font-semibold tracking-tight">Inspect imported tables</h3>
+                <h3 class="text-lg font-semibold tracking-tight">Inspect imported tables</h3>
                 <p class="mt-1 text-sm text-muted-foreground">Bounded source tables for QA and deeper investigation.</p>
               </div>
-              <span class="rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:hidden">Show</span>
-              <span class="hidden rounded-full border border-[var(--border)] px-3 py-1 text-xs text-muted-foreground group-open:inline">Hide</span>
+              <span class="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground group-open:hidden">Show</span>
+              <span class="hidden rounded-full border border-border px-3 py-1 text-xs text-muted-foreground group-open:inline">Hide</span>
             </div>
           </summary>
           <div class="mt-6 space-y-8">
@@ -191,8 +230,8 @@ const forecastScope = resolveAnalyticsForecastScope(url, artists);
                 selectedArtistId={artistParam}
               />
             ) : (
-              <p class="border border-[var(--border)] p-4 text-sm text-muted-foreground">
-                Select an artist to inspect dated track snapshot evidence.
+              <p class="border border-border p-4 text-sm text-muted-foreground">
+                Choose an artist in <a href="#data-health-artist-scope" class="underline underline-offset-2">Artist scope</a> to inspect dated track snapshot evidence.
               </p>
             )}
             <CitiesByStreams client:only="react" rows={cities} />
@@ -203,11 +242,6 @@ const forecastScope = resolveAnalyticsForecastScope(url, artists);
           </div>
         </details>
       </section>
+    )}
   </div>
-  <script is:inline define:vars={{ activeSection }}>
-    // Older bookmarks use ?section=. Preserve specific targets such as an import form.
-    if (activeSection !== "overview" && !location.hash) {
-      location.replace(`#${activeSection}`);
-    }
-  </script>
 </AppLayout>

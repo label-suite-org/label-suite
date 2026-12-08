@@ -122,7 +122,7 @@ describe("DatedTrackSnapshotTable", () => {
   it("presents the latest dated snapshot as reporting-period provider evidence", async () => {
     const { container, root } = await renderTable();
     try {
-      expect(container.querySelector("h2")?.textContent).toBe("Latest dated track snapshot");
+      expect(container.querySelector("h3")?.textContent).toBe("Latest dated track snapshot");
       expect(container.textContent).toContain("2 unique tracks");
       expect(container.textContent).toContain("Reporting-period streams");
       expect(container.textContent).toContain("Reporting-period views");
@@ -281,7 +281,7 @@ describe("DatedTrackSnapshotTable", () => {
     });
     const { container, root } = await renderTable(snapshot);
     try {
-      expect(container.querySelector("h2")?.textContent).toBe("Latest dated track snapshot");
+      expect(container.querySelector("h3")?.textContent).toBe("Latest dated track snapshot");
       expect(container.textContent).toContain("No dated track snapshot is available for this artist.");
       const importerLink = container.querySelector<HTMLAnchorElement>(
         'a[href="#sisense-track-snapshot-import-heading"]',

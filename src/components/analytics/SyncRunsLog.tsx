@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import type { AnalyticsRunRow } from "../../server/analytics";
 
 import { Button } from "@/components/ui/button";
+import { formatUtcDateTime } from "../../lib/utc-format";
 interface Props {
   runs: AnalyticsRunRow[];
 }
@@ -23,14 +24,17 @@ export default function SyncRunsLog({ runs }: Props) {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted-foreground)]">
           {runs.length} total runs
         </p>
         {runs.length > 10 && (
           <Button
+            type="button"
+            variant="outline"
             onClick={() => setShowAll((s) => !s)}
-            className="text-xs text-[var(--foreground)] underline underline-offset-2"
+            aria-expanded={showAll}
+            className="max-md:min-h-11"
           >
             {showAll ? "Show last 10" : `Show all ${runs.length}`}
           </Button>
@@ -98,6 +102,5 @@ function StatusIndicator({ status, error }: { status: string; error: string | nu
 }
 
 function formatShortDateTime(value: Date | null): string {
-  if (!value) return "—";
-  return value.toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return formatUtcDateTime(value, { withYear: false }) ?? "—";
 }

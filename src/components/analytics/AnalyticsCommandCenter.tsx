@@ -19,6 +19,8 @@ import { analyticsGrowthClass, formatAnalyticsPercent } from "./utils";
 import { Select as AppSelect } from "../ui/select";
 import {
   ANALYTICS_IMPORT_STALE_AFTER_HOURS,
+  analyticsSectionHref,
+  analyticsSyncRunsHref,
   type AnalyticsSection,
 } from "../../lib/analytics-workspace";
 
@@ -51,20 +53,25 @@ const sectionCopy = {
 
 export default function AnalyticsCommandCenterView({ command, section, search = "" }: Props) {
   const params = new URLSearchParams(search);
+  const currentUrl = new URL(`/analytics?${params}`, "https://analytics.invalid");
+  const dataHealthHref = analyticsSectionHref("data-health", currentUrl);
+  const syncRunsHref = analyticsSyncRunsHref(currentUrl);
   const requestedPeriod = params.get("period");
   const selectedPeriod = command.periods.find((period) => period.key === requestedPeriod)
     ?? command.periods.find((period) => period.key === command.defaultPeriod)
     ?? command.periods[0];
+  // Audience is a catalogue-wide snapshot; every other view follows the selected period and filters.
+  const showsScope = section !== "audience";
   const sectionHeading = (
     <div className="space-y-1">
-      <h2 id={`analytics-${section}-heading`} className="text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 id={`analytics-${section}-heading`} tabIndex={-1} className="text-xl font-semibold tracking-tight outline-none sm:text-2xl">
         {sectionCopy[section].title}
       </h2>
       <p className="max-w-prose text-sm text-muted-foreground">{sectionCopy[section].description}</p>
     </div>
   );
 
-  if (section === "overview" && command.dataHealth.totalRows === 0) {
+  if (command.dataHealth.totalRows === 0) {
     const failed = command.dataHealth.latestRunStatus === "failed";
     return (
       <section aria-labelledby={`analytics-${section}-heading`} className="space-y-3">
@@ -81,7 +88,7 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <a href={failed ? "#analytics-sync-runs" : "#data-health"} className={buttonVariants()}>
+            <a href={failed ? syncRunsHref : dataHealthHref} className={buttonVariants()}>
               {failed ? "Review import" : "Import analytics"}
             </a>
             {!command.availableArtists.length && (
@@ -105,14 +112,14 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
     : "Source dates unavailable";
 
   const dailySourceMeta = buildReportingMeta({
-    command,
+    command, syncRunsHref,
     sourceWidgetKeys: ["csv-daily-source-mix", "spotify-streams-source", "apple-streams-source"],
     sourceLabel: "Sisense daily source mix",
     reportingLabel: reportingWindow,
     scopeLabel: command.providerIntegrity ? `Scope: selected recording ${command.providerIntegrity.track ?? "unknown"}` : "Scope: selected-period trend",
   });
   const trackTotalsMeta = buildReportingMeta({
-    command,
+    command, syncRunsHref,
     sourceWidgetKeys: ["csv-track-totals", "tracks-by-growth-rate"],
     sourceLabel: "Sisense track totals",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
@@ -121,21 +128,21 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
       : "Scope: catalogue-wide",
   });
   const geoMeta = buildReportingMeta({
-    command,
+    command, syncRunsHref,
     sourceWidgetKeys: ["csv-geo-superfans", "spotify-superfans-active-streams-city"],
     sourceLabel: "Sisense geo superfans",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
     scopeLabel: "Scope: reported rows only; completeness is unverified",
   });
   const playlistMeta = buildReportingMeta({
-    command,
+    command, syncRunsHref,
     sourceWidgetKeys: ["csv-playlists", "spotify-playlist-listings"],
     sourceLabel: "Sisense playlists",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
     scopeLabel: "Scope: reported rows only; completeness is unverified",
   });
   const shazamMeta = buildReportingMeta({
-    command,
+    command, syncRunsHref,
     sourceWidgetKeys: ["csv-shazams-city", "shazams-city"],
     sourceLabel: "Sisense shazams by city",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
@@ -168,15 +175,14 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
             <span className="text-sm font-medium text-muted-foreground">
               All available audience data
             </span>
-          ) : section === "overview" ? (
+          ) : showsScope ? (
             <nav aria-label="Reporting period" className="flex w-fit rounded-lg border border-border bg-background p-1">
               {command.periods.map((period) => {
                 const periodParams = new URLSearchParams(params);
-                periodParams.delete("section");
                 periodParams.set("period", period.key);
                 const current = selectedPeriod.key === period.key;
                 return (
-                  <a key={period.key} href={`/analytics?${periodParams}#overview`}
+                  <a key={period.key} href={`/analytics?${periodParams}`}
                     aria-current={current ? "true" : undefined}
                     className={buttonVariants({ variant: current ? "secondary" : "ghost", className: `min-w-11 max-md:min-h-11 ${current ? "text-foreground" : "text-muted-foreground"}` })}>
                     {period.key === "all" ? "All" : period.key.toUpperCase()}
@@ -191,22 +197,28 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
           <p className="border-l-2 border-[var(--border)] pl-3 text-sm text-[var(--muted-foreground)]">
             Audience is a catalogue-wide snapshot. The imported files have no per-row dates or artist/release links, so period and object filters are unavailable.
           </p>
-        ) : section === "overview" ? (
+        ) : (
           <FilterBar
             artists={command.availableArtists}
             releases={command.availableReleases}
             activeFilters={command.activeFilters}
             hasActiveFilters={hasActiveFilters}
           />
-        ) : null}
+        )}
         {section === "overview" && command.providerIntegrity && (
           <ProviderIntegrityNotice
             integrity={command.providerIntegrity}
-            dataHealthHref="#data-health"
+            dataHealthHref={dataHealthHref}
           />
         )}
 
-        {section === "overview" && <DataFreshnessBanner command={command} />}
+        {section === "overview" && (
+          <DataFreshnessBanner
+            command={command}
+            syncRunsHref={syncRunsHref}
+            dataHealthHref={command.providerIntegrity ? undefined : dataHealthHref}
+          />
+        )}
 
         {section === "overview" && (
           <div className="divide-y divide-border border-y border-border">
@@ -315,7 +327,12 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
   );
 }
 
-function DataFreshnessBanner({ command }: { command: AnalyticsCommandCenter }) {
+function DataFreshnessBanner({ command, syncRunsHref, dataHealthHref }: {
+  command: AnalyticsCommandCenter;
+  syncRunsHref: string;
+  /** Omitted when another overview notice already links to Data Health. */
+  dataHealthHref?: string;
+}) {
   const sourceRows = command.dataHealth.widgetRows
     .map((widget) => ({
       ...widget,
@@ -333,19 +350,26 @@ function DataFreshnessBanner({ command }: { command: AnalyticsCommandCenter }) {
   const status = !lastSeenAt ? "No import timestamp" : stale ? "Stale import" : "Current import";
 
   return (
-    <details className="min-w-0 text-sm">
-      <summary className="w-fit cursor-pointer rounded-md py-2 font-medium focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11">
-        Sisense import <span className="ml-2 font-normal text-muted-foreground">{status}{lastSeenAt && ` · ${label}`}</span>
-      </summary>
-      <div className="max-w-prose space-y-1 pb-3 text-sm text-muted-foreground">
-        <p>Source window: {command.dataWindow.from && command.dataWindow.to ? `${command.dataWindow.from} – ${command.dataWindow.to}` : "no dated rows"}. Stale after {ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours.</p>
-        <p>Latest run: {latestRun ?? "unknown"}</p>
-        {stale && <>
-          <p>These exports use different recording and artist scopes. Review the source scope and reporting dates before comparing figures.</p>
-          <p className="break-words">Affected source: <strong>{staleSource}</strong>. Open <a href="#analytics-sync-runs" className="underline underline-offset-2">sync runs</a> for remediation details.</p>
-        </>}
-      </div>
-    </details>
+    <div className="flex flex-wrap items-start justify-between gap-x-4">
+      <details className="min-w-0 text-sm">
+        <summary className="w-fit cursor-pointer rounded-md py-2 font-medium focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11">
+          Sisense import <span className="ml-2 font-normal text-muted-foreground">{status}{lastSeenAt && ` · ${label}`}</span>
+        </summary>
+        <div className="max-w-prose space-y-1 pb-3 text-sm text-muted-foreground">
+          <p>Source window: {command.dataWindow.from && command.dataWindow.to ? `${command.dataWindow.from} – ${command.dataWindow.to}` : "no dated rows"}. Stale after {ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours.</p>
+          <p>Latest run: {latestRun ?? "unknown"}</p>
+          {stale && <>
+            <p>These exports use different recording and artist scopes. Review the source scope and reporting dates before comparing figures.</p>
+            <p className="break-words">Affected source: <strong>{staleSource}</strong>. Open <a href={syncRunsHref} className="underline underline-offset-2">sync runs</a> for remediation details.</p>
+          </>}
+        </div>
+      </details>
+      {dataHealthHref && (
+        <a href={dataHealthHref} className={buttonVariants({ variant: "link", className: "px-0 max-md:min-h-11" })}>
+          Open Data Health
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -369,12 +393,14 @@ function isStale(lastSeenAt: string | Date | null): boolean {
 
 function buildReportingMeta({
   command,
+  syncRunsHref,
   sourceWidgetKeys,
   sourceLabel,
   reportingLabel,
   scopeLabel,
 }: {
   command: AnalyticsCommandCenter;
+  syncRunsHref: string;
   sourceWidgetKeys: string[];
   sourceLabel: string;
   reportingLabel: string;
@@ -405,7 +431,7 @@ function buildReportingMeta({
             {" "}
             Affected source{staleSourceLabels.length > 1 ? "s" : ""}:{" "}
             <strong>{staleSourceLabelText}</strong>. Open{" "}
-            <a href="#analytics-sync-runs" className="underline underline-offset-2">sync runs</a> for remediation details.
+            <a href={syncRunsHref} className="underline underline-offset-2">sync runs</a> for remediation details.
           </span>
         )
         : null}
@@ -586,7 +612,7 @@ function InsightCard({ insight }: { insight: AnalyticsInsightCard }) {
       : "bg-muted/18 text-[var(--foreground)]";
   return (
     <article className={`p-4 ${toneClass}`}>
-      <p className="text-xs font-medium uppercase tracking-[0.16em] opacity-70">{insight.label}</p>
+      <p className="text-xs font-medium opacity-80">{insight.label}</p>
       <div className="mt-3 flex items-start justify-between gap-3">
         <h3 className="font-semibold leading-tight">{insight.title}</h3>
         <span className="shrink-0 bg-white/60 px-2 py-1 text-sm font-semibold tabular-nums dark:bg-black/20">{insight.metric}</span>

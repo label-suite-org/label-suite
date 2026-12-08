@@ -10,7 +10,7 @@ describe("dashboard analytics signals", () => {
       artists: [{ id: "fixture-artist", name: "Fixture artist" }], selectedArtistId: "fixture-artist",
     }));
     expect(html).toContain("Native music snapshot import");
-    expect(html).toContain('<option value="fixture-artist" selected="">Fixture artist</option>');
+    expect(html).toMatch(/id="native-music-artist"[^>]*><span>Fixture artist<\/span>/);
     expect(html).toContain('type="file"');
     expect(html).toContain("Preview native snapshot");
   });

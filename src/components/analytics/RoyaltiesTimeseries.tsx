@@ -56,8 +56,11 @@ export default function RoyaltiesTimeseries({ data }: { data: RoyaltiesTimeserie
           {METRICS.map((m) => (
             <Button
               key={m.key}
+              type="button"
+              variant={metric === m.key ? "default" : "ghost"}
+              aria-pressed={metric === m.key}
               onClick={() => setMetric(m.key)}
-              className={`px-3 py-1.5 ${metric === m.key ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}
+              className="rounded-none max-md:min-h-11"
             >
               {m.label}
             </Button>
@@ -108,10 +111,10 @@ export default function RoyaltiesTimeseries({ data }: { data: RoyaltiesTimeserie
 }
 
 function KpiBlock({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" | "neutral" }) {
-  const toneClass = tone === "positive" ? "text-emerald-600" : tone === "negative" ? "text-red-600" : "";
+  const toneClass = tone === "positive" ? "text-emerald-700 dark:text-emerald-400" : tone === "negative" ? "text-red-700 dark:text-red-400" : "";
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className={`mt-1 text-xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
     </div>
   );

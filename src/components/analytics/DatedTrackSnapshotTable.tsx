@@ -34,12 +34,10 @@ export default function DatedTrackSnapshotTable({
     return (
       <section className="space-y-5" aria-labelledby="latest-dated-track-snapshot-heading">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            Sisense · Tracks by Growth Rate
-          </p>
-          <h2 id="latest-dated-track-snapshot-heading" className="mt-1 text-xl font-semibold tracking-tight">
+          <h3 id="latest-dated-track-snapshot-heading" className="text-lg font-semibold tracking-tight">
             Latest dated track snapshot
-          </h2>
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">Sisense · Tracks by Growth Rate</p>
         </div>
         <div className="border border-[var(--border)] p-4" role="status">
           <p className="text-sm">No dated track snapshot is available for this artist.</p>
@@ -62,12 +60,10 @@ export default function DatedTrackSnapshotTable({
   return (
     <section className="space-y-5" aria-labelledby="latest-dated-track-snapshot-heading">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          Sisense · Tracks by Growth Rate
-        </p>
-        <h2 id="latest-dated-track-snapshot-heading" className="mt-1 text-xl font-semibold tracking-tight">
+        <h3 id="latest-dated-track-snapshot-heading" className="text-lg font-semibold tracking-tight">
           Latest dated track snapshot
-        </h2>
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">Sisense · Tracks by Growth Rate</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {latest.requestedDateRange} · {latest.requestedAggregation}
         </p>

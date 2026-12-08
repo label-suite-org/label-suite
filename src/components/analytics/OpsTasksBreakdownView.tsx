@@ -31,7 +31,7 @@ export default function OpsTasksBreakdownView({ data }: { data: OpsTasksBreakdow
           {data.totalOverdue > 0 && (
             <>
               <span className="text-muted-foreground">Overdue</span>
-              <span className="font-semibold tabular-nums text-red-600">{data.totalOverdue}</span>
+              <span className="font-semibold tabular-nums text-red-700 dark:text-red-400">{data.totalOverdue}</span>
             </>
           )}
         </div>
@@ -44,7 +44,7 @@ export default function OpsTasksBreakdownView({ data }: { data: OpsTasksBreakdow
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <h3 className="text-xs uppercase tracking-wide text-muted-foreground">By priority</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">By priority</h3>
             <ul className="divide-y divide-border rounded-xl border border-border overflow-hidden">
               {data.byPriority.map((row) => {
                 const max = Math.max(row.open + row.done, 1);
@@ -67,7 +67,7 @@ export default function OpsTasksBreakdownView({ data }: { data: OpsTasksBreakdow
                       <span className="tabular-nums text-xs text-muted-foreground w-10 text-right">{row.done} done</span>
                     </div>
                     {row.overdue > 0 && (
-                      <p className="mt-1 ml-13 text-xs text-red-600 tabular-nums">
+                      <p className="mt-1 ml-13 text-xs text-red-700 dark:text-red-400 tabular-nums">
                         {row.overdue} overdue · {overduePct.toFixed(0)}% of open
                       </p>
                     )}
@@ -78,11 +78,11 @@ export default function OpsTasksBreakdownView({ data }: { data: OpsTasksBreakdow
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-xs uppercase tracking-wide text-muted-foreground">By status</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">By status</h3>
             <ul className="divide-y divide-border rounded-xl border border-border overflow-hidden">
               {data.byStatus.map((row) => (
                 <li key={row.status} className="px-3 py-2 flex items-center gap-3">
-                  <span className="font-medium text-sm w-28 truncate">{STATUS_LABELS[row.status] ?? row.status}</span>
+                  <span className="w-28 shrink-0 break-words text-sm font-medium">{STATUS_LABELS[row.status] ?? row.status}</span>
                   <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-full ${row.status === "done" ? "bg-emerald-500" : row.status === "blocked" ? "bg-red-500" : "bg-primary"}`}

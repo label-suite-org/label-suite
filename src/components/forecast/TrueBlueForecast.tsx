@@ -265,7 +265,7 @@ export default function TrueBlueForecast() {
                 type="button"
                 variant={metric === key ? "default" : "outline"}
                 aria-pressed={metric === key}
-                className="h-auto min-w-0 whitespace-normal leading-tight max-md:min-h-11 sm:h-8 sm:whitespace-nowrap"
+                className="h-auto min-h-8 min-w-0 whitespace-normal py-1 leading-snug max-md:min-h-11 sm:whitespace-nowrap"
                 onClick={() => setMetric(key)}
               >
                 {METRICS[key].label}
@@ -277,7 +277,7 @@ export default function TrueBlueForecast() {
             variant={showTour ? "secondary" : "outline"}
             aria-pressed={showTour}
             aria-describedby="forecast-tour-display-note"
-            className="max-md:min-h-11"
+            className="h-auto min-h-8 whitespace-normal py-1 leading-snug max-md:min-h-11"
             onClick={() => setShowTour(t => !t)}
           >
             <Check aria-hidden="true" className={showTour ? "" : "invisible"} />
@@ -397,10 +397,9 @@ export default function TrueBlueForecast() {
               </div>
             ))}
           </div>
-          {formError && <p className="text-red-600 text-xs mt-2">{formError}</p>}
-          <Button onClick={handleAddMonth}
-            className="mt-4 w-full py-2.5 text-sm font-extrabold rounded-lg bg-primary text-primary-foreground cursor-pointer">
-            Add month →
+          {formError && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">{formError}</p>}
+          <Button type="button" onClick={handleAddMonth} className="mt-4 w-full max-md:min-h-11">
+            Add month
           </Button>
         </div>
       )}
@@ -430,7 +429,7 @@ export default function TrueBlueForecast() {
                       <td className="px-3 py-2">{fmt(r.streams)}</td>
                       <td className="px-3 py-2">{fmt(r.saves ?? null)}</td>
                       <td className="px-3 py-2">
-                        <Button onClick={()=>deleteMonth(r.month)} className="text-xs text-red-600 font-bold cursor-pointer">Remove</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={()=>deleteMonth(r.month)}>Remove</Button>
                       </td>
                     </tr>
                   ))}

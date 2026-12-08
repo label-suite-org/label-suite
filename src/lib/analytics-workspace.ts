@@ -37,6 +37,23 @@ export function analyticsSyncRunsHref(currentUrl: URL): string {
   return `${analyticsSectionHref("data-health", currentUrl)}#analytics-sync-runs`;
 }
 
+/**
+ * Section-level and in-section anchors kept from the single-page report. Older links
+ * address a section by `#hash`; the page redirects one that belongs to another section
+ * to that section's URL, keeping scope and any in-section anchor.
+ */
+export const ANALYTICS_ANCHOR_SECTIONS: Readonly<Record<string, AnalyticsSection>> = {
+  ...Object.fromEntries(ANALYTICS_SECTIONS.map(({ id }) => [id, id])),
+  "native-music-heading": "overview",
+  "native-music-import": "data-health",
+  "native-music-import-heading": "data-health",
+  "spotify-csv-import-heading": "data-health",
+  "sisense-track-snapshot-import-heading": "data-health",
+  "analytics-data-health": "data-health",
+  "analytics-data-health-heading": "data-health",
+  "analytics-sync-runs": "data-health",
+};
+
 export const ANALYTICS_FORECAST_BASELINE = {
   artist: "True Blue",
   source: "Spotify for Artists",
