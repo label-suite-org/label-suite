@@ -312,8 +312,8 @@ links and physical-device behavior were not verified in this preview.
   show the reporting window and import freshness beside their results. Changing
   period carries through section links, and clearing filters preserves the
   current view and period. Royalties, campaigns and tasks are workspace-wide.
-  Overview, Trends, Audience, Discovery, Forecast and Data Health appear in
-  one vertical report. The section links jump within it without resetting forms.
+  Overview, Trends, Audience, Discovery, Forecast and Data Health are separate
+  views selected by `?section=`; older `#section` links open the owning view.
 - Project view links come before supporting reference details. Project Money
   and the portfolio distinguish missing amounts from a recorded zero. The
   Grants link opens a project-filtered worklist; fundraising setup is available
@@ -335,3 +335,41 @@ Verified on the existing local dev server in one Orca tab, including 390px
 views and keyboard navigation. The Today release ordering regression also ran
 on an isolated, migrated PostgreSQL fixture. No provider or production
 configuration was changed.
+
+## Critique fixes — 8 December 2026
+
+A design critique of the signed-in suite scored 23/40. Five fixes shipped as
+separate pull requests and are deployed. They advance the open items in steps
+1, 3 and 4 above; those items stay open until visual acceptance (gate step 6).
+
+- **Accent (#136).** The primary accent is the DESIGN.md blue in light and dark;
+  neutrals are cool. Hard-coded violet is gone from source. The destructive
+  token passes 4.5:1 for text on the page, on cards, and on its own tint.
+- **Tasks (#137).** Status is a select, row actions sit in a menu, and Delete
+  asks for confirmation. Empty and Done columns collapse; phones get a status
+  switcher. Dates read as short dates with an Overdue badge. `/tasks` redirects
+  to `/ops-tasks`.
+- **Royalties (#138).** Amounts use one currency formatter; payout and posted
+  balances show the exact amount the server checks. Calculate stays disabled
+  until the period and currency are valid, then confirms the earnings rows in
+  scope. Empty and unavailable states say which is which. Track Revenue is
+  labelled as legacy reporting rows.
+- **Analytics (#139).** One section at a time; links keep period and scope
+  filters. Data Health holds imports, diagnostics and an artist scope picker.
+  Each section has its own page title. Every section shows the import empty
+  state when there is no data. Timestamps render the same on server and client.
+- **Campaigns (#140).** Board cards show status, a key date and the next step:
+  the earliest open task, else "Set a campaign goal". Completed and archived
+  campaigns never ask for a goal; read-only members see "No goal yet". Edit and
+  Delete sit in a card menu with a confirmation dialog. Tabs are links and stay
+  on one scrolling row on phones; More groups destinations.
+
+Each PR passed GitHub Verify and an independent code review where one ran, and
+deployed with health and a signed-in member check on production pages.
+
+Still open from the critique: uppercase eyebrows and labels in Settings,
+ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity;
+Track Revenue's source; the browser confirm on royalty record delete; ISO dates
+in the task form; the custom campaign edit overlay and card wrappers on More
+destinations. Overlapping royalty statement periods can include the same
+earnings twice; the statement dialog does not warn about it yet.
