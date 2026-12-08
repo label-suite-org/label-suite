@@ -1,3 +1,278 @@
+---
+version: alpha
+name: Label Suite
+description: Calm, light workspace for music catalog, rights and campaign administration.
+# `colors` and `rounded` are generated from src/styles/global.css by
+# `npm run design:tokens -- --write`; do not edit them here. `dark` holds the
+# .dark theme. Everything else is hand-written from the existing classes.
+colors:
+  background: oklch(0.978 0.003 250)
+  foreground: oklch(0.266 0.012 255)
+  card: oklch(1 0 0)
+  card-foreground: oklch(0.266 0.012 255)
+  popover: oklch(1 0 0)
+  popover-foreground: oklch(0.266 0.012 255)
+  primary: oklch(0.5 0.16 258)
+  primary-foreground: oklch(1 0 0)
+  secondary: oklch(0.955 0.006 250)
+  secondary-foreground: oklch(0.205 0 0)
+  muted: oklch(0.96 0.004 250)
+  muted-foreground: oklch(0.52 0.016 255)
+  accent: oklch(0.945 0.025 255)
+  accent-foreground: oklch(0.44 0.15 258)
+  destructive: oklch(0.49 0.19 27.325)
+  success: oklch(0.979 0.021 166.113)
+  success-foreground: oklch(0.508 0.118 165.612)
+  warning: oklch(0.987 0.022 95.277)
+  warning-foreground: oklch(0.473 0.137 46.201)
+  border: oklch(0.924 0.006 255)
+  input: oklch(0.89 0.009 255)
+  ring: oklch(0.5 0.16 258)
+  chart-1: oklch(0.87 0 0)
+  chart-2: oklch(0.556 0 0)
+  chart-3: oklch(0.439 0 0)
+  chart-4: oklch(0.371 0 0)
+  chart-5: oklch(0.269 0 0)
+  sidebar: "#ffffff"
+  sidebar-foreground: oklch(0.393 0.016 255)
+  dark:
+    background: oklch(0.145 0 0)
+    foreground: oklch(0.985 0 0)
+    card: oklch(0.205 0 0)
+    card-foreground: oklch(0.985 0 0)
+    popover: oklch(0.205 0 0)
+    popover-foreground: oklch(0.985 0 0)
+    primary: oklch(0.76 0.11 255)
+    primary-foreground: oklch(0.205 0 0)
+    secondary: oklch(0.269 0 0)
+    secondary-foreground: oklch(0.985 0 0)
+    muted: oklch(0.269 0 0)
+    muted-foreground: oklch(0.708 0 0)
+    accent: oklch(0.27 0.045 255)
+    accent-foreground: oklch(0.92 0.02 255)
+    destructive: oklch(0.73 0.15 22.216)
+    success: oklch(0.262 0.051 172.552)
+    success-foreground: oklch(0.845 0.143 164.978)
+    warning: oklch(0.279 0.077 45.635)
+    warning-foreground: oklch(0.879 0.169 91.605)
+    border: oklch(1 0 0 / 18%)
+    input: oklch(1 0 0 / 24%)
+    ring: oklch(0.76 0.11 255)
+    chart-1: oklch(0.87 0 0)
+    chart-2: oklch(0.556 0 0)
+    chart-3: oklch(0.439 0 0)
+    chart-4: oklch(0.371 0 0)
+    chart-5: oklch(0.269 0 0)
+    sidebar: oklch(0.205 0 0)
+    sidebar-foreground: oklch(0.985 0 0)
+    sidebar-border: oklch(1 0 0 / 20%)
+rounded:
+  sm: 0.3rem
+  md: 0.4rem
+  lg: 0.5rem
+  xl: 0.7rem
+  2xl: 0.9rem
+  3xl: 1.1rem
+  4xl: 1.3rem
+typography:
+  record-title:
+    fontFamily: Geist Variable
+    fontSize: 1.5rem
+    fontWeight: 600
+    lineHeight: 2rem
+    letterSpacing: -0.025em
+  record-title-desktop:
+    fontFamily: Geist Variable
+    fontSize: 1.875rem
+    fontWeight: 600
+    lineHeight: 2.25rem
+    letterSpacing: -0.025em
+  compact-title:
+    fontFamily: Geist Variable
+    fontSize: 1.25rem
+    fontWeight: 600
+    lineHeight: 1.75rem
+  section-heading:
+    fontFamily: Geist Variable
+    fontSize: 1.125rem
+    fontWeight: 600
+    lineHeight: 1.75rem
+    letterSpacing: -0.025em
+  supporting-heading:
+    fontFamily: Geist Variable
+    fontSize: 1rem
+    fontWeight: 600
+    lineHeight: 1.5rem
+  body:
+    fontFamily: Geist Variable
+    fontSize: 0.875rem
+    fontWeight: 400
+    lineHeight: 1.25rem
+  label:
+    fontFamily: Geist Variable
+    fontSize: 0.875rem
+    fontWeight: 500
+    lineHeight: 1.25rem
+  metadata:
+    fontFamily: Geist Variable
+    fontSize: 0.75rem
+    fontWeight: 400
+    lineHeight: 1rem
+spacing:
+  gap-1: 4px
+  gap-2: 8px
+  gap-3: 12px
+  gap-4: 16px
+  gap-6: 24px
+  gap-8: 32px
+  shell-padding: 24px
+  sidebar-width: 200px
+  phone-touch-target: 44px
+components:
+  page:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.body}"
+  page-metadata:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.muted-foreground}"
+    typography: "{typography.metadata}"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.card-foreground}"
+    rounded: "{rounded.xl}"
+  card-metadata:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.muted-foreground}"
+  popover:
+    backgroundColor: "{colors.popover}"
+    textColor: "{colors.popover-foreground}"
+  muted-surface:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.muted-foreground}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    typography: "{typography.label}"
+    rounded: "{rounded.lg}"
+    height: 32px
+    padding: 0 10px
+  button-secondary:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.secondary-foreground}"
+    typography: "{typography.label}"
+    rounded: "{rounded.lg}"
+    height: 32px
+    padding: 0 10px
+  link:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.primary}"
+  focus-ring:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ring}"
+  nav-selected:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-foreground}"
+  sidebar:
+    backgroundColor: "{colors.sidebar}"
+    textColor: "{colors.sidebar-foreground}"
+    width: 200px
+  destructive-text:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.destructive}"
+  destructive-text-on-card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.destructive}"
+  badge-success:
+    backgroundColor: "{colors.success}"
+    textColor: "{colors.success-foreground}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.md}"
+  badge-warning:
+    backgroundColor: "{colors.warning}"
+    textColor: "{colors.warning-foreground}"
+    typography: "{typography.metadata}"
+    rounded: "{rounded.md}"
+  divider:
+    backgroundColor: "{colors.border}"
+  input-border:
+    backgroundColor: "{colors.input}"
+  chart-series-1:
+    backgroundColor: "{colors.chart-1}"
+  chart-series-2:
+    backgroundColor: "{colors.chart-2}"
+  chart-series-3:
+    backgroundColor: "{colors.chart-3}"
+  chart-series-4:
+    backgroundColor: "{colors.chart-4}"
+  chart-series-5:
+    backgroundColor: "{colors.chart-5}"
+  page-dark:
+    backgroundColor: "{colors.dark.background}"
+    textColor: "{colors.dark.foreground}"
+  page-metadata-dark:
+    backgroundColor: "{colors.dark.background}"
+    textColor: "{colors.dark.muted-foreground}"
+  card-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.card-foreground}"
+  card-metadata-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.muted-foreground}"
+  popover-dark:
+    backgroundColor: "{colors.dark.popover}"
+    textColor: "{colors.dark.popover-foreground}"
+  muted-surface-dark:
+    backgroundColor: "{colors.dark.muted}"
+    textColor: "{colors.dark.muted-foreground}"
+  button-primary-dark:
+    backgroundColor: "{colors.dark.primary}"
+    textColor: "{colors.dark.primary-foreground}"
+  button-secondary-dark:
+    backgroundColor: "{colors.dark.secondary}"
+    textColor: "{colors.dark.secondary-foreground}"
+  link-dark:
+    backgroundColor: "{colors.dark.background}"
+    textColor: "{colors.dark.primary}"
+  focus-ring-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.ring}"
+  nav-selected-dark:
+    backgroundColor: "{colors.dark.accent}"
+    textColor: "{colors.dark.accent-foreground}"
+  sidebar-dark:
+    backgroundColor: "{colors.dark.sidebar}"
+    textColor: "{colors.dark.sidebar-foreground}"
+  destructive-text-dark:
+    backgroundColor: "{colors.dark.background}"
+    textColor: "{colors.dark.destructive}"
+  destructive-text-on-card-dark:
+    backgroundColor: "{colors.dark.card}"
+    textColor: "{colors.dark.destructive}"
+  badge-success-dark:
+    backgroundColor: "{colors.dark.success}"
+    textColor: "{colors.dark.success-foreground}"
+  badge-warning-dark:
+    backgroundColor: "{colors.dark.warning}"
+    textColor: "{colors.dark.warning-foreground}"
+  divider-dark:
+    backgroundColor: "{colors.dark.border}"
+  input-border-dark:
+    backgroundColor: "{colors.dark.input}"
+  sidebar-divider-dark:
+    backgroundColor: "{colors.dark.sidebar-border}"
+  chart-series-1-dark:
+    backgroundColor: "{colors.dark.chart-1}"
+  chart-series-2-dark:
+    backgroundColor: "{colors.dark.chart-2}"
+  chart-series-3-dark:
+    backgroundColor: "{colors.dark.chart-3}"
+  chart-series-4-dark:
+    backgroundColor: "{colors.dark.chart-4}"
+  chart-series-5-dark:
+    backgroundColor: "{colors.dark.chart-5}"
+---
+
 # Label Suite interface contract
 
 This is the design target for the signed-in suite. It records the established
@@ -74,22 +349,21 @@ headings, not oversize dashboard slogans or pervasive uppercase labels. The
   transitions should take approximately 300–350 ms.
 
 ### Responsive
-## Shared visual language
+
+- Review every changed route at 1440, 1024, 390 and 320 pixels wide. Nothing
+  may clip actions or make the page wider than the viewport.
+- Below Tailwind's `md` breakpoint (768 px) the 200 px sidebar gives way to
+  BottomNav, and context columns open as Sheets.
+- On phones, buttons, row actions and section controls have targets of at
+  least 44 px; desktop sizes stay compact (default Button is 32 px high).
+- Spacing comes from the `spacing` tokens: 4/8/12 px within a group, 16/24/32 px
+  between groups, and the shell's single 24 px inset.
+
+## Components
 
 Use the installed shadcn/ui components in `src/components/ui`. Use semantic
 tokens from `src/styles/global.css`; no page-owned font, palette or radius theme.
 The corner scale (`rounded`) remains reviewable; it is not newly owner-approved.
-Geist is the incumbent shared font. Use normal readable text sizes and restrained
-headings, not oversize dashboard slogans or pervasive uppercase labels.
-
-The working baseline is white surfaces, quiet cool-neutral dividers, modest
-component corners and a restrained blue selection/focus accent from the existing
-Catalog and Campaign studies. The owner approved that blue as the suite accent on
-8 December 2026: `--primary`, `--ring` and the selected-navigation `--accent`
-in `src/styles/global.css` are the only source of its values, and neutrals stay
-untinted or cool rather than violet. The corner scale remains reviewable; it is
-not newly owner-approved. Artwork supplies personality. Dark mode, where
-explicitly selected, must keep the same structure and semantics.
 
 Use `Button` default for the principal action, outline/secondary for supporting
 actions and ghost for navigation/row controls. A multiline selectable row needs
@@ -166,3 +440,24 @@ Check each tab, nested editor, modal, drawer and empty state, not just landing
 pages. Compare real rendered screens at desktop and phone sizes against this
 contract. Preserve deep links and mutations; verify targeted behavior tests.
 Local preview, CI, owner acceptance, merge and deployment are separate states.
+
+## Known gaps
+
+These are recorded so that new work does not copy them; fixing them is
+separate work.
+
+- **Checked rules with existing violations** (see
+  `scripts/design-rules-baseline.json`): 18 `window.confirm` calls, 102
+  `uppercase` labels, 69 argument-less `toLocale…String()` calls and 103
+  arbitrary text sizes across the UI code.
+- **Chart colours** are greyscale shadcn defaults. Against the card, `chart-1`
+  is 1.48:1 in the light theme, and `chart-3`–`chart-5` are 2.29, 1.73 and
+  1.18:1 in the dark theme, below the 3:1 minimum for meaningful graphics.
+  Charts therefore also need labels or direct values.
+- **Input borders** are 1.39:1 against the light card, below 3:1 for a field
+  boundary.
+- **Not checked by the linter:** translucent colours (it treats dark `border`
+  and `input` as opaque), the destructive text on its `color-mix` tint (measured
+  in [the design language](docs/design-language.md#colour-means-something)),
+  44 px phone targets and the 300–350 ms column transition.
+- The corner scale is not newly owner-approved.
