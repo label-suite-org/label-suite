@@ -1,21 +1,6 @@
 {
   "off-brand-hue": {},
-  "native-confirm": {
-    "src/components/artist-portal/ArtistPortalManager.tsx": 2,
-    "src/components/catalog/CatalogWorkspace.tsx": 1,
-    "src/components/documents/DocumentManager.tsx": 1,
-    "src/components/media-assets/MediaAssetManager.tsx": 1,
-    "src/components/radio-plugging/RadioPluggingCockpit.tsx": 1,
-    "src/components/radio-stations/RadioStationManager.tsx": 1,
-    "src/components/releases/ReleaseTimeline.tsx": 1,
-    "src/components/releases/ReleaseWorkspace.tsx": 2,
-    "src/components/roles/RoleManager.tsx": 1,
-    "src/components/royalties/RoyaltyManager.tsx": 1,
-    "src/components/settings/MemberSettings.tsx": 3,
-    "src/components/settings/PasskeySettings.tsx": 1,
-    "src/components/tracks/TrackEditorWorkspace.tsx": 1,
-    "src/components/works/WorkClearanceWorkspace.tsx": 1
-  },
+  "native-confirm": {},
   "uppercase-label": {
     "src/components/analytics/AnalyticsPanel.astro": 2,
     "src/components/analytics/ArtistSisensePanel.tsx": 2,
