@@ -167,7 +167,7 @@ describe("SpotifyCsvImport", () => {
       expect(container.textContent).toContain("Reporting through: 2026-06-26");
       expect(container.textContent).toContain("audience.csv");
       expect(container.textContent).toContain("908 rows");
-      expect(container.textContent).toContain(new Date(latest.importedAt).toLocaleString());
+      expect(container.textContent).toContain("Aug 10, 2026, 10:00 UTC");
       expect(container.textContent).toContain("aaaaaaaaaaaa");
       expect(container.textContent).not.toContain("http");
       expect(container.textContent).not.toContain("Sisense");

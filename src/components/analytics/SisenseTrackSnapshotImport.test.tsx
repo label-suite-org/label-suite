@@ -734,9 +734,9 @@ describe("SisenseTrackSnapshotImport", () => {
       await act(async () => primaryButton(container)?.click());
 
       const evidence = container.querySelector("[aria-label='Latest dated Sisense track snapshot imports']");
-      expect(evidence?.textContent).toContain(new Date("2026-08-12T08:15:00.000Z").toLocaleString());
+      expect(evidence?.textContent).toContain("Aug 12, 2026, 08:15 UTC");
       expect(evidence?.textContent).toContain("Correction.csv");
-      expect(evidence?.textContent).not.toContain(new Date("2026-08-10T08:15:00.000Z").toLocaleString());
+      expect(evidence?.textContent).not.toContain("Aug 10, 2026, 08:15 UTC");
       expect(container.querySelector("[role='alert']")).toBeNull();
     } finally {
       await cleanup(container, root);
@@ -832,7 +832,7 @@ describe("SisenseTrackSnapshotImport", () => {
       expect(evidence?.textContent).toContain("2026-08-01 to 2026-08-08");
       expect(evidence?.textContent).toContain("Daily");
       expect(evidence?.textContent).toContain("Tracks-by-Growth-Rate.csv");
-      expect(evidence?.textContent).toContain(new Date(latest.importedAt).toLocaleString());
+      expect(evidence?.textContent).toContain("Aug 11, 2026, 08:15 UTC");
       expect(evidence?.textContent).toContain("11 source rows");
       expect(evidence?.textContent).toContain("8 unique");
       expect(evidence?.textContent).toContain("7 matched");

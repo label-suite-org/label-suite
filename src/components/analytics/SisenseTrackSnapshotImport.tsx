@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { formatUtcDateTime } from "../../lib/utc-format";
 type ArtistOption = { id: string; name: string };
 
 type Props = {
@@ -479,9 +480,9 @@ function LatestEvidence({ evidence }: { evidence: LatestSisenseTrackSnapshotImpo
                   <td className="p-3 font-medium">{item.artistName}</td>
                   <td>{item.requestedDateRange} · {item.aggregation}</td>
                   <td>{item.fileName}</td>
-                  <td>{formatImportedAt(item.importedAt)}</td>
+                  <td>{formatUtcDateTime(item.importedAt) ?? item.importedAt}</td>
                   <td>
-                    {plural(item.counts.sourceRows, "source row")} · {item.counts.uniqueTracks.toLocaleString()} unique · {item.counts.matched.toLocaleString()} matched · {item.counts.unmatched.toLocaleString()} unmatched · {plural(item.counts.exactDuplicates, "exact duplicate")}
+                    {plural(item.counts.sourceRows, "source row")} · {item.counts.uniqueTracks.toLocaleString("en-US")} unique · {item.counts.matched.toLocaleString("en-US")} matched · {item.counts.unmatched.toLocaleString("en-US")} unmatched · {plural(item.counts.exactDuplicates, "exact duplicate")}
                   </td>
                   <td className="font-mono text-xs">{item.sha256.slice(0, 12)}</td>
                 </tr>
@@ -787,12 +788,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function plural(value: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${value.toLocaleString()} ${value === 1 ? singular : pluralForm}`;
-}
-
-function formatImportedAt(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return `${value.toLocaleString("en-US")} ${value === 1 ? singular : pluralForm}`;
 }
 
 const AGGREGATION_OPTIONS = [

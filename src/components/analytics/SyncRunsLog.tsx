@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import type { AnalyticsRunRow } from "../../server/analytics";
 
 import { Button } from "@/components/ui/button";
+import { formatUtcDateTime } from "../../lib/utc-format";
 interface Props {
   runs: AnalyticsRunRow[];
 }
@@ -101,6 +102,5 @@ function StatusIndicator({ status, error }: { status: string; error: string | nu
 }
 
 function formatShortDateTime(value: Date | null): string {
-  if (!value) return "—";
-  return value.toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return formatUtcDateTime(value, { withYear: false }) ?? "—";
 }
