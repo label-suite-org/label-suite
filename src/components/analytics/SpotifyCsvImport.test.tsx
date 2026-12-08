@@ -29,13 +29,24 @@ async function renderImport(latestImports = [] as Array<Record<string, string | 
   return { container, root };
 }
 
-function chooseArtistAndFile(container: HTMLDivElement) {
-  const select = container.querySelector("select") as HTMLSelectElement;
+async function chooseArtist(container: HTMLDivElement, label: string) {
+  const trigger = container.querySelector("#spotify-import-artist") as HTMLButtonElement;
+  await act(async () => trigger.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const option = [...document.body.querySelectorAll('[role="option"]')].find((item) => item.textContent?.trim() === label);
+  if (!option) throw new Error(`Missing artist option ${label}`);
+  await act(async () => {
+    option.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    option.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+}
+
+async function chooseArtistAndFile(container: HTMLDivElement) {
+  await chooseArtist(container, "True Blue");
   const fileInput = container.querySelector("input[type='file']") as HTMLInputElement;
-  select.value = "artist-a";
-  select.dispatchEvent(new Event("change", { bubbles: true }));
-  Object.defineProperty(fileInput, "files", { configurable: true, value: [file] });
-  fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+  await act(async () => {
+    Object.defineProperty(fileInput, "files", { configurable: true, value: [file] });
+    fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+  });
 }
 
 async function cleanup(container: HTMLDivElement, root: Root) {
@@ -63,9 +74,7 @@ describe("SpotifyCsvImport", () => {
       expect(previewButton.disabled).toBe(true);
       expect(container.querySelector("button[data-action='apply']")).toBeNull();
 
-      await act(async () => {
-        chooseArtistAndFile(container);
-      });
+      await chooseArtistAndFile(container);
       expect(previewButton.disabled).toBe(false);
 
       await act(async () => previewButton.click());
@@ -91,16 +100,12 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       expect(container.querySelector("button[data-action='apply']")).not.toBeNull();
 
-      const select = container.querySelector("select") as HTMLSelectElement;
-      await act(async () => {
-        select.value = "";
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      });
+      await chooseArtist(container, "Select artist");
       expect(container.querySelector("button[data-action='apply']")).toBeNull();
       expect(previewButton.disabled).toBe(true);
     } finally {
@@ -113,7 +118,7 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       expect(container.querySelector("button[data-action='apply']")).not.toBeNull();
@@ -147,7 +152,7 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       const apply = container.querySelector("button[data-action='apply']") as HTMLButtonElement;
@@ -188,7 +193,7 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       await act(async () => (container.querySelector("button[data-action='apply']") as HTMLButtonElement).click());
@@ -206,11 +211,11 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       expect(previewButton.disabled).toBe(true);
-      expect((container.querySelector("select") as HTMLSelectElement).disabled).toBe(true);
+      expect((container.querySelector("#spotify-import-artist") as HTMLButtonElement).disabled).toBe(true);
       expect((container.querySelector("input[type='file']") as HTMLInputElement).disabled).toBe(true);
 
       await act(async () => resolvePreview?.(new Response(JSON.stringify({ error: "CSV headers are not supported" }), { status: 415 })));
@@ -240,13 +245,13 @@ describe("SpotifyCsvImport", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { container, root } = await renderImport();
     try {
-      await act(async () => chooseArtistAndFile(container));
+      await chooseArtistAndFile(container);
       const previewButton = [...container.querySelectorAll("button")].find((button) => button.textContent === "Preview file") as HTMLButtonElement;
       await act(async () => previewButton.click());
       const applyButton = container.querySelector("button[data-action='apply']") as HTMLButtonElement;
       await act(async () => applyButton.click());
 
-      expect((container.querySelector("select") as HTMLSelectElement).disabled).toBe(true);
+      expect((container.querySelector("#spotify-import-artist") as HTMLButtonElement).disabled).toBe(true);
       expect((container.querySelector("input[type='file']") as HTMLInputElement).disabled).toBe(true);
       expect(previewButton.disabled).toBe(true);
       expect(container.querySelector("button[data-action='apply']")).toBeNull();

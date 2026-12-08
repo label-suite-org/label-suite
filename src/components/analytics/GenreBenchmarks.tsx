@@ -39,7 +39,7 @@ export default function GenreBenchmarks({ rows }: Props) {
                     const pct = val !== null ? (val / maxValue) * 100 : 0;
                     return (
                       <div key={key} className="flex items-center gap-3">
-                        <span className="w-28 truncate text-xs text-[var(--muted-foreground)]">
+                        <span className="w-32 shrink-0 break-words text-xs leading-snug text-[var(--muted-foreground)]">
                           {humanize(key)}
                         </span>
                         <div className="flex-1 h-2 bg-[var(--muted)] rounded-full overflow-hidden">

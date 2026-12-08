@@ -92,7 +92,7 @@ export default function CampaignBreakdown({ rows }: { rows: CampaignStatusBreakd
               {burn !== null && (
                 <span
                   className={`tabular-nums text-xs font-semibold w-14 text-right ${
-                    burn > 100 ? "text-red-600" : burn > 90 ? "text-amber-600" : "text-emerald-600"
+                    burn > 100 ? "text-red-700 dark:text-red-400" : burn > 90 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"
                   }`}
                 >
                   {burn.toFixed(0)}%
@@ -107,10 +107,10 @@ export default function CampaignBreakdown({ rows }: { rows: CampaignStatusBreakd
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "positive" | "negative" | "warn" | "neutral" }) {
-  const toneClass = tone === "positive" ? "text-emerald-600" : tone === "negative" ? "text-red-600" : tone === "warn" ? "text-amber-600" : "";
+  const toneClass = tone === "positive" ? "text-emerald-700 dark:text-emerald-400" : tone === "negative" ? "text-red-700 dark:text-red-400" : tone === "warn" ? "text-amber-700 dark:text-amber-400" : "";
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className={`mt-1 text-xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
     </div>
   );

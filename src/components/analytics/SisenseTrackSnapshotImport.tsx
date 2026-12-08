@@ -8,7 +8,8 @@ import type {
 } from "../../server/sisense-track-snapshot-import";
 
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { FieldLabel } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 type ArtistOption = { id: string; name: string };
 
@@ -193,50 +194,45 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
       aria-labelledby="sisense-track-snapshot-import-heading"
       aria-busy={busy}
     >
-      <div>
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          Internal team source evidence
-        </p>
-        <h2 id="sisense-track-snapshot-import-heading" className="mt-1 text-xl font-semibold">
+      <div className="space-y-1">
+        <h3 id="sisense-track-snapshot-import-heading" className="text-lg font-semibold tracking-tight">
           Dated Sisense track snapshot import
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        </h3>
+        <p className="max-w-prose text-sm text-muted-foreground">
           Import one reporting-period Tracks by Growth Rate snapshot. The dates describe the reporting context used by Sisense; they are not a lifetime total.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid max-w-xl gap-4 sm:grid-cols-2">
         <FormControl label="Artist" id="sisense-track-import-artist">
-          <NativeSelect
+          <Select
             id="sisense-track-import-artist"
+            aria-label="Artist"
+            placeholder="Select artist"
             value={artistId}
             disabled={busy}
-            onChange={(event) => {
-              setArtistId(event.target.value);
+            className={controlClassName}
+            options={[{ value: "", label: "Select artist" }, ...artists.map((artist) => ({ value: artist.id, label: artist.name }))]}
+            onValueChange={(value) => {
+              setArtistId(value ?? "");
               invalidatePreview();
             }}
-            className={controlClassName}
-          >
-            <option value="">Select artist</option>
-            {artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.name}</option>)}
-          </NativeSelect>
+          />
         </FormControl>
 
         <FormControl label="Aggregation" id="sisense-track-import-aggregation">
-          <NativeSelect
+          <Select
             id="sisense-track-import-aggregation"
+            aria-label="Aggregation"
             value={aggregation}
             disabled={busy}
-            onChange={(event) => {
-              setAggregation(event.target.value);
+            className={controlClassName}
+            options={AGGREGATION_OPTIONS}
+            onValueChange={(value) => {
+              setAggregation(value ?? "Daily");
               invalidatePreview();
             }}
-            className={controlClassName}
-          >
-            <option value="Daily">Daily</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Monthly">Monthly</option>
-          </NativeSelect>
+          />
         </FormControl>
 
         <FormControl label="Reporting from" id="sisense-track-import-from">
@@ -267,10 +263,10 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
           />
         </FormControl>
 
-        <div className="space-y-2 md:col-span-2">
-          <label htmlFor="sisense-track-import-file" className="text-sm font-medium">
+        <div className="min-w-0 space-y-2 sm:col-span-2">
+          <FieldLabel htmlFor="sisense-track-import-file">
             Tracks by Growth Rate CSV
-          </label>
+          </FieldLabel>
           <Input
             id="sisense-track-import-file"
             type="file"
@@ -280,7 +276,7 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
               setFile(event.target.files?.[0] ?? null);
               invalidatePreview();
             }}
-            className="block w-full border border-[var(--border)] px-3 py-2 text-sm file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50"
+            className={controlClassName}
           />
         </div>
       </div>
@@ -300,6 +296,7 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
             ref={primaryActionRef}
             data-primary-action
             type="button"
+            variant="outline"
             onClick={previewFile}
             disabled={!formComplete || busy}
             className={buttonClassName}
@@ -308,7 +305,7 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
           </Button>
         )}
         {state.kind === "previewing" && (
-          <Button ref={primaryActionRef} data-primary-action type="button" disabled className={buttonClassName}>
+          <Button ref={primaryActionRef} data-primary-action type="button" variant="outline" disabled className={buttonClassName}>
             Previewing file…
           </Button>
         )}
@@ -357,8 +354,8 @@ function FormControl({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+    <div className="min-w-0 space-y-2">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
     </div>
   );
@@ -378,7 +375,7 @@ function PreviewPanel({
   const counts = preview.counts;
   return (
     <div className="border border-[var(--border)] p-4" role="status">
-      <h3 className="font-medium">Preview ready</h3>
+      <h4 className="font-medium">Preview ready</h4>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <Fact label="Artist" value={preview.artistName} />
         <Fact label="File" value={preview.fileName} />
@@ -453,7 +450,7 @@ function ErrorAlert({ state }: { state: Extract<ImportState, { kind: "error" }> 
 function LatestEvidence({ evidence }: { evidence: LatestSisenseTrackSnapshotImport[] }) {
   return (
     <div className="space-y-3">
-      <h3 className="font-medium">Latest dated Sisense track snapshot evidence</h3>
+      <h4 className="font-medium">Latest dated Sisense track snapshot evidence</h4>
       {evidence.length === 0 ? (
         <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">
           No dated Sisense track snapshot imports recorded yet.
@@ -798,5 +795,10 @@ function formatImportedAt(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
-const controlClassName = "w-full border border-[var(--border)] bg-transparent px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50";
-const buttonClassName = "rounded border border-[var(--border)] px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50";
+const AGGREGATION_OPTIONS = [
+  { value: "Daily", label: "Daily" },
+  { value: "Weekly", label: "Weekly" },
+  { value: "Monthly", label: "Monthly" },
+] as const;
+const controlClassName = "w-full max-md:h-11";
+const buttonClassName = "max-md:min-h-11";

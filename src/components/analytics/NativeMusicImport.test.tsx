@@ -42,7 +42,7 @@ async function click(label: string) { await act(async () => button(label).click(
 it("preselects the scoped artist and previews reporting, capture time, song sum and separate rollup before applying", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(reply(preview)).mockResolvedValueOnce(reply({ kind: "imported", runId: "run-a" }));
   vi.stubGlobal("fetch", fetch);
-  expect(container.querySelector("select")?.value).toBe("artist-a");
+  expect(container.querySelector("#native-music-artist")?.textContent).toContain("Fixture artist");
   expect(container.textContent).toContain("Reloading Analytics reads saved data");
   await chooseFile();
   await click("Preview native snapshot");

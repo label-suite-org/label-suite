@@ -99,20 +99,26 @@ async function renderImport(latestImports = [] as Array<Record<string, unknown>>
   return { container, root };
 }
 
-function controlByLabel<T extends HTMLInputElement | HTMLSelectElement>(container: HTMLElement, label: string): T {
+function controlByLabel<T extends HTMLInputElement | HTMLButtonElement>(container: HTMLElement, label: string): T {
   const labels = [...container.querySelectorAll("label")];
   const matched = labels.find((item) => item.textContent?.trim() === label);
-  if (!matched?.htmlFor) throw new Error(`Missing native label: ${label}`);
+  if (!matched?.htmlFor) throw new Error(`Missing label: ${label}`);
   const control = container.ownerDocument.getElementById(matched.htmlFor);
-  if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLSelectElement)) {
+  if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLButtonElement)) {
     throw new Error(`Missing control for label: ${label}`);
   }
   return control as T;
 }
 
-function setSelect(control: HTMLSelectElement, value: string) {
-  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(control, value);
-  control.dispatchEvent(new Event("change", { bubbles: true }));
+async function setSelect(container: HTMLElement, label: string, optionText: string) {
+  const trigger = controlByLabel<HTMLButtonElement>(container, label);
+  await act(async () => trigger.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const option = [...document.body.querySelectorAll('[role="option"]')].find((item) => item.textContent?.trim() === optionText);
+  if (!option) throw new Error(`Missing ${label} option: ${optionText}`);
+  await act(async () => {
+    option.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    option.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
 }
 
 function setDate(control: HTMLInputElement, value: string) {
@@ -130,11 +136,11 @@ function primaryButton(container: HTMLElement): HTMLButtonElement | null {
 }
 
 async function chooseCompleteForm(container: HTMLElement) {
+  await setSelect(container, "Artist", "True Blue");
+  await setSelect(container, "Aggregation", "Daily");
   await act(async () => {
-    setSelect(controlByLabel(container, "Artist"), "artist-a");
     setDate(controlByLabel(container, "Reporting from"), "2026-08-01");
     setDate(controlByLabel(container, "Reporting through"), "2026-08-08");
-    setSelect(controlByLabel(container, "Aggregation"), "Daily");
     setFile(controlByLabel(container, "Tracks by Growth Rate CSV"), file);
   });
 }
@@ -229,11 +235,11 @@ describe("SisenseTrackSnapshotImport", () => {
   });
 
   it.each([
-    ["artist", (container: HTMLElement) => setSelect(controlByLabel(container, "Artist"), "artist-b")],
-    ["reporting start", (container: HTMLElement) => setDate(controlByLabel(container, "Reporting from"), "2026-08-02")],
-    ["reporting end", (container: HTMLElement) => setDate(controlByLabel(container, "Reporting through"), "2026-08-09")],
-    ["aggregation", (container: HTMLElement) => setSelect(controlByLabel(container, "Aggregation"), "Weekly")],
-    ["file", (container: HTMLElement) => setFile(controlByLabel(container, "Tracks by Growth Rate CSV"), replacementFile)],
+    ["artist", (container: HTMLElement) => setSelect(container, "Artist", "Fountain")],
+    ["reporting start", (container: HTMLElement) => act(async () => setDate(controlByLabel(container, "Reporting from"), "2026-08-02"))],
+    ["reporting end", (container: HTMLElement) => act(async () => setDate(controlByLabel(container, "Reporting through"), "2026-08-09"))],
+    ["aggregation", (container: HTMLElement) => setSelect(container, "Aggregation", "Weekly")],
+    ["file", (container: HTMLElement) => act(async () => setFile(controlByLabel(container, "Tracks by Growth Rate CSV"), replacementFile))],
   ])("invalidates the current preview when %s changes", async (_label, mutate) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(preview), { status: 200 })));
     const { container, root } = await renderImport();
@@ -241,7 +247,7 @@ describe("SisenseTrackSnapshotImport", () => {
       await previewCompleteForm(container);
       expect(primaryButton(container)?.textContent).toBe("Import this snapshot");
 
-      await act(async () => mutate(container));
+      await mutate(container);
 
       expect(primaryButton(container)?.textContent).toBe("Preview file");
       expect(container.textContent).not.toContain("Preview ready");
@@ -366,7 +372,7 @@ describe("SisenseTrackSnapshotImport", () => {
       await act(async () => acknowledgement.click());
       expect(acknowledgement.checked).toBe(true);
 
-      await act(async () => setSelect(controlByLabel(container, "Aggregation"), "Weekly"));
+      await setSelect(container, "Aggregation", "Weekly");
       expect(container.querySelector("input[type='checkbox']")).toBeNull();
       expect(primaryButton(container)?.textContent).toBe("Preview file");
     } finally {
@@ -411,8 +417,8 @@ describe("SisenseTrackSnapshotImport", () => {
       await act(async () => primaryButton(container)?.click());
 
       expect(container.querySelector("section")?.getAttribute("aria-busy")).toBe("true");
-      expect([...container.querySelectorAll("input, select, button")].every((item) => (
-        (item as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled
+      expect([...container.querySelectorAll("input, button")].every((item) => (
+        (item as HTMLInputElement | HTMLButtonElement).disabled
       ))).toBe(true);
       expect(primaryButton(container)?.textContent).toBe("Previewing file…");
       expect(container.querySelectorAll("button[data-primary-action]")).toHaveLength(1);
@@ -436,8 +442,8 @@ describe("SisenseTrackSnapshotImport", () => {
       await act(async () => primaryButton(container)?.click());
 
       expect(container.querySelector("section")?.getAttribute("aria-busy")).toBe("true");
-      expect([...container.querySelectorAll("input, select")].every((item) => (
-        (item as HTMLInputElement | HTMLSelectElement).disabled
+      expect([...container.querySelectorAll("input, button")].every((item) => (
+        (item as HTMLInputElement | HTMLButtonElement).disabled
       ))).toBe(true);
       expect(primaryButton(container)).toBeNull();
       expect(container.textContent).toContain("Importing the previewed snapshot…");

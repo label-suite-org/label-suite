@@ -28,16 +28,17 @@ export default function CitiesByStreams({ rows }: Props) {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted-foreground)]">
           {filtered.length} of {rows.length} cities
         </p>
         <Input
-          type="text"
+          type="search"
+          aria-label="Filter cities"
           placeholder="Filter cities…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-8 rounded border border-[var(--border)] bg-transparent px-2 text-xs w-44 outline-none focus:border-[var(--foreground)]"
+          className="w-full sm:w-48 max-md:h-11"
         />
       </div>
       <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Cities by streams">

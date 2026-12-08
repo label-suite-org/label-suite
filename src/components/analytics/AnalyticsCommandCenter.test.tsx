@@ -564,7 +564,7 @@ describe("AnalyticsCommandCenter", () => {
 
     expect(html).toContain("Affected source:");
     expect(html).toContain("Sisense playlists");
-    expect(html).toContain(`href="#analytics-sync-runs"`);
+    expect(html).toContain(`href="/analytics?section=data-health#analytics-sync-runs"`);
   });
 
   it("clears object and platform filters without leaving the reporting section or resetting its period", async () => {
@@ -638,11 +638,21 @@ it("offers an import entry point for missing data and retains failed-import guid
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={empty} section="overview" />);
   expect(container.querySelector("h2")?.textContent).toBe("Analytics Overview");
   expect(container.querySelector("h3")?.textContent).toBe("No analytics data yet");
-  expect(container.querySelector('a[href="#data-health"]')?.textContent).toBe("Import analytics");
+  expect(container.querySelector('a[href="/analytics?section=data-health"]')?.textContent).toBe("Import analytics");
 
   container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={{ ...empty, dataHealth: { ...empty.dataHealth, latestRunStatus: "failed" } }} section="overview" />);
   expect(container.querySelector("h3")?.textContent).toBe("Latest import failed");
-  expect(container.querySelector('a[href="#analytics-sync-runs"]')?.textContent).toBe("Review import");
+  expect(container.querySelector('a[href="/analytics?section=data-health#analytics-sync-runs"]')?.textContent).toBe("Review import");
+});
+
+it("keeps period links on the current section with its scope", () => {
+  const command = buildAnalyticsCommandCenter(baseInput);
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(<AnalyticsCommandCenterView command={command} section="trends" search="?section=trends&artist=artist-a&period=7d" />);
+  const periodLinks = [...container.querySelectorAll('nav[aria-label="Reporting period"] a')].map((link) => link.getAttribute("href"));
+  expect(periodLinks).toContain("/analytics?section=trends&artist=artist-a&period=30d");
+  expect(periodLinks.every((href) => href?.startsWith("/analytics?section=trends&artist=artist-a&period=") && !href.includes("#"))).toBe(true);
+  expect(container.querySelector('nav[aria-label="Reporting period"] a[aria-current="true"]')?.getAttribute("href")).toBe("/analytics?section=trends&artist=artist-a&period=7d");
 });
 
 
@@ -659,7 +669,7 @@ it("keeps the overview warning and scoped Data Health link visible while reconci
     expect(notice.querySelector(":scope > div")?.textContent).toContain("Artist totals and recommendations are withheld");
     const link = notice.querySelector("a")!;
     expect(link.textContent).toBe("Open Data Health");
-    expect(link.getAttribute("href")).toBe("#data-health");
+    expect(link.getAttribute("href")).toBe("/analytics?section=data-health&artist=artist-a&release=release-a&platform=spotify&period=7d");
     expect(link.closest("details")).toBeNull();
     const metric = [...container.querySelectorAll("summary")].find((node) => node.textContent?.startsWith("Selected recording · reported daily streams"));
     expect(metric).toBeDefined();

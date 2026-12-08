@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ANALYTICS_SECTIONS,
+  analyticsHashHref,
   analyticsSectionHref,
   analyticsSyncRunsHref,
   parseAnalyticsSection,
@@ -46,6 +47,27 @@ describe("analytics workspace section contract", () => {
     expect(analyticsSyncRunsHref(current)).toBe(
       "/analytics?artist=artist-a&release=release-a&platform=spotify&period=30d&section=data-health#analytics-sync-runs",
     );
+  });
+
+  it("resolves legacy hash links to the section view that now owns them", () => {
+    const scoped = (hash: string, section = "overview") =>
+      new URL(`https://suite.test/analytics?section=${section}&artist=artist-a&period=30d${hash}`);
+    expect(analyticsHashHref(scoped("#trends"), "overview")).toBe("/analytics?section=trends&artist=artist-a&period=30d");
+    expect(analyticsHashHref(new URL("https://suite.test/analytics#data-health"), "overview")).toBe("/analytics?section=data-health");
+    expect(analyticsHashHref(scoped("#analytics-sync-runs"), "overview")).toBe(
+      "/analytics?section=data-health&artist=artist-a&period=30d#analytics-sync-runs",
+    );
+    expect(analyticsHashHref(scoped("#native-music-heading", "data-health"), "data-health")).toBe(
+      "/analytics?section=overview&artist=artist-a&period=30d#native-music-heading",
+    );
+  });
+
+  it("leaves in-section, unknown and malformed anchors to the browser", () => {
+    expect(analyticsHashHref(new URL("https://suite.test/analytics?section=data-health#analytics-sync-runs"), "data-health")).toBeNull();
+    expect(analyticsHashHref(new URL("https://suite.test/analytics?section=trends#trends"), "trends")).toBeNull();
+    expect(analyticsHashHref(new URL("https://suite.test/analytics#main-content"), "overview")).toBeNull();
+    expect(analyticsHashHref(new URL("https://suite.test/analytics#%E0%A4%A"), "overview")).toBeNull();
+    expect(analyticsHashHref(new URL("https://suite.test/analytics"), "overview")).toBeNull();
   });
 });
 

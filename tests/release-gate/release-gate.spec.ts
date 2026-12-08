@@ -604,7 +604,7 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
   const renderLifecycleWarnings = captureRenderLifecycleWarnings(page);
 
   await page.goto("/analytics", { waitUntil: "domcontentloaded" });
-  const analyticsSections = page.getByRole("navigation", { name: "Jump to analytics section" });
+  const analyticsSections = page.getByRole("navigation", { name: "Analytics sections" });
   await expect(analyticsSections).toBeVisible();
 
   const operations = page.locator("details").filter({ has: page.getByRole("heading", { name: "Royalties, campaigns, and tasks", exact: true }) });
@@ -619,7 +619,7 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
     await expect(operations.locator(".recharts-responsive-container")).toHaveCount(0);
   }
 
-  // One vertical report: each jump link scrolls to its section without reloading the page.
+  // One section per view: each link loads its own URL, marks itself current and moves focus to the section heading.
   const expected = [
     ["Overview", "overview", () => page.locator("#overview").getByRole("heading", { level: 2 }).first()],
     ["Trends", "trends", () => page.getByRole("heading", { name: "Trends", exact: true })],
@@ -629,11 +629,18 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
     ["Forecast", "forecast", () => page.locator("#forecast").getByRole("heading", { name: "No forecast for this scope", exact: true }).or(page.getByRole("button", { name: "Cumulative streams", exact: true }))],
     ["Data Health", "data-health", () => page.getByRole("heading", { name: "Analytics data health", exact: true })],
   ] as const;
+  const sectionIds = expected.map(([, section]) => section);
 
   for (const [label, section, clientIslandReady] of expected) {
     await analyticsSections.getByRole("link", { name: label, exact: true }).click();
-    await expect.poll(() => new URL(page.url()).hash).toBe(`#${section}`);
-    await expect(page.locator(`#${section}`)).toBeInViewport();
+    await page.waitForURL((url) => url.searchParams.get("section") === section);
+    await expect(analyticsSections.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(analyticsSections.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator(`#${section}`)).toBeVisible();
+    for (const other of sectionIds.filter((id) => id !== section)) {
+      await expect(page.locator(`#${other}`)).toHaveCount(0);
+    }
+    await expect(page.locator(`#analytics-${section}-heading`)).toBeFocused();
     await expect(clientIslandReady()).toBeVisible();
     if (section === "data-health") {
       await expect(page.getByText("Complete batched evidence: 1,832 rows reviewed.")).toBeVisible();
@@ -641,6 +648,14 @@ test("analytics-workspace-hierarchy", async ({ page }) => {
       await expect(page.getByRole("button", { name: "keep separate", exact: true }).first()).toBeEnabled();
     }
   }
+
+  // Back returns to the previous section view; legacy hash links resolve to the section that owns them.
+  await page.goBack();
+  await page.waitForURL((url) => url.searchParams.get("section") === "forecast");
+  await expect(page.locator("#forecast")).toBeVisible();
+  await page.goto("/analytics#analytics-sync-runs", { waitUntil: "domcontentloaded" });
+  await page.waitForURL((url) => url.searchParams.get("section") === "data-health" && url.hash === "#analytics-sync-runs");
+  await expect(page.locator("#analytics-sync-runs")).toBeVisible();
 
   expect(renderLifecycleWarnings).toEqual([]);
 });

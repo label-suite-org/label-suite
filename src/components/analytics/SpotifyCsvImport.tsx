@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { LatestSpotifyAudienceImport } from "../../server/spotify-analytics-import";
 
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { FieldLabel } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 type Artist = { id: string; name: string };
 
@@ -106,10 +107,9 @@ export default function SpotifyCsvImport({ artists, latestImports }: Props) {
   }
 
   return <section className="space-y-5 border-t border-[var(--border)] pt-6" aria-labelledby="spotify-csv-import-heading" aria-busy={busy}>
-    <div>
-      <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Manual source evidence</p>
-      <h2 id="spotify-csv-import-heading" className="mt-1 text-xl font-semibold">Spotify audience timeline import</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Import a Spotify for Artists — Audience timeline CSV for one artist. This stays separate from automated Analytics Data Health evidence.</p>
+    <div className="space-y-1">
+      <h3 id="spotify-csv-import-heading" className="text-lg font-semibold tracking-tight">Spotify audience timeline import</h3>
+      <p className="max-w-prose text-sm text-muted-foreground">Import a Spotify for Artists — Audience timeline CSV for one artist. This stays separate from automated Analytics Data Health evidence.</p>
     </div>
 
     <div className="border border-[var(--border)] p-4">
@@ -120,36 +120,42 @@ export default function SpotifyCsvImport({ artists, latestImports }: Props) {
       </ul>
     </div>
 
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="space-y-2">
-        <label htmlFor="spotify-import-artist" className="text-sm font-medium">Artist</label>
-        <NativeSelect id="spotify-import-artist" value={artistId} disabled={busy} onChange={(event) => invalidatePreview(event.target.value)} className="w-full border border-[var(--border)] bg-transparent px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50">
-          <option value="">Select artist</option>
-          {artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.name}</option>)}
-        </NativeSelect>
+    <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+      <div className="min-w-0 space-y-2">
+        <FieldLabel htmlFor="spotify-import-artist">Artist</FieldLabel>
+        <Select
+          id="spotify-import-artist"
+          aria-label="Artist"
+          placeholder="Select artist"
+          value={artistId}
+          disabled={busy}
+          className="w-full max-md:h-11"
+          options={[{ value: "", label: "Select artist" }, ...artists.map((artist) => ({ value: artist.id, label: artist.name }))]}
+          onValueChange={(value) => invalidatePreview(value ?? "")}
+        />
       </div>
-      <div className="space-y-2">
-        <label htmlFor="spotify-import-file" className="text-sm font-medium">Audience timeline CSV</label>
-        <Input id="spotify-import-file" type="file" accept=".csv,text/csv,application/csv" disabled={busy} onChange={(event) => invalidatePreview(artistId, event.target.files?.[0] ?? null)} className="block w-full border border-[var(--border)] px-3 py-2 text-sm file:mr-3 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:cursor-not-allowed disabled:opacity-50" />
+      <div className="min-w-0 space-y-2">
+        <FieldLabel htmlFor="spotify-import-file">Audience timeline CSV</FieldLabel>
+        <Input id="spotify-import-file" type="file" accept=".csv,text/csv,application/csv" disabled={busy} onChange={(event) => invalidatePreview(artistId, event.target.files?.[0] ?? null)} className="max-md:h-11" />
       </div>
     </div>
 
     <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" type="button" onClick={previewFile} disabled={!canPreview} className="rounded border border-[var(--border)] px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
+      <Button variant="outline" type="button" onClick={previewFile} disabled={!canPreview} className="max-md:min-h-11">
         {state.kind === "previewing" ? "Previewing file…" : "Preview file"}
       </Button>
       <p className="text-sm text-muted-foreground" role="status">{busy ? "Request in progress. File and artist selection are locked." : "Preview before importing so the selected file and SHA-256 can be verified."}</p>
     </div>
 
     {state.kind === "ready" && <div className="border border-[var(--border)] p-4" role="status">
-      <h3 className="font-medium">Preview ready</h3>
+      <h4 className="font-medium">Preview ready</h4>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <Fact label="File" value={state.preview.fileName} />
         <Fact label="Rows" value={`${state.preview.rowCount.toLocaleString()} daily rows`} />
         <Fact label="Coverage" value={`${state.preview.dateFrom} to ${state.preview.dateThrough}`} />
         <Fact label="SHA-256" value={state.preview.sha256} />
       </dl>
-      <Button variant="outline" data-action="apply" type="button" onClick={applyFile} disabled={busy} className="mt-4 rounded border border-[var(--border)] px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">Import this file</Button>
+      <Button data-action="apply" type="button" onClick={applyFile} disabled={busy} className="mt-4 max-md:min-h-11">Import this file</Button>
     </div>}
 
     {state.kind === "applying" && <div className="border border-[var(--border)] p-4" role="status">Importing the previewed file…</div>}
@@ -157,7 +163,7 @@ export default function SpotifyCsvImport({ artists, latestImports }: Props) {
     {state.kind === "error" && <p className="border border-red-500/40 bg-red-500/10 p-3 text-sm" role="alert">{state.message}</p>}
 
     <div className="space-y-3">
-      <h3 className="font-medium">Latest manual Spotify source evidence</h3>
+      <h4 className="font-medium">Latest manual Spotify source evidence</h4>
       {evidence.length === 0 ? <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">No manual Spotify audience imports recorded yet.</p> : <div className="overflow-x-auto border border-[var(--border)]" role="region" tabIndex={0} aria-label="Latest manual Spotify audience imports">
         <table className="w-full text-left text-sm">
           <thead><tr className="border-b border-[var(--border)] text-muted-foreground"><th className="p-3">Artist</th><th>Reporting through</th><th>File</th><th>Rows</th><th>Imported</th><th>SHA-256</th></tr></thead>

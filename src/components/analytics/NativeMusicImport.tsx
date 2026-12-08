@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { z } from "zod";
+import { Button } from "../ui/button";
+import { FieldLabel } from "../ui/field";
+import { Input } from "../ui/input";
+import { Select } from "../ui/select";
 
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
 const previewSchema = z.object({
@@ -52,21 +56,41 @@ export default function NativeMusicImport({ artists, selectedArtistId }: { artis
     finally { setBusy(false); }
   }
 
-  return <section className="space-y-3 border-t pt-6" aria-labelledby="native-music-import-heading" aria-busy={busy}>
-    <h2 id="native-music-import-heading" className="text-xl font-semibold">Native music snapshot import</h2>
-    <p className="text-sm text-muted-foreground">These song totals refresh only when you import a new capture. Reloading Analytics reads saved data; it does not fetch new numbers from Spotify for Artists or Apple Music for Artists.</p>
-    <p className="text-sm text-muted-foreground">Use a prepared snapshot JSON from a signed-in artist dashboard, with exact reporting dates, capture time, worldwide scope and provider song IDs. Provider CSV files are not supported here. Review the artist, dates and song sum before saving in the current workspace.</p>
-    <label className="block">Label Suite artist
-      <select className="mt-1 block w-full max-w-sm border bg-transparent p-2" value={artistId} disabled={busy} onChange={(event) => { setArtistId(event.target.value); setPreview(null); setMessage(""); setError(""); }}>
-        <option value="">Choose artist</option>{artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.name}</option>)}
-      </select>
-    </label>
-    <label className="block">Native snapshot file
-      <input type="file" accept=".json,application/json" disabled={busy} className="mt-1 block w-full max-w-full text-sm" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null); setMessage(""); setError(""); }} />
-    </label>
-    <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={busy || !file || !artistId} onClick={() => void submit("preview")}>Preview native snapshot</button>
-    {preview && <div className="space-y-2 rounded border p-3">
-      <p>{preview.artistName} · {preview.provider.replaceAll("_", " ")}</p>
+  return <section className="space-y-4 border-t border-border pt-6" aria-labelledby="native-music-import-heading" aria-busy={busy}>
+    <div className="space-y-2">
+      <h3 id="native-music-import-heading" className="text-lg font-semibold tracking-tight">Native music snapshot import</h3>
+      <p className="max-w-prose text-sm text-muted-foreground">These song totals refresh only when you import a new capture. Reloading Analytics reads saved data; it does not fetch new numbers from Spotify for Artists or Apple Music for Artists.</p>
+      <p className="max-w-prose text-sm text-muted-foreground">Use a prepared snapshot JSON from a signed-in artist dashboard, with exact reporting dates, capture time, worldwide scope and provider song IDs. Provider CSV files are not supported here. Review the artist, dates and song sum before saving in the current workspace.</p>
+    </div>
+    <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+      <div className="min-w-0 space-y-2">
+        <FieldLabel htmlFor="native-music-artist">Label Suite artist</FieldLabel>
+        <Select
+          id="native-music-artist"
+          aria-label="Label Suite artist"
+          placeholder="Choose artist"
+          value={artistId}
+          disabled={busy}
+          className="w-full max-md:h-11"
+          options={[{ value: "", label: "Choose artist" }, ...artists.map((artist) => ({ value: artist.id, label: artist.name }))]}
+          onValueChange={(value) => { setArtistId(value ?? ""); setPreview(null); setMessage(""); setError(""); }}
+        />
+      </div>
+      <div className="min-w-0 space-y-2">
+        <FieldLabel htmlFor="native-music-file">Native snapshot file</FieldLabel>
+        <Input
+          id="native-music-file"
+          type="file"
+          accept=".json,application/json"
+          disabled={busy}
+          className="max-md:h-11"
+          onChange={(event) => { setFile(event.target.files?.[0] ?? null); setPreview(null); setMessage(""); setError(""); }}
+        />
+      </div>
+    </div>
+    <Button type="button" variant="outline" className="max-md:min-h-11" disabled={busy || !file || !artistId} onClick={() => void submit("preview")}>Preview native snapshot</Button>
+    {preview && <div className="max-w-prose space-y-2 rounded-lg border border-border p-4 text-sm">
+      <p className="font-medium">{preview.artistName} · {preview.provider.replaceAll("_", " ")}</p>
       {preview.periodKind === "all_time" && <p>All-time totals reported by the provider{preview.dateThrough ? `, through ${preview.dateThrough}.` : ". Reporting cutoff not stated by the provider."}</p>}
       {preview.periodKind === "daily" && <p>Daily song observations. Missing dates remain unknown in day, week and month views.</p>}
       {preview.dateFrom && preview.dateThrough && <p>Reporting window: {preview.dateFrom}–{preview.dateThrough} · Worldwide</p>}
@@ -74,10 +98,10 @@ export default function NativeMusicImport({ artists, selectedArtistId }: { artis
       <p>Song sum: {preview.total === null ? "Unknown" : preview.total.toLocaleString("en-US")} {preview.metric === "audio_streams" ? "audio streams" : "plays"}</p>
       {preview.artistTotal !== null && <p>Separate artist rollup: {preview.artistTotal.toLocaleString("en-US")} plays. It may differ from the song sum; neither figure is adjusted.</p>}
       <p>Import into {artists.find((artist) => artist.id === artistId)?.name}.</p>
-      <button type="button" className="rounded border px-3 py-2" disabled={busy} onClick={() => void submit("apply")}>Import this native snapshot</button>
+      <Button type="button" className="max-md:min-h-11" disabled={busy} onClick={() => void submit("apply")}>Import this native snapshot</Button>
     </div>}
-    {error && <p role="alert">{error}</p>}
-    <p role="status">{message}</p>
-    <a href={overviewHref} className="inline-block text-sm underline">Review saved captures in Overview</a>
+    {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
+    <p role="status" className="text-sm">{message}</p>
+    <a href={overviewHref} className="inline-flex min-h-8 items-center text-sm underline underline-offset-2 max-md:min-h-11">Review saved captures in Overview</a>
   </section>;
 }

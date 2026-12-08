@@ -23,14 +23,17 @@ export default function SyncRunsLog({ runs }: Props) {
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[var(--muted-foreground)]">
           {runs.length} total runs
         </p>
         {runs.length > 10 && (
           <Button
+            type="button"
+            variant="outline"
             onClick={() => setShowAll((s) => !s)}
-            className="text-xs text-[var(--foreground)] underline underline-offset-2"
+            aria-expanded={showAll}
+            className="max-md:min-h-11"
           >
             {showAll ? "Show last 10" : `Show all ${runs.length}`}
           </Button>
