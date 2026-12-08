@@ -24,6 +24,8 @@
     "build": "astro build",
     "check": "node --max-old-space-size=4096 node_modules/astro/bin/astro.mjs check",
     "deps:ci": "node scripts/npm-ci.mjs",
+    "design:rules": "node scripts/design-rules.mjs",
+    "design:tokens": "node scripts/design-tokens.mjs",
     "ci": "npm test -- --maxWorkers=2 --exclude scripts/sisense-browser-contract.test.ts && npm exec vitest run scripts/sisense-browser-contract.test.ts -- --maxWorkers=1 && npm run db:check && npm run check && npm run build",
     "ci:local": "node scripts/ci-local.mjs",
     "preview": "astro preview",
