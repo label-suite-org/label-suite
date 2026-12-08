@@ -190,7 +190,7 @@ export function RoleManager({
       {creditRoles.length > 0 && (
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
             Credits
             <span className="text-xs font-normal text-muted-foreground/60">({creditRoles.length} line{creditRoles.length === 1 ? "" : "s"})</span>
           </h3>
@@ -204,7 +204,7 @@ export function RoleManager({
       {creditRoles.length === 0 && (
         <div className="mb-4">
           <h3 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
             Credits
             <span className="text-xs font-normal text-muted-foreground/60">(0)</span>
           </h3>
