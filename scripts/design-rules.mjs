@@ -1,0 +1,86 @@
+// Mechanical checks for the DESIGN.md Do's and Don'ts.
+// Existing violations are listed in design-rules-baseline.json; counts may only move with the code.
+// `node scripts/design-rules.mjs` checks; `--write` records the current counts as the baseline.
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
+
+export const RULES = {
+  "off-brand-hue": {
+    pattern: /\b(?:violet|purple|indigo|fuchsia)-\d{2,3}\b/g,
+    fix: "Use the semantic tokens (primary, accent) instead of violet/purple/indigo/fuchsia classes.",
+  },
+  "native-confirm": {
+    pattern: /\bwindow\.confirm\(|!\s*confirm\(/g,
+    fix: "Confirm with AlertDialog and return focus to the trigger.",
+  },
+  "uppercase-label": {
+    pattern: /\buppercase\b/g,
+    fix: "Use sentence-case headings and labels from the type scale.",
+  },
+  "locale-default-format": {
+    pattern: /\.toLocale(?:Date|Time)?String\(\s*\)/g,
+    fix: "Format with the shared helpers; the server and the browser use different default locales.",
+  },
+  "arbitrary-text-size": {
+    pattern: /\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g,
+    fix: "Use a type-scale class (text-xs, text-sm, ...) instead of an arbitrary size.",
+  },
+};
+
+const SCAN_ROOTS = ["src/components", "src/pages", "src/layouts"];
+const EXCLUDED = [/\.test\.[cm]?[jt]sx?$/, /\.stories\.[jt]sx?$/, /^src\/components\/press\//, /^src\/pages\/api\//];
+
+function uiFiles() {
+  return SCAN_ROOTS.flatMap((dir) =>
+    readdirSync(`${root}${dir}`, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && /\.(?:tsx?|astro)$/.test(entry.name))
+      .map((entry) => `${entry.parentPath.slice(root.length)}/${entry.name}`)
+      .filter((path) => !EXCLUDED.some((pattern) => pattern.test(path))),
+  ).sort();
+}
+
+/** `{ rule: { file: count } }` for every rule, files sorted. */
+export function scanViolations() {
+  const result = Object.fromEntries(Object.keys(RULES).map((rule) => [rule, {}]));
+  for (const file of uiFiles()) {
+    const source = readFileSync(`${root}${file}`, "utf8");
+    for (const [rule, { pattern }] of Object.entries(RULES)) {
+      const count = source.match(pattern)?.length ?? 0;
+      if (count) result[rule][file] = count;
+    }
+  }
+  return result;
+}
+
+export function readBaseline() {
+  return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
+}
+
+/** Human-readable differences between the scan and the baseline. */
+export function compareWithBaseline(actual, baseline) {
+  const problems = [];
+  for (const [rule, { fix }] of Object.entries(RULES)) {
+    const files = new Set([...Object.keys(actual[rule] ?? {}), ...Object.keys(baseline[rule] ?? {})]);
+    for (const file of [...files].sort()) {
+      const now = actual[rule]?.[file] ?? 0;
+      const allowed = baseline[rule]?.[file] ?? 0;
+      if (now > allowed) problems.push(`${rule}: ${file} has ${now}, baseline allows ${allowed}. ${fix}`);
+      if (now < allowed) problems.push(`${rule}: ${file} now has ${now}, below its baseline of ${allowed}. Lower the baseline with npm run design:rules -- --write.`);
+    }
+  }
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const actual = scanViolations();
+  if (process.argv.includes("--write")) {
+    writeFileSync(BASELINE_PATH, `${JSON.stringify(actual, null, 2)}\n`);
+  } else {
+    const problems = compareWithBaseline(actual, readBaseline());
+    for (const problem of problems) console.error(problem);
+    if (problems.length) process.exitCode = 1;
+  }
+}
