@@ -13,7 +13,7 @@ const avatarStyles = [
   "bg-[#194d44] text-white",
   "bg-[#7c2d12] text-white",
   "bg-[#1e3a8a] text-white",
-  "bg-[#4c1d95] text-white",
+  "bg-primary text-primary-foreground",
   "bg-[#365314] text-white",
 ];
 

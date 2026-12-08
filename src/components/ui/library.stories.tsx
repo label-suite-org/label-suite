@@ -132,8 +132,10 @@ export const Foundations: Story = {
           ))}
         </div>
         <p className="text-sm text-muted-foreground">
-          Swatches read the shared stylesheet directly. Pair each surface with
-          its foreground token; do not invent a palette for a page.
+          Swatches read the shared stylesheet directly. The restrained blue
+          accent marks the principal action, selection and keyboard focus on
+          cool-neutral surfaces. Pair each surface with its foreground token;
+          do not invent a palette for a page.
         </p>
       </section>
       <section className="space-y-4 border-t pt-6">

@@ -23,7 +23,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const BUCKET_COLORS: Record<string, string> = {
   marketing: "bg-blue-500",
-  a_and_r: "bg-purple-500",
+  a_and_r: "bg-chart-4",
   digital: "bg-cyan-500",
   manufacturing: "bg-orange-500",
   publicity: "bg-pink-500",

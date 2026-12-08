@@ -174,7 +174,7 @@ function rollupLines(lines: Line[]) {
 }
 
 function bucketDot(group: string) {
-  if (group.includes("marketing")) return "bg-violet-500";
+  if (group.includes("marketing")) return "bg-primary";
   if (group.includes("contingency")) return "bg-amber-500";
   if (group.includes("production")) return "bg-sky-500";
   return "bg-neutral-400";

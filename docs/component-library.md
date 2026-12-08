@@ -17,7 +17,9 @@ migrated or owner-approved. The governing layout rules remain in `DESIGN.md`.
   `primary` identifies the principal action or selection. Use semantic colors,
   not page-specific hex values or status palettes.
 - Controls use `rounded-lg` (8 px at the current base radius). Status badges
-  use `rounded-md`. The base radius and accent remain reviewable together.
+  use `rounded-md`. The base radius remains reviewable. The restrained blue
+  accent (`primary`, `ring`, `accent`) is owner-approved as of 8 December 2026;
+  see [design-language.md](design-language.md) for its contrast record.
 - Input, Select and ordinary Button share a 32 px height. Use existing Button
   sizes deliberately; multiline rows must use automatic height. Do not shrink
   hit targets with local overrides. Input text is 16 px on phones to avoid zoom.

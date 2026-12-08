@@ -14,7 +14,7 @@ const STATUS_STYLES: Record<string, string> = {
   review: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
   sent: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
   signed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
-  filed: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300",
+  filed: "bg-accent text-accent-foreground",
   archived: "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
 };
 

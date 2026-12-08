@@ -70,6 +70,22 @@ These values describe the baseline, not new visual approval.
 - `success`, `warning`, `destructive`: labelled outcomes and problems.
 - `sidebar` and related tokens: the shared navigation surface.
 
+The accent is a restrained blue, owner-approved on 8 December 2026 in place of
+the earlier violet. `primary`, `ring`, `sidebar-primary` and `sidebar-ring`
+share it; `accent` is its pale selection tint. Neutral surfaces, text and
+borders are untinted or cool grey, never violet. Text selection uses a light
+wash of `primary`. Each theme meets these contrast minimums:
+
+| Pair | Light | Dark | Minimum |
+| --- | --- | --- | --- |
+| `primary-foreground` on `primary` | 6.1:1 | 8.4:1 | 4.5:1 |
+| `primary` as text on `background` | 5.7:1 | 9.2:1 | 4.5:1 |
+| `accent-foreground` on `accent` | 6.8:1 | 12.0:1 | 4.5:1 |
+| `ring` on `background` / `card` | 5.7 / 6.1:1 | 9.2 / 8.4:1 | 3:1 |
+
+Do not hard-code `violet-`, `purple-` or `indigo-` classes or accent hex values;
+use these tokens when a status or category needs the accent.
+
 Always pair foreground and background roles. Badge text must name the state;
 colour alone cannot distinguish it. Light and dark use the same roles and
 structure. Public artist press pages can retain their separate editorial style.

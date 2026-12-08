@@ -191,7 +191,7 @@ export default function BudgetLineTable({ lines, varianceRequests, canDecideVari
         <LineSection
           title="Marketing (STEM review on key lines)"
           lines={marketingLines}
-          accent="bg-violet-500"
+          accent="bg-primary"
           viewMode={viewMode}
           varianceRequests={varianceRequests}
           onChanged={onChanged}
@@ -548,7 +548,7 @@ function LineRow({
               : l.status === "approved"
                 ? "bg-emerald-100 text-emerald-700"
                 : l.status === "paid"
-                  ? "bg-violet-100 text-violet-700"
+                  ? "bg-accent text-accent-foreground"
                   : "bg-muted text-muted-foreground"
           }`}>
             {isLocked ? "Locked" : l.status ?? "pending"}

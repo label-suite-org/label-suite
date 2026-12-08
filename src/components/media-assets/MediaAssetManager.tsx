@@ -20,7 +20,7 @@ const APPROVAL_STYLES: Record<string, string> = {
 const DELIVERY_STYLES: Record<string, string> = {
   delivered: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
   sent: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  queued: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300",
+  queued: "bg-accent text-accent-foreground",
   not_sent: "bg-muted text-muted-foreground",
 };
 

@@ -44,11 +44,14 @@ tokens from `src/styles/global.css`; no page-owned font, palette or radius theme
 Geist is the incumbent shared font. Use normal readable text sizes and restrained
 headings, not oversize dashboard slogans or pervasive uppercase labels.
 
-The working baseline is white surfaces, quiet neutral dividers, modest component
-corners and a restrained blue selection/focus accent from the existing Catalog
-and Campaign studies. The exact accent and corner scale remain reviewable;
-these details are not newly owner-approved. Artwork supplies personality.
-Dark mode, where explicitly selected, must keep the same structure and semantics.
+The working baseline is white surfaces, quiet cool-neutral dividers, modest
+component corners and a restrained blue selection/focus accent from the existing
+Catalog and Campaign studies. The owner approved that blue as the suite accent on
+8 December 2026: `--primary`, `--ring` and the selected-navigation `--accent`
+in `src/styles/global.css` are the only source of its values, and neutrals stay
+untinted or cool rather than violet. The corner scale remains reviewable; it is
+not newly owner-approved. Artwork supplies personality. Dark mode, where
+explicitly selected, must keep the same structure and semantics.
 
 Use `Button` default for the principal action, outline/secondary for supporting
 actions and ghost for navigation/row controls. A multiline selectable row needs
