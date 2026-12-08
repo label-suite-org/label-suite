@@ -92,5 +92,5 @@ function pctOfMax(values: number[], current: number): number {
 
 function formatCurrency(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 }

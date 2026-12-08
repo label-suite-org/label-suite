@@ -3,6 +3,7 @@ import type { AnalyticsDataQualityReport, AnalyticsDuplicateDisposition, Analyti
 
 import { Button } from "@/components/ui/button";
 import { formatUtcDate, formatUtcDateTime } from "../../lib/utc-format";
+import { formatNumber } from "../../lib/numbers";
 const duplicateReasonLabels: Record<AnalyticsDuplicateReason, string> = {
   same_source_identity: "Same source identity",
   same_isrc: "Same ISRC",
@@ -81,7 +82,7 @@ export default function AnalyticsDataQuality({ report }: { report: AnalyticsData
           <thead><tr className="border-b border-[var(--border)] text-muted-foreground"><th className="p-3">Raw file / hash</th><th>Rows</th><th>Requested grain / range</th><th>Storage</th></tr></thead>
           <tbody>{report.currentRun.rawFiles.map((file) => <tr key={file.id} className="border-b border-[var(--border)] align-top">
             <td className="p-3"><p>{file.fileName}</p><p className="mt-1 break-all text-xs text-muted-foreground">SHA-256: {file.sha256}</p></td>
-            <td>{file.rowCount.toLocaleString()} · {formatBytes(file.byteSize)}</td>
+            <td>{formatNumber(file.rowCount)} · {formatBytes(file.byteSize)}</td>
             <td>{file.requestedAggregation ?? "Unknown"} · {file.requestedDateRange ?? "Unknown"}</td>
             <td><p>{file.storageStatus}</p><p className="mt-1 break-all text-xs text-muted-foreground">{file.storageBucket && file.storageKey ? `${file.storageBucket}/${file.storageKey}` : "Local only"}</p></td>
           </tr>)}</tbody>

@@ -9,6 +9,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { formatNumber } from "@/lib/numbers";
 // ── Historical data: Spotify for Artists, Jan 2024 – Jun 2026 ────────────────
 const HIST_MONTHS = ["2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06"];
 const HIST = {
@@ -28,7 +29,7 @@ const DEFAULT_PARAMS = {
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const fmt = (n: number | null) => n == null ? "—" : n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(0)+"k" : Math.round(n).toLocaleString();
+const fmt = (n: number | null) => n == null ? "—" : n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(0)+"k" : formatNumber(Math.round(n));
 const fmtM = (s: string | null) => { if (!s) return ""; const [y,m]=s.split("-"); const names=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return `${names[+m-1]} '${y.slice(2)}`; };
 const avg = (arr: number[]) => arr.reduce((a,b)=>a+b,0)/arr.length;
 
@@ -109,7 +110,7 @@ function Slider({ label, value, min, max, step=1, unit="", onChange, format }: {
     <div className="mb-3">
       <div className="flex justify-between items-baseline mb-1">
         <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-        <span className="text-sm font-bold text-foreground">{format ? format(value) : value.toLocaleString()}{unit}</span>
+        <span className="text-sm font-bold text-foreground">{format ? format(value) : formatNumber(value)}{unit}</span>
       </div>
       <div className="relative h-1.5 cursor-pointer rounded-full bg-border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
         <div className="absolute left-0 h-full bg-primary rounded-full pointer-events-none" style={{ width: pct+"%" }} />
@@ -248,7 +249,7 @@ export default function TrueBlueForecast() {
           Latest values · {addedMonths.length ? `${fmtM(addedMonths[addedMonths.length - 1].month)} browser entry` : "Jun 2026 baseline"}
         </h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <KPI value={fmt(latestActual?.foll ?? null)} label="Followers" sub={`+${params.foll_pace.toLocaleString()}/mo forecast`} />
+          <KPI value={fmt(latestActual?.foll ?? null)} label="Followers" sub={`+${formatNumber(params.foll_pace)}/mo forecast`} />
           <KPI value={fmt(latestActual?.mal ?? null)} label="Monthly active listeners" sub="plateaued ~42k" />
           <KPI value={fmt(latestActual?.ml ?? null)} label="Monthly listeners" />
           <KPI value={fmt(latestActual?.cum ?? null)} label="Cumulative streams" highlight />
@@ -353,13 +354,13 @@ export default function TrueBlueForecast() {
           </div>
           <div className="bg-card border border-border rounded-2xl p-4">
             <div className="font-extrabold text-sm mb-3">Followers</div>
-            <Slider label="Monthly growth pace" value={params.foll_pace} min={100} max={1500} step={10} onChange={v=>setP("foll_pace",v)} format={v=>"+"+v.toLocaleString()+"/mo"} />
+            <Slider label="Monthly growth pace" value={params.foll_pace} min={100} max={1500} step={10} onChange={v=>setP("foll_pace",v)} format={v=>"+"+formatNumber(v)+"/mo"} />
             <Slider label="Low band (× pace)" value={params.foll_low_mult} min={0.3} max={0.95} step={0.05} onChange={v=>setP("foll_low_mult",v)} format={v=>v.toFixed(2)+"×"} />
             <Slider label="High band (× pace)" value={params.foll_high_mult} min={1.05} max={2.5} step={0.05} onChange={v=>setP("foll_high_mult",v)} format={v=>v.toFixed(2)+"×"} />
           </div>
           <div className="bg-card border border-border rounded-2xl p-4">
             <div className="font-extrabold text-sm mb-3">Monthly active listeners</div>
-            <Slider label="Monthly growth" value={params.mal_growth} min={-500} max={3000} step={50} onChange={v=>setP("mal_growth",v)} format={v=>(v>=0?"+":"")+v.toLocaleString()+"/mo"} />
+            <Slider label="Monthly growth" value={params.mal_growth} min={-500} max={3000} step={50} onChange={v=>setP("mal_growth",v)} format={v=>(v>=0?"+":"")+formatNumber(v)+"/mo"} />
             <Slider label="Tour uplift" value={params.mal_tour_uplift} min={0} max={80} unit="%" onChange={v=>setP("mal_tour_uplift",v)} />
           </div>
           <div className="bg-card border border-border rounded-2xl p-4">

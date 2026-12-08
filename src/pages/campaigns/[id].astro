@@ -30,6 +30,7 @@ import { CampaignContextRail, CampaignWorkingTasks, CampaignWorkspaceNavigation 
 import { listCampaignOpenTasks } from "../../server/campaign-next-steps";
 import { campaignIsClosed, campaignNextStep } from "../../lib/campaign-next-step";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
+import { formatNumber } from "../../lib/numbers";
 import {
   getCampaignOutreachFeatureAvailability,
   getCampaignOutreachWorkspace,
@@ -204,11 +205,11 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
         <div class="p-4 border border-border rounded-xl bg-card space-y-3">
           <div class="flex items-center justify-between text-sm">
             <span class="text-muted-foreground">Planned</span>
-            <span class="font-medium">{campaign.budget_planned?.toLocaleString() ?? "—"} DKK</span>
+            <span class="font-medium">{campaign.budget_planned == null ? "—" : formatNumber(campaign.budget_planned)} DKK</span>
           </div>
           <div class="flex items-center justify-between text-sm">
             <span class="text-muted-foreground">Actual</span>
-            <span class="font-medium">{campaign.budget_actual?.toLocaleString() ?? "—"} DKK</span>
+            <span class="font-medium">{campaign.budget_actual == null ? "—" : formatNumber(campaign.budget_actual)} DKK</span>
           </div>
           {campaign.budget_planned && campaign.budget_planned > 0 && (
             <>

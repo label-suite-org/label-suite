@@ -13,6 +13,8 @@ import { formatCoverageMoney } from "../components/funding/money";
 import { Badge } from "../components/ui/badge";
 import { buttonVariants } from "../components/ui/button";
 import { summarizeReleaseBlockers } from "../server/dashboard-presentation";
+import { formatUtcDate, formatUtcDateTime } from "../lib/utc-format";
+import { formatNumber } from "../lib/numbers";
 
 const orgId = Astro.locals.orgId!;
 const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows }, todayHubData, grantDeadlines, grantsWorklist, fundingCoverage, deliveryIssues] = await Promise.all([
@@ -66,7 +68,7 @@ const blockedReleaseGroups = [
                     <p class="mt-1 break-words text-xs text-muted-foreground">{owner}{context ? ` · ${context}` : ""}</p>
                     {task.due_date && (
                       <p class:list={["mt-1 text-xs", task.is_overdue ? "font-medium text-destructive" : "text-muted-foreground"]}>
-                        {task.is_overdue ? "Overdue · " : "Due "}<time datetime={task.due_date}>{new Date(`${task.due_date}T00:00:00`).toLocaleDateString()}</time>
+                        {task.is_overdue ? "Overdue · " : "Due "}<time datetime={task.due_date}>{formatUtcDate(task.due_date) ?? "—"}</time>
                       </p>
                     )}
                     {task.next_action && <p class="mt-2 break-words">{task.next_action}</p>}
@@ -181,7 +183,7 @@ const blockedReleaseGroups = [
                 {event.city ? ` · ${event.city}` : ""}
               </p>
               <p class="mt-1 text-xs text-muted-foreground">
-                {new Date(`${event.start_date}T00:00:00`).toLocaleDateString()}
+                {formatUtcDate(event.start_date) ?? "—"}
               </p>
             </a>
           ))}
@@ -203,7 +205,7 @@ const blockedReleaseGroups = [
                 <div>
                   <p class="text-sm font-semibold">{week.label}</p>
                   <p class="mt-1 text-xs text-muted-foreground">
-                    {new Date(`${week.start_date}T00:00:00`).toLocaleDateString()}–{new Date(`${week.end_date}T00:00:00`).toLocaleDateString()}
+                    {formatUtcDate(week.start_date) ?? "—"}–{formatUtcDate(week.end_date) ?? "—"}
                   </p>
                 </div>
                 <span class="text-xs text-muted-foreground">{week.release_count} releases</span>
@@ -236,7 +238,7 @@ const blockedReleaseGroups = [
                 </div>
                 <p class="mt-1 truncate text-xs text-muted-foreground">{item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p>
               </div>
-              <p class="text-xs text-muted-foreground">{item.dueDate ? `Due ${new Date(`${item.dueDate}T00:00:00`).toLocaleDateString()}` : "No date"}</p>
+              <p class="text-xs text-muted-foreground">{item.dueDate ? `Due ${formatUtcDate(item.dueDate) ?? "—"}` : "No date"}</p>
               <p class="text-right text-xs font-medium tabular-nums">{formatCoverageMoney(item.amountAtStake, item.currency)} at stake</p>
             </a>
           ))}
@@ -263,8 +265,8 @@ const blockedReleaseGroups = [
                 <span class="text-[11px] uppercase tracking-wide text-amber-700 dark:text-amber-300">{deadline.kind}</span>
               </div>
               <p class="mt-3 text-xs text-muted-foreground">
-                Due {new Date(`${deadline.deadline}T00:00:00`).toLocaleDateString()} · {deadline.status}
-                {deadline.amount ? ` · ${deadline.currency} ${Number(deadline.amount).toLocaleString()}` : ""}
+                Due {formatUtcDate(deadline.deadline) ?? "—"} · {deadline.status}
+                {deadline.amount ? ` · ${deadline.currency} ${formatNumber(Number(deadline.amount))}` : ""}
               </p>
             </div>
           ))}
@@ -287,7 +289,7 @@ const blockedReleaseGroups = [
                 {c.call_type && <span class="text-[11px] text-muted-foreground">{c.call_type}</span>}
               </div>
               <p class="text-xs text-muted-foreground mt-1">{[c.contact_name, c.release_title, c.project_name].filter(Boolean).join(" · ")}</p>
-              {c.start && <p class="text-xs text-muted-foreground mt-1">{new Date(c.start).toLocaleDateString()} · {new Date(c.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>}
+              {c.start && <p class="text-xs text-muted-foreground mt-1">{formatUtcDateTime(c.start) ?? "—"}</p>}
             </div>
           ))}
         </div>

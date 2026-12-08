@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatCoverageMoney } from "../funding/money";
+import { formatUtcDate } from "../../lib/utc-format";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -165,7 +166,7 @@ function StatusTransitionModal({
               <ul className="space-y-1">
                 {history.map((ev: any) => (
                   <li key={ev.id} className="text-xs">
-                    <span className="text-muted-foreground">{ev.occurred_at ? new Date(ev.occurred_at).toLocaleDateString() : ""}</span>{" "}
+                    <span className="text-muted-foreground">{formatUtcDate(ev.occurred_at) ?? ""}</span>{" "}
                     {ev.from_status ?? "(start)"} <ArrowRight className="inline h-3 w-3" /> <span className="font-medium">{ev.to_status}</span>
                     {ev.note ? ` — ${ev.note}` : ""}
                   </li>

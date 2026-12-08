@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CampaignStatusBreakdown } from "../../server/analytics-extra";
+import { formatNumber } from "../../lib/numbers";
 
 const STATUS_COLORS: Record<string, string> = {
   planning: "#a3a3a3",
@@ -39,7 +40,7 @@ export default function CampaignBreakdown({ rows }: { rows: CampaignStatusBreakd
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Stat label="Total campaigns" value={totalCampaigns.toLocaleString()} />
+        <Stat label="Total campaigns" value={formatNumber(totalCampaigns)} />
         <Stat label="Planned budget" value={formatCurrency(totalBudget)} />
         <Stat label="Actual spend" value={formatCurrency(totalActual)} />
         <Stat
@@ -118,5 +119,5 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "po
 
 function formatCurrency(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 }

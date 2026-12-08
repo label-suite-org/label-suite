@@ -12,6 +12,7 @@ import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { formatUtcDateTime } from "../../lib/utc-format";
+import { formatNumber } from "../../lib/numbers";
 type ArtistOption = { id: string; name: string };
 
 type Props = {
@@ -398,7 +399,7 @@ function PreviewPanel({
           ))}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">
-          Showing {preview.identitySamples.items.length.toLocaleString()} of {preview.identitySamples.total.toLocaleString()} identities
+          Showing {formatNumber(preview.identitySamples.items.length)} of {formatNumber(preview.identitySamples.total)} identities
           {preview.identitySamples.truncated ? "; additional identities are not shown." : "."}
         </p>
       </div>
@@ -523,7 +524,7 @@ function applyMessage(result: SisenseTrackSnapshotApplyResult): string {
   if (result.kind === "duplicate") {
     return `Duplicate snapshot: no rows were written. The replay matched completed run ${result.runId}; the latest evidence shown below remains authoritative.`;
   }
-  return `Import completed: ${result.inserted.toLocaleString()} imported (inserted), ${result.updated.toLocaleString()} updated, and ${result.unchanged.toLocaleString()} unchanged rows.`;
+  return `Import completed: ${formatNumber(result.inserted)} imported (inserted), ${formatNumber(result.updated)} updated, and ${formatNumber(result.unchanged)} unchanged rows.`;
 }
 
 function isBoundPreview(value: unknown): value is BoundSisenseTrackSnapshotPreview {

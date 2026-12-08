@@ -8,6 +8,7 @@ import {
   type CampaignDocument,
   type CampaignDocumentDerived,
 } from "../../lib/campaign-rich-text";
+import { formatNumber } from "../../lib/numbers";
 import { CampaignAiAssist, type CampaignAiSurface } from "./CampaignAiAssist";
 
 import { Button } from "@/components/ui/button";
@@ -292,7 +293,7 @@ export function CampaignRichTextEditor({
     <section aria-label={`${label} editor`} className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-3">
         <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium text-foreground">{label}</label>
-        <span className="text-xs text-muted-foreground">Up to {maxCharacters.toLocaleString()} characters</span>
+        <span className="text-xs text-muted-foreground">Up to {formatNumber(maxCharacters)} characters</span>
       </div>
 
       <div role="toolbar" aria-label={`${label} formatting`} className="flex min-w-0 flex-wrap gap-1 overflow-x-auto pb-1">

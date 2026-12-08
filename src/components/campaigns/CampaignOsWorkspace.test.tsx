@@ -174,8 +174,8 @@ it("shows the captured observation date beside a recorded post", async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => root.render(<CampaignOsWorkspace campaignId="campaign" section="posts" canMutate={false} contacts={[]} />));
-  expect(container.textContent).toContain(`Published ${new Date("2026-09-26T00:00:00.000Z").toLocaleDateString(undefined, { timeZone: "UTC" })}`);
-  expect(container.textContent).toContain(`Metrics captured ${new Date("2026-09-28T00:00:00.000Z").toLocaleDateString(undefined, { timeZone: "UTC" })}`);
+  expect(container.textContent).toContain("Published Sep 26, 2026");
+  expect(container.textContent).toContain("Metrics captured Sep 28, 2026");
   expect(container.textContent).toContain("views: 120");
 });
 
@@ -207,8 +207,8 @@ it("shows saved report figures beside live figures without offering finalisation
   await act(async () => [...container.querySelectorAll<HTMLButtonElement>('[data-slot="accordion-trigger"]')].find((button) => button.textContent === "Saved evidence at finalisation")!.click());
   expect(container.textContent).toContain("One video");
   expect(container.textContent).toContain("https://example.test/post");
-  expect(container.textContent).toContain(`Published ${new Date("2026-09-27T00:00:00.000Z").toLocaleDateString(undefined, { timeZone: "UTC" })}`);
-  expect(container.textContent).toContain(`Metrics captured ${new Date("2026-09-27T00:00:00.000Z").toLocaleDateString(undefined, { timeZone: "UTC" })}`);
+  expect(container.textContent).toContain("Published Sep 27, 2026");
+  expect(container.textContent).toContain("Metrics captured Sep 27, 2026");
   expect(container.textContent).toContain("Creator fee");
   expect(container.textContent).not.toContain("Finalise report");
 });

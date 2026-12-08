@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { AnalyticsWidgetRow } from "../../server/analytics";
 import { formatAnalyticsNumber } from "./utils";
+import { formatUtcDate } from "../../lib/utc-format";
 
 interface Props {
   rows: AnalyticsWidgetRow[];
@@ -67,7 +68,7 @@ export default function PlaylistListings({ rows }: Props) {
                   );
                 })}
                 <td className="py-2 pl-3 text-right text-xs text-[var(--muted-foreground)] whitespace-nowrap">
-                  {row.lastSeenAt?.toLocaleDateString() ?? "—"}
+                  {formatUtcDate(row.lastSeenAt) ?? "—"}
                 </td>
               </tr>
             ))}

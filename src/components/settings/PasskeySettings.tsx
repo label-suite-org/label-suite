@@ -155,5 +155,5 @@ function formatPasskeyDate(value: Date | string | undefined): string {
   if (!value) return "recently";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "recently";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
