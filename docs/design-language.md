@@ -82,6 +82,8 @@ wash of `primary`. Each theme meets these contrast minimums:
 | `primary` as text on `background` | 5.7:1 | 9.2:1 | 4.5:1 |
 | `accent-foreground` on `accent` | 6.8:1 | 12.0:1 | 4.5:1 |
 | `ring` on `background` / `card` | 5.7 / 6.1:1 | 9.2 / 8.4:1 | 3:1 |
+| `destructive` as text on `background` / `card` | 6.5 / 6.9:1 | 7.8 / 7.0:1 | 4.5:1 |
+| Destructive Button/Badge text on its `destructive` tint (rest / hover) | 5.5 / 4.6:1 | 5.8 / 4.7:1 | 4.5:1 |
 
 Do not hard-code `violet-`, `purple-` or `indigo-` classes or accent hex values;
 use these tokens when a status or category needs the accent.
