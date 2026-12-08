@@ -1,33 +1,25 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
 import { listCampaigns, renderCampaignDocumentForDisplay } from "../../server/campaigns";
-import { listOpsTasks } from "../../server/ops-tasks";
-import { openStatus } from "../../server/release-timeline-core";
+import { listCampaignNextTasks } from "../../server/campaign-next-steps";
+import { campaignNextStep, type CampaignNextStep } from "../../lib/campaign-next-step";
 import { listArtistOptions } from "../../server/artists";
 import { listReleaseOptions } from "../../server/releases";
-import { CampaignManager, type CampaignNextTask } from "../../components/campaigns/CampaignManager";
+import { CampaignManager } from "../../components/campaigns/CampaignManager";
 import { serializeClientCapabilities } from "../../server/tenant";
 
 const orgId = Astro.locals.orgId!;
-const campaignRows = await listCampaigns(orgId);
-const artistRowsForForm = await listArtistOptions(orgId);
-const releaseRowsForForm = await listReleaseOptions(orgId);
-// Each card names its earliest-due open task (undated last) so the board shows what happens next.
-const nextTasks: Record<string, CampaignNextTask> = {};
-const openCampaignTasks = (await listOpsTasks(orgId))
-  .filter((task) => task.linked_campaign_id && openStatus(task.status))
-  .sort((a, b) => (a.due_date ?? "\uffff").localeCompare(b.due_date ?? "\uffff"));
-for (const task of openCampaignTasks) {
-  if (nextTasks[task.linked_campaign_id!]) continue;
-  nextTasks[task.linked_campaign_id!] = {
-    title: task.next_action || task.task_name || "Untitled task",
-    dueDate: task.due_date,
-    overdue: Boolean(task.due_date && task.due_date < task.today),
-  };
+const [campaignRows, artistRowsForForm, releaseRowsForForm, nextTasks] = await Promise.all([
+  listCampaigns(orgId),
+  listArtistOptions(orgId),
+  listReleaseOptions(orgId),
+  listCampaignNextTasks(orgId),
+]);
+const nextSteps: Record<string, CampaignNextStep> = {};
+for (const row of campaignRows) {
+  const step = campaignNextStep(row.status, renderCampaignDocumentForDisplay(row.goal_document, row.goal).plainText, nextTasks[row.id]);
+  if (step) nextSteps[row.id] = step;
 }
-const campaignsWithoutGoal = campaignRows
-  .filter((row) => !renderCampaignDocumentForDisplay(row.goal_document, row.goal).plainText.trim())
-  .map((row) => row.id);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
 
@@ -38,7 +30,6 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
     releases={releaseRowsForForm}
     artists={artistRowsForForm}
     canMutate={canMutate}
-    nextTasks={nextTasks}
-    campaignsWithoutGoal={campaignsWithoutGoal}
+    nextSteps={nextSteps}
   />
 </AppLayout>

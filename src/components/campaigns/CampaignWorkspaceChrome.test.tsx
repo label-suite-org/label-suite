@@ -37,7 +37,7 @@ describe("CampaignWorkspaceNavigation", () => {
   });
 
   it("links a campaign task to the existing task editor", () => {
-    const html = renderToStaticMarkup(<CampaignWorkingTasks tasks={[{ id: "task-1", title: "Review radio pitch", nextAction: "Check the draft", dueDate: "2026-09-30" }]} />);
+    const html = renderToStaticMarkup(<CampaignWorkingTasks tasks={[{ id: "task-1", title: "Review radio pitch", nextAction: "Check the draft", dueDate: "2026-09-30", overdue: false }]} />);
     expect(html).toContain("/ops-tasks?task=task-1");
     expect(html).toContain("Check the draft");
   });

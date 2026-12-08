@@ -132,7 +132,8 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
   const [isSaving, setIsSaving] = useState(false);
   const [isReviewing, setIsReviewing] = useState(false);
   const savedSelection = context?.selection;
-  const selectionDirty = Boolean(context) && (
+  // Ticked sources only count as unsaved once there is a template to save them with; until then Save stays disabled.
+  const selectionDirty = Boolean(context) && Boolean(selectedTemplateId || savedSelection?.reviewed_template_id) && (
     selectedTemplateId !== (savedSelection?.reviewed_template_id ?? "")
     || selectedDocumentIds.join() !== (savedSelection?.content_source_references.document_ids ?? []).join()
     || selectedMediaAssetIds.join() !== (savedSelection?.content_source_references.media_asset_ids ?? []).join()

@@ -2,6 +2,7 @@
 
 import { CampaignRowMenu } from "./CampaignActionButtons";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
+import { campaignStatusKey, formatCampaignDate, type CampaignNextStep } from "../../lib/campaign-next-step";
 import { CampaignCreateDialog } from "./CampaignCreateDialog";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -22,15 +23,11 @@ interface CampaignRow {
   artist_name: string | null;
 }
 
-/** The earliest open task linked to a campaign, as shown on its board card. */
-export type CampaignNextTask = { title: string; dueDate: string | null; overdue: boolean };
-
 type BoardContext = {
   releases: Array<{ id: string; title: string }>;
   artists: Array<{ id: string; name: string }>;
   canMutate: boolean;
-  nextTasks: Record<string, CampaignNextTask>;
-  campaignsWithoutGoal: ReadonlySet<string>;
+  nextSteps: Record<string, CampaignNextStep>;
 };
 
 const STATUS_ORDER = ["planning", "active", "completed"];
@@ -39,14 +36,6 @@ const STATUS_LABELS: Record<string, string> = {
   active: "Active",
   completed: "Completed",
 };
-
-const statusKey = (status: string | null) => status?.trim().toLowerCase() || "planning";
-
-/** Stored campaign dates are ISO days; anything else is shown as entered. */
-function formatCampaignDate(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-}
 
 function campaignKeyDate(status: string, start: string | null, end: string | null): string {
   if (status === "completed") {
@@ -62,16 +51,18 @@ function campaignKeyDate(status: string, start: string | null, end: string | nul
   return end ? `End ${formatCampaignDate(end)}` : "No start date";
 }
 
-function CampaignNextStep({ campaign, status, board }: { campaign: CampaignRow; status: string; board: BoardContext }) {
-  const task = board.nextTasks[campaign.id];
-  if (task) {
+function CampaignNextStepLine({ step, canMutate }: { step: CampaignNextStep | undefined; canMutate: boolean }) {
+  if (step?.kind === "task") {
+    const { task } = step;
     const due = task.dueDate ? ` · due ${formatCampaignDate(task.dueDate)}` : "";
     return task.overdue
       ? <p className="break-words text-xs text-destructive"><span className="font-medium">Overdue:</span> {task.title}{due}</p>
       : <p className="break-words text-xs text-foreground"><span className="font-medium">Next:</span> {task.title}{due}</p>;
   }
-  if (status !== "completed" && board.campaignsWithoutGoal.has(campaign.id)) {
-    return <p className="text-xs text-foreground"><span className="font-medium">Next:</span> Set a campaign goal</p>;
+  if (step?.kind === "goal") {
+    return canMutate
+      ? <p className="text-xs text-foreground"><span className="font-medium">Next:</span> Set a campaign goal</p>
+      : <p className="text-xs text-muted-foreground">No goal yet</p>;
   }
   return <p className="text-xs text-muted-foreground">No open tasks</p>;
 }
@@ -106,7 +97,7 @@ function PlatformBadge({ platform }: { platform: string | null }) {
 }
 
 function CampaignCard({ campaign: c, board }: { campaign: CampaignRow; board: BoardContext }) {
-  const status = statusKey(c.status);
+  const status = campaignStatusKey(c.status);
   // The row menu and its dialogs stay outside the link, so clicks in them never navigate.
   return (
     <article className="relative flex flex-col gap-2 border border-border bg-card p-3 transition-colors hover:bg-accent">
@@ -132,7 +123,7 @@ function CampaignCard({ campaign: c, board }: { campaign: CampaignRow; board: Bo
       <p className="flex flex-wrap items-center gap-x-2 break-words text-[11px] text-muted-foreground">
         {[c.artist_name, c.release_title, c.owner].filter(Boolean).join(" · ")}
       </p>
-      <CampaignNextStep campaign={c} status={status} board={board} />
+      <CampaignNextStepLine step={board.nextSteps[c.id]} canMutate={board.canMutate} />
     </article>
   );
 }
@@ -142,25 +133,24 @@ export function CampaignManager({
   releases,
   artists,
   canMutate = true,
-  nextTasks,
-  campaignsWithoutGoal,
+  nextSteps,
 }: {
   campaigns: CampaignRow[];
   releases: Array<{ id: string; title: string }>;
   artists: Array<{ id: string; name: string }>;
   canMutate?: boolean;
-  nextTasks: Record<string, CampaignNextTask>;
-  campaignsWithoutGoal: string[];
+  /** Missing entries have no next step. */
+  nextSteps: Record<string, CampaignNextStep>;
 }) {
-  const board: BoardContext = { releases, artists, canMutate, nextTasks, campaignsWithoutGoal: new Set(campaignsWithoutGoal) };
+  const board: BoardContext = { releases, artists, canMutate, nextSteps };
   const grouped = STATUS_ORDER.map((status) => ({
     status,
     label: STATUS_LABELS[status] || status,
-    items: campaigns.filter((c) => statusKey(c.status) === status),
+    items: campaigns.filter((c) => campaignStatusKey(c.status) === status),
   }));
 
   const otherStatuses = campaigns.filter(
-    (c) => !STATUS_ORDER.includes(statusKey(c.status))
+    (c) => !STATUS_ORDER.includes(campaignStatusKey(c.status))
   );
   const otherLabel = otherStatuses.length > 0 ? "Other" : null;
 

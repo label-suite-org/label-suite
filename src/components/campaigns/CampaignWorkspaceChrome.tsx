@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronRight, Disc3, Maximize2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { resolveFileUrl } from "../../lib/storage-client";
+import { formatCampaignDate, type CampaignOpenTask } from "../../lib/campaign-next-step";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -196,16 +197,20 @@ export function CampaignWorkspaceNavigation({ campaignId, campaignName, status, 
   </div>;
 }
 
-export function CampaignWorkingTasks({ tasks }: { tasks: Array<{ id: string; title: string; nextAction: string | null; dueDate: string | null }> }) {
+/** Open tasks in next-step order; the first one is the same next step the board card shows. */
+export function CampaignWorkingTasks({ tasks }: { tasks: CampaignOpenTask[] }) {
   return <section className="max-w-4xl" aria-label="Working now">
     <div className="mb-3 flex items-center justify-between gap-3">
       <h2 className="text-lg font-semibold">Working now</h2>
       <Button variant="link" size="sm" nativeButton={false} render={<a href="/ops-tasks" />}>All tasks <ChevronRight /></Button>
     </div>
     {tasks.length ? <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
-      {tasks.map((task) => <Item key={task.id} render={<a href={`/ops-tasks?task=${task.id}`} />} className="rounded-none px-1 py-3 hover:bg-muted">
+      {tasks.map((task, index) => <Item key={task.id} render={<a href={`/ops-tasks?task=${task.id}`} />} className="rounded-none px-1 py-3 hover:bg-muted">
         <ItemContent className="min-w-0"><ItemTitle className="truncate">{task.title}</ItemTitle>{task.nextAction && <span className="truncate text-xs text-muted-foreground">{task.nextAction}</span>}</ItemContent>
-        {task.dueDate && <ItemActions className="text-xs text-muted-foreground">{task.dueDate}</ItemActions>}
+        {(index === 0 || task.dueDate) && <ItemActions className="text-xs">
+          {index === 0 && <Badge variant="secondary">Next</Badge>}
+          {task.dueDate && <span className={task.overdue ? "text-destructive" : "text-muted-foreground"}>{task.overdue ? "Overdue · " : ""}{formatCampaignDate(task.dueDate)}</span>}
+        </ItemActions>}
       </Item>)}
     </ItemGroup> : <p className="border-y border-border py-4 text-sm text-muted-foreground">No open tasks linked to this campaign.</p>}
   </section>;

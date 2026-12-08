@@ -27,8 +27,8 @@ import { serializeClientCapabilities } from "../../server/tenant";
 import CampaignOutreachWorkspace from "../../components/campaigns/CampaignOutreachWorkspace";
 import CampaignOsWorkspace from "../../components/campaigns/CampaignOsWorkspace";
 import { CampaignContextRail, CampaignWorkingTasks, CampaignWorkspaceNavigation } from "../../components/campaigns/CampaignWorkspaceChrome";
-import { listOpsTasks } from "../../server/ops-tasks";
-import { openStatus } from "../../server/release-timeline-core";
+import { listCampaignOpenTasks } from "../../server/campaign-next-steps";
+import { campaignIsClosed, campaignNextStep } from "../../lib/campaign-next-step";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
 import {
   getCampaignOutreachFeatureAvailability,
@@ -94,11 +94,11 @@ if (campaign && campaignAudienceSchemaAvailable) {
 const campaignTabs = [
   { key: "overview", label: "Overview" },
   { key: "outreach", label: "Outreach" },
-  ...(canMutate ? [{ key: "pitches", label: "Pitches", group: "Outreach" }] : []),
-  { key: "creators", label: "Creators", group: "Outreach" },
-  ...(campaign && canMutate && campaignAudienceSchemaAvailable ? [{ key: "audience", label: "Audience", group: "Outreach" }] : []),
-  ...(campaign && !canMutate ? [{ key: "audience", label: "Audience", group: "Outreach" }] : []),
-  { key: "channels", label: "Channels", group: "Outreach" },
+  ...(canMutate ? [{ key: "pitches", label: "Pitches", group: "People & channels" }] : []),
+  { key: "creators", label: "Creators", group: "People & channels" },
+  ...(campaign && canMutate && campaignAudienceSchemaAvailable ? [{ key: "audience", label: "Audience", group: "People & channels" }] : []),
+  ...(campaign && !canMutate ? [{ key: "audience", label: "Audience", group: "People & channels" }] : []),
+  { key: "channels", label: "Channels", group: "People & channels" },
   { key: "content", label: "Content" },
   { key: "posts", label: "Posts", group: "Results" },
   { key: "report", label: "Report", group: "Results" },
@@ -109,9 +109,10 @@ const campaignTabs = [
 ] as const;
 const requestedTab = Astro.url.searchParams.get("tab");
 const activeTab = campaignTabs.some((tab) => tab.key === requestedTab) ? requestedTab! : "overview";
-const campaignWorkingTasks = campaign && activeTab === "overview"
-  ? (await listOpsTasks(orgId)).filter((task) => task.linked_campaign_id === id && openStatus(task.status)).slice(0, 3)
-  : [];
+const goalPlainText = goalDisplay?.plainText.trim() ?? "";
+const campaignOpenTasks = campaign && activeTab === "overview" ? await listCampaignOpenTasks(orgId, id, 3) : [];
+// Same precedence as the board card: the first open task is the next step; a missing goal only when nothing is open.
+const promptForGoal = canMutate && campaignNextStep(campaign?.status, goalPlainText, campaignOpenTasks[0])?.kind === "goal";
 const radioCampaign = campaign && activeTab === "channels" ? await getRadioPluggingCampaign(orgId, id) : null;
 const radioStations = campaign && activeTab === "channels" ? await listRadioStations(orgId) : [];
 if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
@@ -134,26 +135,36 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
       {activeTab === "pitches" && canMutate && <section class="space-y-3"><h2 class="text-lg font-semibold">Music pitches</h2><p class="text-muted-foreground">Prepare exact recording selections and track recipient follow-up.</p><a class="underline" href={`/pitches?campaign=${encodeURIComponent(id)}`}>Open campaign pitches →</a></section>}
 
       {activeTab === "overview" && <>
-        {!goalDisplay?.plainText && (
+        {promptForGoal ? (
           <section class="max-w-4xl space-y-3" aria-labelledby="campaign-next-step">
             <h2 id="campaign-next-step" class="text-lg font-semibold">Next step</h2>
             <div class="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
-              <p class="text-sm text-muted-foreground">{canMutate
-                ? `${campaignWorkingTasks.length ? "This campaign has no goal yet." : "No goal or open tasks yet."} Set a goal so outreach and tasks work toward the same result.`
-                : "No campaign goal has been added yet."}</p>
-              {canMutate && <CampaignEditButton client:load campaign={campaign} releases={releaseRowsForForm} artists={artistRowsForForm} label="Set a campaign goal" />}
+              <p class="text-sm text-muted-foreground">No goal or open tasks yet. Set a goal so outreach and tasks work toward the same result.</p>
+              <CampaignEditButton client:load campaign={campaign} releases={releaseRowsForForm} artists={artistRowsForForm} label="Set a campaign goal" />
             </div>
           </section>
-        )}
-        {(goalDisplay?.plainText || campaignWorkingTasks.length > 0) && <CampaignWorkingTasks tasks={campaignWorkingTasks.map((task) => ({ id: task.id, title: task.task_name || "Untitled task", nextAction: task.next_action, dueDate: task.due_date }))} />}
-        {goalDisplay?.plainText && (
-          <section>
-            <h2 class="text-lg font-semibold mb-2">Goal</h2>
-            <div
-              class="max-w-2xl whitespace-pre-wrap text-muted-foreground [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:list-disc"
-              set:html={goalDisplay.html}
-            />
-          </section>
+        ) : (
+          <>
+            <CampaignWorkingTasks tasks={campaignOpenTasks} />
+            <section class="max-w-4xl">
+              <h2 class="text-lg font-semibold mb-2">Goal</h2>
+              {goalPlainText ? (
+                <div
+                  class="max-w-2xl whitespace-pre-wrap text-muted-foreground [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:list-disc"
+                  set:html={goalDisplay!.html}
+                />
+              ) : campaignIsClosed(campaign.status) ? (
+                <p class="text-sm text-muted-foreground">No campaign goal was recorded.</p>
+              ) : canMutate ? (
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <p class="text-sm text-muted-foreground">This campaign has no goal yet.</p>
+                  <CampaignEditButton client:load campaign={campaign} releases={releaseRowsForForm} artists={artistRowsForForm} label="Set a campaign goal" />
+                </div>
+              ) : (
+                <p class="text-sm text-muted-foreground">No campaign goal has been added yet.</p>
+              )}
+            </section>
+          </>
         )}
       </>}
 

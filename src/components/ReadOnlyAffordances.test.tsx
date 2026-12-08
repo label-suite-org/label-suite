@@ -40,7 +40,7 @@ describe("out-of-scope read-only affordances", () => {
 
   it("hides radio and campaign mutations for fundraiser", () => {
     const radio = renderToStaticMarkup(<RadioPluggingCockpit campaigns={[]} current={null} allStations={[]} canMutate={false} />);
-    const campaigns = renderToStaticMarkup(<CampaignManager campaigns={[]} releases={[]} artists={[]} canMutate={false} nextTasks={{}} campaignsWithoutGoal={[]} />);
+    const campaigns = renderToStaticMarkup(<CampaignManager campaigns={[]} releases={[]} artists={[]} canMutate={false} nextSteps={{}} />);
     expect(radio).toContain("Read-only for fundraiser");
     expect(campaigns).toContain("Read-only for fundraiser");
     expect(campaigns).not.toContain("Create campaign");
