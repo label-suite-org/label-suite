@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { getNativeRoyaltyStatement } from "../../server/native-royalties";
 import type { PreparedRoyaltyStatements } from "../../server/royalty-statements";
-import { countLabel, formatMoney } from "./money";
+import { countLabel, formatExactMoney, formatMoney } from "./money";
 
 import type { getPayoutBatch } from "../../server/royalty-payout-recording";
 
@@ -131,7 +131,7 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
                   : sourceCount.rowCount === 0 ? <p>No {calculation.currency} earning rows were reported in {months}. Nothing would be calculated.</p>
                   : <>
                     <p>{countLabel(sourceCount.rowCount, "earning row")} in {calculation.currency} were reported in {months}; {sourceCount.workMatchedCount.toLocaleString("en-US")} of them are matched to works.</p>
-                    <p>This creates a calculated statement for each payee with Master splits on those works. Rows that cannot be allocated (no work match, missing or unbalanced Master splits, or mechanical income) are listed as needing attention. Statements already calculated, reviewed or issued for the same payee and dates are kept unchanged.</p>
+                    <p>This creates a calculated statement for each payee with Master splits on those works. Rows that cannot be allocated (no work match, missing or unbalanced Master splits, a split with no payee contact, or mechanical income) are listed as needing attention. Statements already calculated, reviewed or issued for the same payee and dates are kept unchanged.</p>
                     <p>Nothing is posted to payee balances and nothing is sent to payees. You review and issue each statement afterwards.</p>
                   </>}
               </AlertDialogDescription>
@@ -183,10 +183,18 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
     }}>
       <h3 className="font-semibold">Record completed payments</h3>
       <p className="text-sm">Enter payments already made outside Label Suite. This updates the ledger and does not transfer money.</p>
-      {Object.values(selected).map(({statement,amount})=><label key={statement.id} className="block">
-        {statement.contact_name || "Unnamed payee"} · Posted balance {formatMoney(statement.posted_balance, statement.currency)}
-        <Input aria-label={`Payment amount in ${statement.currency} for ${statement.contact_name || statement.id}`} inputMode="decimal" pattern="(0|[1-9][0-9]{0,11})([.][0-9]{1,8})?" required disabled={busy} value={amount} onChange={event=>setSelected(current=>({...current,[statement.id]:{statement,amount:event.target.value}}))} />
-      </label>)}
+      {Object.values(selected).map(({statement,amount})=>{
+        // The server compares payouts with the exact eight-decimal posted balance.
+        const fullBalance=statement.posted_balance.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+        const fieldId=`payout-amount-${statement.id}`;
+        return <div key={statement.id} className="space-y-1.5">
+          <label htmlFor={fieldId} className="block">{statement.contact_name || "Unnamed payee"} · Posted balance <span className="tabular-nums">{formatExactMoney(statement.posted_balance, statement.currency)}</span></label>
+          <div className="flex flex-wrap gap-2">
+            <Input id={fieldId} className="max-w-56" aria-label={`Payment amount in ${statement.currency} for ${statement.contact_name || statement.id}`} inputMode="decimal" pattern="(0|[1-9][0-9]{0,11})([.][0-9]{1,8})?" required disabled={busy} value={amount} onChange={event=>setSelected(current=>({...current,[statement.id]:{statement,amount:event.target.value}}))} />
+            {Number(fullBalance) > 0 && <Button type="button" variant="outline" disabled={busy} onClick={()=>setSelected(current=>({...current,[statement.id]:{statement,amount:fullBalance}}))}>Use full balance</Button>}
+          </div>
+        </div>;
+      })}
       <label className="block">Payment reference<Input name="reference" required maxLength={500} disabled={busy} /></label>
       <label className="block">Payment date<Input name="effective_date" type="date" required disabled={busy} /></label>
       <label className="flex gap-2"><input type="checkbox" required disabled={busy} />These payments have already been made.</label>
@@ -198,7 +206,7 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
     {canMutate && batch && <div className="min-w-0 break-words border border-border rounded-lg p-4 space-y-3">
       <h3 className="font-semibold">Recorded batch · {batch.batch.status}</h3>
       <p>{batch.batch.reference} · {batch.batch.effective_date}</p>
-      <ul>{batch.lines.map(line=><li key={line.id}>{line.contact_name || "Unnamed payee"} · <span className="tabular-nums">{formatMoney(line.amount, line.currency)}</span> · Statement {line.statement_id}</li>)}</ul>
+      <ul>{batch.lines.map(line=><li key={line.id}>{line.contact_name || "Unnamed payee"} · <span className="tabular-nums">{formatExactMoney(line.amount, line.currency)}</span> · Statement {line.statement_id}</li>)}</ul>
       {batch.batch.status==="posted" && <form className="space-y-3" onSubmit={event=>{
         event.preventDefault(); const data=new FormData(event.currentTarget); const id=batch.batch.id;
         void perform(async()=>{
@@ -218,9 +226,9 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
     {detail && <div className="min-w-0 break-words border border-border rounded-lg p-4 space-y-3" key={detail.statement.id + detail.statement.updated_at}>
       <h3 className="font-semibold">{detail.statement.contact_name || "Unnamed payee"} · {detail.statement.status}</h3>
       <p className="text-sm">{detail.statement.period_start} – {detail.statement.period_end} · <span className="tabular-nums">{formatMoney(detail.statement.closing_balance, detail.statement.currency)}</span></p>
-      <p>Posted balance: <span className="tabular-nums">{formatMoney(detail.statement.posted_balance, detail.statement.currency)}</span></p>
+      <p>Posted balance: <span className="tabular-nums">{formatExactMoney(detail.statement.posted_balance, detail.statement.currency)}</span></p>
       {detail.payouts?.length > 0 && <ul>{detail.payouts.map(payout=><li key={payout.id} className="flex flex-wrap items-center gap-2">
-        <span><span className="tabular-nums">{formatMoney(payout.amount, payout.currency)}</span> · {payout.status}</span>
+        <span><span className="tabular-nums">{formatExactMoney(payout.amount, payout.currency)}</span> · {payout.status}</span>
         {canMutate && payout.recording_batch_id && <Button variant="ghost" disabled={busy} onClick={()=>void perform(async()=>setBatch(await request(`/api/royalties/payouts/${encodeURIComponent(payout.recording_batch_id!)}`)))}>Inspect payout batch</Button>}
       </li>)}</ul>}
       {detail.payouts_truncated && <p>Showing the latest 50 payouts for this statement.</p>}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import type * as RoyaltyStatements from "../../../../server/royalty-statements";
 import { HttpError } from "../../../../server/errors";
 
 const service = vi.hoisted(() => ({
@@ -10,14 +10,13 @@ const tenant = vi.hoisted(() => ({
   requireCapability: vi.fn(),
 }));
 
-vi.mock("../../../../server/royalty-statements", () => ({
+// The real request schema, so date and currency validation are exercised;
+// the database module is stubbed because only the service calls touch it.
+vi.mock("../../../../lib/db", () => ({ db: {} }));
+vi.mock("../../../../server/royalty-statements", async (importActual) => ({
+  ...(await importActual<typeof RoyaltyStatements>()),
   prepareRoyaltyStatements: service.prepareRoyaltyStatements,
   countRoyaltyStatementSources: service.countRoyaltyStatementSources,
-  prepareRoyaltyStatementsSchema: z.object({
-    period_start: z.string(),
-    period_end: z.string(),
-    currency: z.string().default("USD").transform((value) => value.toUpperCase()),
-  }),
 }));
 vi.mock("../../../../server/tenant", () => tenant);
 
@@ -87,5 +86,18 @@ describe("royalty statement preparation route", () => {
       currency: "USD",
     });
     expect(service.prepareRoyaltyStatements).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing dates", "currency=USD"],
+    ["a reversed period", "period_start=2026-03-01&period_end=2026-01-31&currency=USD"],
+  ])("rejects %s with 400 before counting", async (_case, query) => {
+    const response = await GET({
+      locals: { orgId: "org-a" },
+      url: new URL(`https://suite.test/api/royalties/statements/prepare?${query}`),
+    } as never);
+
+    expect(response.status).toBe(400);
+    expect(service.countRoyaltyStatementSources).not.toHaveBeenCalled();
   });
 });

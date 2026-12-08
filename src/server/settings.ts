@@ -70,6 +70,13 @@ export const generateIsrcSchema = z.object({
   year: z.number().int().min(1900).max(9999).optional(),
 });
 
+/** The workspace's own currency, with the same DKK default as its settings. */
+export async function getWorkspaceCurrency(orgId: string): Promise<string> {
+  const [row] = await db.select({ currency: orgs.currency }).from(orgs).where(eq(orgs.id, orgId));
+  if (!row) throw new NotFoundError("Workspace not found");
+  return row.currency ?? "DKK";
+}
+
 export async function getWorkspaceSettings(
   orgId: string,
   sequenceYear = currentYear,

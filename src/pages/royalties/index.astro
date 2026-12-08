@@ -7,11 +7,11 @@ import { getMasterPayoutPreview, getRoyaltiesDashboard } from "../../server/roya
 import { getRoyaltyPipelineSummary, listUnmatchedRoyaltyRecordings } from "../../server/royalty-ledger";
 import { RoyaltyManager } from "../../components/royalties/RoyaltyManager";
 import type { RoyaltyRecord } from "../../components/royalties/RoyaltyForm";
-import { getWorkspaceSettings } from "../../server/settings";
+import { getWorkspaceCurrency } from "../../server/settings";
 import { serializeClientCapabilities } from "../../server/tenant";
 
 const orgId = Astro.locals.orgId!;
-const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows, unmatchedEarnings, workspace] = await Promise.all([
+const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows, unmatchedEarnings, workspaceCurrency] = await Promise.all([
   listRoyaltyRecords(orgId),
   getRoyaltiesDashboard(orgId),
   getMasterPayoutPreview(orgId),
@@ -19,7 +19,7 @@ const [royaltyRows, dashboard, payoutPreview, pipeline, artistRows, releaseRows,
   listArtistOptions(orgId),
   listReleaseOptions(orgId),
   listUnmatchedRoyaltyRecordings(orgId, 50),
-  getWorkspaceSettings(orgId),
+  getWorkspaceCurrency(orgId),
 ]);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
 ---
@@ -38,7 +38,7 @@ const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "me
       releases={releaseRows}
       canMutate={canMutate}
       initialSearch={Astro.url.search}
-      workspaceCurrency={workspace.currency}
+      workspaceCurrency={workspaceCurrency}
     />
   </div>
 </AppLayout>

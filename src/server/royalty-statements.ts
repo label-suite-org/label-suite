@@ -63,7 +63,7 @@ function statementEarningsScope(orgId: string, input: PrepareRoyaltyStatementsIn
   );
 }
 
-/** Counts the earning rows a calculation would read, without writing anything. */
+/** Counts the earning rows a calculation would read, without writing anything. An aggregate always returns one row. */
 export async function countRoyaltyStatementSources(orgId: string, input: PrepareRoyaltyStatementsInput): Promise<{ rowCount: number; workMatchedCount: number }> {
   const [counts] = await db
     .select({
@@ -72,7 +72,7 @@ export async function countRoyaltyStatementSources(orgId: string, input: Prepare
     })
     .from(royalty_earnings)
     .where(statementEarningsScope(orgId, input));
-  return counts ?? { rowCount: 0, workMatchedCount: 0 };
+  return counts;
 }
 
 export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoyaltyStatementsInput): Promise<PreparedRoyaltyStatements> {

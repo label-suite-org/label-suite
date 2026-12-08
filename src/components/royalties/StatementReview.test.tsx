@@ -98,3 +98,22 @@ it("keeps Calculate disabled until the period and currency are valid, then confi
     expect(fetch.mock.calls.some(([,options])=>options?.method==="POST")).toBe(false);
   } finally { await act(async()=>root.unmount()); }
 });
+
+it("shows the exact posted balance and fills the full payable amount the server checks", async () => {
+  // Break caught: a 1.00500000 balance showed as 1.01, and entering the shown
+  // amount was rejected because the server compares the exact balance.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT",true);
+  const row={...statement,status:"issued",posted_balance:"1.00500000"};
+  vi.stubGlobal("fetch",vi.fn(async()=>new Response(JSON.stringify({rows:[row],next_offset:null}))));
+  const element=document.createElement("div");document.body.append(element);const root=createRoot(element);
+  try {
+    await act(async()=>root.render(<StatementReview canMutate />));
+    await act(async()=>element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(element.textContent).toContain("Posted balance EUR\u00a01.005");
+    expect(element.textContent).not.toContain("EUR\u00a01.01");
+    await act(async()=>[...element.querySelectorAll("button")].find(button=>button.textContent==="Use full balance")!.click());
+    const amount=element.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value;
+    expect(amount).toBe("1.005");
+    expect(amount.padEnd(row.posted_balance.length,"0")).toBe(row.posted_balance);
+  } finally { await act(async()=>root.unmount()); }
+});

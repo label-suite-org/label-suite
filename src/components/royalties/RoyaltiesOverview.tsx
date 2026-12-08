@@ -25,7 +25,7 @@ export function RoyaltiesOverview({
   canImport: boolean;
   ledgerRows?: number;
   unmatchedRows?: number;
-  /** Payee statements already calculated from the earnings ledger. */
+  /** Payee statements of any status already created from the earnings ledger. */
   statementCount?: number;
   onOpenTab?: (tab: "statement-runs" | "data-quality") => void;
 }) {
@@ -37,11 +37,11 @@ export function RoyaltiesOverview({
         <section aria-labelledby="royalty-payout-status" className="space-y-3">
           <div className="space-y-1">
             <h2 id="royalty-payout-status" className="text-lg font-semibold">
-              {calculated ? `Earnings imported · ${countLabel(statementCount, "payee statement")} calculated` : "Earnings imported · statements not calculated"}
+              {calculated ? `Earnings imported · ${countLabel(statementCount, "payee statement")}` : "Earnings imported · statements not calculated"}
             </h2>
             <p className="max-w-prose text-sm text-muted-foreground">
               {calculated
-                ? `${countLabel(ledgerRows, "ledger row")} in the earnings ledger. Review and issue the calculated statements in Statement Runs.`
+                ? `${countLabel(ledgerRows, "ledger row")} in the earnings ledger. Review and issue payee statements in Statement Runs.`
                 : `${countLabel(ledgerRows, "ledger row")} ${ledgerRows === 1 ? "is" : "are"} ready to calculate into payee statements.`}
               {unmatchedRows > 0 && ` ${countLabel(unmatchedRows, "unmatched row")} ${unmatchedRows === 1 ? "stays" : "stay"} out of statements until attributed.`}
             </p>
