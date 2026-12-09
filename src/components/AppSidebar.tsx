@@ -188,7 +188,7 @@ export function AppSidebar({
                           tooltip={item.title}
                           isActive={isActive}
                           data-sidebar-hover="button"
-                          className="h-9 gap-3 rounded-md px-3 text-[13px] transition-colors data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                          className="h-9 gap-3 rounded-md px-3 text-sm transition-colors data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
                         >
                           <Icon className="size-4" />
                           <span data-sidebar-hover="label" className="group-data-[collapsible=icon]:hidden">
@@ -246,7 +246,7 @@ export function AppSidebar({
                   side: "right",
                 }}
                 data-sidebar-hover="button"
-                className="h-11 gap-3 px-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                className="h-11 gap-3 px-2.5 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
               >
                 <Search className="size-4" />
                 <span data-sidebar-hover="label" className="group-data-[collapsible=icon]:hidden">
@@ -269,7 +269,7 @@ export function AppSidebar({
                   side: "right",
                 }}
                 data-sidebar-hover="button"
-                className="h-11 gap-3 px-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                className="h-11 gap-3 px-2.5 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
               >
                 <Settings className="size-4" />
                 <span
@@ -277,7 +277,7 @@ export function AppSidebar({
                   className="flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
                 >
                   <span className="truncate font-medium leading-none">Settings</span>
-                  <span className="truncate text-[11px] font-normal leading-none text-sidebar-foreground">
+                  <span className="truncate text-xs font-normal leading-none text-sidebar-foreground">
                     Workspace
                   </span>
                 </span>
@@ -292,7 +292,7 @@ export function AppSidebar({
                   side: "right",
                 }}
                 data-sidebar-hover="button"
-                className="h-11 gap-3 px-2.5 text-[13px] transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                className="h-11 gap-3 px-2.5 text-sm transition-[background-color,color,box-shadow] duration-200 ease-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
               >
                 {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
                 <span data-sidebar-hover="label" className="group-data-[collapsible=icon]:hidden">

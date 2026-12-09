@@ -170,7 +170,7 @@ export function ContactEnrichmentPanel({
     <div className="rounded-lg border border-border p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">Gmail suggestions</h3>
-        <span className={`rounded-full px-2 py-1 text-[11px] font-medium ${connected ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
+        <span className={`rounded-full px-2 py-1 text-xs font-medium ${connected ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
           {connected ? "Connected" : "Not connected"}
         </span>
       </div>
@@ -211,7 +211,7 @@ export function ContactEnrichmentPanel({
             <div key={suggestion.id} className="rounded-md border border-border bg-muted/25 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
+                  <span className="block text-xs font-medium tracking-[0.08em] text-muted-foreground">
                     {suggestionLabel(suggestion.field)}
                   </span>
                   <span className="mt-1 block break-words text-sm font-medium">{suggestion.value}</span>
@@ -219,7 +219,7 @@ export function ContactEnrichmentPanel({
                 <span className="shrink-0 text-xs text-muted-foreground">{Math.round(suggestion.confidence * 100)}%</span>
               </div>
               <EvidenceLine evidence={suggestion.evidence} />
-              <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+              <p className="mt-2 text-xs leading-4 text-muted-foreground">
                 Provenance: {suggestion.source_type || "unknown source"}{suggestion.source_email ? ` · ${suggestion.source_email}` : ""}
                 {suggestion.created_at ? ` · observed ${formatDate(suggestion.created_at)}` : ""}
               </p>

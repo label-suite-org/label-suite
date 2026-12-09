@@ -95,7 +95,7 @@ export async function apiWrite(path: string, method: "POST" | "PUT" | "DELETE", 
 
 export function GroupHeader({ label, count }: { label: string; count: number }) {
   return (
-    <div className="flex items-center justify-between px-3 pb-1 pt-3 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">
+    <div className="flex items-center justify-between px-3 pb-1 pt-3 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
       <span className="truncate">{label}</span>
       <span>{count}</span>
     </div>
@@ -148,7 +148,7 @@ export function InlineText({ value, onSave, className, canEdit = true }: { value
 export function InlineLabelField({ label, value, onSave, canEdit = true }: { label: string; value?: string | null; onSave: (value: string) => Promise<void>; canEdit?: boolean }) {
   return (
     <div className="rounded-md bg-muted/40 px-3 py-2">
-      <span className="block text-[11px] font-medium tracking-[0.08em] text-muted-foreground">{label}</span>
+      <span className="block text-xs font-medium tracking-[0.08em] text-muted-foreground">{label}</span>
       <InlineText value={value || "Not set"} onSave={onSave} canEdit={canEdit} className="mt-1 text-sm font-medium" />
     </div>
   );

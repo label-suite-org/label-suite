@@ -294,7 +294,7 @@ export function RadioStationManager({
                               </span>
                             )}
                             {!hasEmail && (
-                              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">
+                              <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-medium">
                                 <AlertTriangle className="h-3 w-3" />
                                 no email
                               </span>

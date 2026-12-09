@@ -107,7 +107,7 @@ export function EventAgendaView({ events, projects }: { events: ProjectEventReco
               return (
                 <a key={event.id} href={`/events/${event.id}`} className="grid gap-3 px-4 py-4 text-foreground no-underline transition hover:bg-muted/25 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:items-center">
                   <div>
-                    <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-2 py-1 text-[11px] font-medium"><TypeIcon className="size-3.5" aria-hidden="true" />{label}</span>
+                    <span className="inline-flex items-center gap-1 border border-border bg-muted/40 px-2 py-1 text-xs font-medium"><TypeIcon className="size-3.5" aria-hidden="true" />{label}</span>
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-medium">{event.title}</p>

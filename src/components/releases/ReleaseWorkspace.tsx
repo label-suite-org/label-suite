@@ -1338,7 +1338,7 @@ function TrackTable({
                           key={version.remoteBoxId}
                           onClick={() => onReviewSelect(track, version)}
                           disabled={!version.audioUrl}
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 ${activeRemoteBoxId === version.remoteBoxId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"}`}
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 ${activeRemoteBoxId === version.remoteBoxId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"}`}
                           title={version.fileName}
                         >
                           {version.version ?? version.fileName.match(/\bv\d+(?:\.\d+)?\b/i)?.[0] ?? `v${index + 1}`}
@@ -1473,10 +1473,10 @@ function ReviewPlaybackDock({
         <div className="flex min-w-0 flex-1 flex-col px-3 py-2 md:px-4">
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium leading-tight">{selection.track?.title ?? selection.version.fileName}</p>
-              <p className="truncate text-[11px] leading-tight text-sidebar-foreground/55">{versionLabel} · {selection.version.fileName}</p>
+              <p className="truncate text-sm font-medium leading-tight">{selection.track?.title ?? selection.version.fileName}</p>
+              <p className="truncate text-xs leading-tight text-sidebar-foreground/55">{versionLabel} · {selection.version.fileName}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-sidebar-foreground/60">
+            <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-sidebar-foreground/60">
               {!waveformRequested && <Button variant="ghost" size="sm" onClick={onLoadWaveform} title="Downloads the full recording to draw its waveform">Load waveform</Button>}
               <span data-review-current-time>{formatDuration(currentTime)}</span>
               <span>/</span>
@@ -1488,7 +1488,7 @@ function ReviewPlaybackDock({
             <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-sidebar-border" />
             <WaveformBars peaks={waveformPeaks} progressPct={progressPct} loading={waveformLoading} />
             {waveformError && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 text-[11px] text-sidebar-foreground/55">
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 text-xs text-sidebar-foreground/55">
                 {waveformError}
               </span>
             )}
@@ -1510,7 +1510,7 @@ function ReviewPlaybackDock({
                     <span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 bg-sidebar-foreground transition-transform group-hover/comment:scale-150 group-focus-visible/comment:scale-150" />
                   </Button>
                   <div className="pointer-events-none absolute bottom-full left-1/2 mb-3 w-64 -translate-x-1/2 translate-y-1 border border-sidebar-border bg-sidebar p-3 text-xs text-sidebar-foreground opacity-0 shadow-lg transition-all duration-200 ease-out group-hover/comment:translate-y-0 group-hover/comment:opacity-100 group-focus-within/comment:translate-y-0 group-focus-within/comment:opacity-100">
-                    <div className="mb-1 flex items-center justify-between gap-2 text-[11px] text-sidebar-foreground/55">
+                    <div className="mb-1 flex items-center justify-between gap-2 text-xs text-sidebar-foreground/55">
                       <span>{formatDuration(comment.audioTimestamp)}</span>
                       <span>{comment.completed ? "Resolved" : "Open"}</span>
                     </div>
@@ -1533,7 +1533,7 @@ function ReviewPlaybackDock({
           </div>
 
           {(audioError || commentsError) && (
-            <p className="mt-1 truncate text-[11px] text-sidebar-foreground/70">
+            <p className="mt-1 truncate text-xs text-sidebar-foreground/70">
               {audioError || commentsError}
             </p>
           )}
@@ -1560,10 +1560,10 @@ function ReviewPlaybackDock({
             aria-label={`${comments.length} Samply comments`}
           >
             <MessageCircle className="size-4" />
-            {comments.length > 0 && <span className="absolute right-2 top-2 text-[10px] tabular-nums">{comments.length}</span>}
+            {comments.length > 0 && <span className="absolute right-2 top-2 text-xs tabular-nums">{comments.length}</span>}
           </Button>
           <div className="pointer-events-none absolute bottom-full right-2 mb-3 w-72 translate-y-1 border border-sidebar-border bg-sidebar p-3 text-xs opacity-0 shadow-lg transition-all duration-200 ease-out group-hover/notes:translate-y-0 group-hover/notes:opacity-100">
-            <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-sidebar-foreground/55">
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-sidebar-foreground/55">
               <span>Samply notes</span>
               <span>{comments.length} synced</span>
             </div>
@@ -1577,7 +1577,7 @@ function ReviewPlaybackDock({
                   onClick={() => comment.audioTimestamp != null && onSeek(comment.audioTimestamp)}
                   className="pointer-events-auto block w-full border-l border-sidebar-border pl-2 text-left transition-colors hover:border-sidebar-foreground"
                 >
-                  <span className="mb-0.5 block text-[11px] text-sidebar-foreground/55">
+                  <span className="mb-0.5 block text-xs text-sidebar-foreground/55">
                     {comment.audioTimestamp == null ? "General note" : formatDuration(comment.audioTimestamp)}
                   </span>
                   <span className="line-clamp-2">{comment.message}</span>
@@ -1746,12 +1746,12 @@ function ReleaseCampaignsPanel({
             <a key={campaign.id} href={`/campaigns/${campaign.id}`} className="rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-medium">{campaign.campaign_name}</p>
-                <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{campaign.status || "planning"}</span>
+                <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{campaign.status || "planning"}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {[campaign.campaign_type, campaign.main_platform, campaign.artist_name].filter(Boolean).join(" · ") || "Campaign context"}
               </p>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 {[campaign.start_date, campaign.end_date ? `→ ${campaign.end_date}` : null, campaign.owner].filter(Boolean).join(" ") || "No schedule or owner"}
               </p>
             </a>
@@ -1782,7 +1782,7 @@ function ReleaseAssetsPanel({
               <a key={asset.id} href={asset.file_link || "/media-assets"} target={asset.file_link ? "_blank" : undefined} rel={asset.file_link ? "noreferrer" : undefined} className="block rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-medium">{asset.asset_name}</p>
-                  <span className="text-[11px] text-muted-foreground">{asset.approval_status || "pending"}</span>
+                  <span className="text-xs text-muted-foreground">{asset.approval_status || "pending"}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{[asset.asset_type, asset.version, asset.delivery_status].filter(Boolean).join(" · ") || "Release asset"}</p>
               </a>
@@ -1799,7 +1799,7 @@ function ReleaseAssetsPanel({
               <a key={document.id} href={document.file_link || "/documents"} target={document.file_link ? "_blank" : undefined} rel={document.file_link ? "noreferrer" : undefined} className="block rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-medium">{document.name}</p>
-                  <span className="text-[11px] text-muted-foreground">{document.status || "draft"}</span>
+                  <span className="text-xs text-muted-foreground">{document.status || "draft"}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{document.doc_type || "Release document"}</p>
               </a>

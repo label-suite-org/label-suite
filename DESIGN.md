@@ -448,8 +448,9 @@ These are recorded so that new work does not copy them; fixing them is
 separate work.
 
 - **Checked rules with existing violations** (see
-  `scripts/design-rules-baseline.json`): 103 arbitrary text sizes across the
-  UI code. Uppercase labels are cleared; new UI keeps sentence-case headings.
+  `scripts/design-rules-baseline.json`): none. Text sizes now come from the
+  type scale (`text-xs`/`text-sm`); uppercase labels are cleared; new UI keeps
+  both.
 - **Charts need labels or direct values.** The `chart-1`–`chart-5` tokens now
   clear 3:1 against the card in both themes, but series still depend on
   tooltips; each chart should also name its series or show the values.

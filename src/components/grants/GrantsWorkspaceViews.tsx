@@ -74,7 +74,7 @@ function StatusTag({ children, tone = "neutral" }: { children: React.ReactNode; 
     attention: "border-amber-200 bg-amber-50 text-amber-800",
     info: "border-sky-200 bg-sky-50 text-sky-700",
   }[tone];
-  return <span className={`inline-flex items-center border px-2 py-1 text-[11px] font-medium ${toneClass}`}>{children}</span>;
+  return <span className={`inline-flex items-center border px-2 py-1 text-xs font-medium ${toneClass}`}>{children}</span>;
 }
 
 function EmptyState({ icon: Icon, title, detail }: { icon: typeof List; title: string; detail: string }) {

@@ -47,11 +47,11 @@ function ImagePreview({ asset }: { asset: MediaAssetRecord }) {
   }, [asset.asset_type, asset.file_link]);
 
   if (!asset.file_link) {
-    return <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center text-[10px] text-muted-foreground">No file</div>;
+    return <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">No file</div>;
   }
 
   if (!isImageAsset(asset.asset_type, asset.file_link)) {
-    return <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center text-[10px] text-muted-foreground px-2 text-center">{asset.asset_type?.replace(/_/g, " ") || "file"}</div>;
+    return <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground px-2 text-center">{asset.asset_type?.replace(/_/g, " ") || "file"}</div>;
   }
 
   if (!url) {
@@ -224,7 +224,7 @@ export function MediaAssetManager({
           <section key={type} className="space-y-2">
             <div className="flex items-center gap-2 px-1">
               <h2 className="text-base font-semibold capitalize tracking-tight">{type.replace(/_/g, " ")}</h2>
-              <span className="inline-flex items-center justify-center min-w-[1.5rem] h-5 rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">{rows.length}</span>
+              <span className="inline-flex items-center justify-center min-w-[1.5rem] h-5 rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground">{rows.length}</span>
             </div>
             <div className="bg-card border border-border rounded-xl divide-y divide-border">
               {rows.map((asset) => (
@@ -337,7 +337,7 @@ function AssetPreview({ asset }: { asset: MediaAssetRecord }) {
   if (!url) {
     return (
       <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
-        <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center text-[10px] text-muted-foreground">
+        <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground">
           {asset.file_link ? (isImageAsset(asset.asset_type, asset.file_link) ? "…" : <FileText className="h-4 w-4" />) : "No file"}
         </div>
         <div className="min-w-0">

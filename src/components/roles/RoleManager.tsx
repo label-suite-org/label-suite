@@ -138,12 +138,12 @@ export function RoleManager({
             </p>
           )}
           {isCredit && (
-            <p className="text-[10px] text-muted-foreground/60 italic mt-0.5">Name in booklet only — not a rights line</p>
+            <p className="text-xs text-muted-foreground/60 italic mt-0.5">Name in booklet only — not a rights line</p>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {isCredit ? (
-            <span className="text-[10px] px-2 py-1 rounded bg-muted text-muted-foreground italic">credit</span>
+            <span className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground italic">credit</span>
           ) : (
             <span className={`text-xs px-2 py-1 rounded font-medium ${badgeCls(r.clearance_status)}`}>
               {r.clearance_status || "Unknown"}

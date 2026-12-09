@@ -75,7 +75,7 @@ function RankList({
               <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${Math.max(row.widthPct, 2)}%`, backgroundColor: "var(--chart-1)" }} />
               </div>
-              <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">{row.secondary}</span>
+              <span className="text-xs text-muted-foreground tabular-nums shrink-0">{row.secondary}</span>
             </div>
           </div>
         </li>

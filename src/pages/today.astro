@@ -174,7 +174,7 @@ const blockedReleaseGroups = [
             <a href={`/events/${event.id}`} class="block rounded border border-border bg-muted/20 p-4 transition-colors hover:bg-muted/35">
               <div class="flex items-start justify-between gap-3">
                 <h3 class="text-sm font-medium">{event.title}</h3>
-                <span class="text-[11px] text-muted-foreground">{event.status}</span>
+                <span class="text-xs text-muted-foreground">{event.status}</span>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">
                 {event.event_type.replace("_", " ")}
@@ -233,7 +233,7 @@ const blockedReleaseGroups = [
             <a href={item.href} class="grid gap-2 px-4 py-3 transition hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_150px_140px] sm:items-center">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[11px] tracking-wide text-amber-700 dark:text-amber-300">{item.kind}</span>
+                  <span class="text-xs tracking-wide text-amber-700 dark:text-amber-300">{item.kind}</span>
                   <p class="truncate text-sm font-medium">{item.title}</p>
                 </div>
                 <p class="mt-1 truncate text-xs text-muted-foreground">{item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p>
@@ -262,7 +262,7 @@ const blockedReleaseGroups = [
                   <p class="text-sm font-semibold">{deadline.title || "Grant application"}</p>
                   {deadline.context && <p class="mt-1 text-xs text-muted-foreground">{deadline.context}</p>}
                 </div>
-                <span class="text-[11px] tracking-wide text-amber-700 dark:text-amber-300">{deadline.kind}</span>
+                <span class="text-xs tracking-wide text-amber-700 dark:text-amber-300">{deadline.kind}</span>
               </div>
               <p class="mt-3 text-xs text-muted-foreground">
                 Due {formatUtcDate(deadline.deadline) ?? "—"} · {deadline.status}
@@ -286,7 +286,7 @@ const blockedReleaseGroups = [
             <div class="bg-muted/20 p-4">
               <div class="flex items-start justify-between gap-2">
                 <h3 class="font-medium text-sm">{c.title}</h3>
-                {c.call_type && <span class="text-[11px] text-muted-foreground">{c.call_type}</span>}
+                {c.call_type && <span class="text-xs text-muted-foreground">{c.call_type}</span>}
               </div>
               <p class="text-xs text-muted-foreground mt-1">{[c.contact_name, c.release_title, c.project_name].filter(Boolean).join(" · ")}</p>
               {c.start && <p class="text-xs text-muted-foreground mt-1">{formatUtcDateTime(c.start) ?? "—"}</p>}

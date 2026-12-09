@@ -278,10 +278,10 @@ export function RadioPluggingCockpit({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-sm">{station.name}</p>
-                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_META[station.status || "selected"]?.className ?? STATUS_META.selected.className}`}>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_META[station.status || "selected"]?.className ?? STATUS_META.selected.className}`}>
                       {STATUS_META[station.status || "selected"]?.label ?? station.status}
                     </span>
-                    {station.tier && <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{station.tier}</span>}
+                    {station.tier && <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{station.tier}</span>}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {[station.call_sign, station.city, station.state, station.country].filter(Boolean).join(" · ") || "No location data"}
@@ -365,7 +365,7 @@ export function RadioPluggingCockpit({
                       <div className="mt-1 text-xs text-muted-foreground">
                         {[campaign.artist_name, campaign.release_title].filter(Boolean).join(" · ") || campaign.campaign_type || "Campaign"}
                       </div>
-                      <div className="mt-2 flex gap-2 text-[11px] text-muted-foreground">
+                      <div className="mt-2 flex gap-2 text-xs text-muted-foreground">
                         <span>{campaign.target_count} targets</span>
                         <span>{campaign.sent_count} sent</span>
                         {campaign.follow_up_due_count > 0 && <span className="text-amber-700">{campaign.follow_up_due_count} due</span>}

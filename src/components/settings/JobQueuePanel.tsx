@@ -90,7 +90,7 @@ export function JobQueuePanel() {
                   {formatJobDetails(job)}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-medium">{job.status}</span>
+              <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-medium">{job.status}</span>
             </div>
           )) : (
             <p className="px-3 py-5 text-sm text-muted-foreground">{loading ? "Loading jobs…" : "No background jobs yet."}</p>

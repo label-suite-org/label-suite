@@ -209,7 +209,7 @@ export function DocumentManager({
               <div className="flex items-center gap-2 px-1">
                 <span className={`inline-block w-2.5 h-2.5 rounded-full ${dotStyle.split(" ").find(c => c.startsWith("bg-"))}`} aria-hidden />
                 <h2 className="text-base font-semibold capitalize tracking-tight">{status.replace(/_/g, " ")}</h2>
-                <span className="inline-flex items-center justify-center min-w-[1.5rem] h-5 rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">{rows.length}</span>
+                <span className="inline-flex items-center justify-center min-w-[1.5rem] h-5 rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground">{rows.length}</span>
               </div>
               <div className="bg-card border border-border rounded-xl divide-y divide-border">
                 {rows.map((doc) => (

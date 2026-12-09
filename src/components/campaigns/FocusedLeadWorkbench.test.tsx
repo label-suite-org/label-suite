@@ -138,7 +138,7 @@ describe("focused lead workbench", () => {
     expect(html).toContain('aria-label="Expand lead context"');
     expect(html).toContain('<section aria-label="Focused lead workbench"');
     expect(html).not.toContain('<main class="min-w-0 px-0 lg:px-6">');
-    expect(html).toContain("text-[11px] text-foreground");
+    expect(html).toContain("text-xs text-foreground");
     expect(html).toContain("Some Uncertain Sir");
     expect(html).toContain("Now");
     expect(html).toContain("Research");

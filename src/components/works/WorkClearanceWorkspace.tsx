@@ -590,7 +590,7 @@ function ClearanceBoard({
 
       <p className="text-xs text-muted-foreground sm:hidden">Scroll across to review all split fields.</p>
       <div className="overflow-x-auto" role="region" aria-label={`${summary.label} split fields`} tabIndex={0}><div className="min-w-[32rem]">
-      <div className="grid grid-cols-[minmax(150px,1fr)_54px_82px_56px_60px] gap-2 border-b border-border bg-muted/30 px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">
+      <div className="grid grid-cols-[minmax(150px,1fr)_54px_82px_56px_60px] gap-2 border-b border-border bg-muted/30 px-4 py-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
         <span>Role / contact</span>
         <span>Points</span>
         <span>Status</span>
@@ -725,7 +725,7 @@ function InlineRoleRow({
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           {role.isDraft ? (
-            <span className="ml-2 inline-flex rounded-full bg-warning px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] text-warning-foreground">
+            <span className="ml-2 inline-flex rounded-full bg-warning px-2 py-0.5 text-xs font-semibold tracking-[0.08em] text-warning-foreground">
               New split
             </span>
           ) : null}
@@ -755,15 +755,15 @@ function InlineRoleRow({
           {selectedContact ? (
             <div className="flex flex-wrap gap-1 px-2">
               {capabilityTags.length ? capabilityTags.map((tag) => (
-                <span key={tag} className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                <span key={tag} className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
                   {tag}
                 </span>
               )) : null}
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${selectedContact.email ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}>
+              <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${selectedContact.email ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}>
                 {selectedContact.email ? "Email ready" : "No email"}
               </span>
             </div>
-          ) : filterRightsContacts ? <p className="px-2 text-[11px] leading-4 text-muted-foreground">{contactHint}</p> : null}
+          ) : filterRightsContacts ? <p className="px-2 text-xs leading-4 text-muted-foreground">{contactHint}</p> : null}
           <Input
             value={role.role ?? ""}
             onChange={(event) => onPatch(role.id, { role: event.target.value })}
@@ -854,7 +854,7 @@ function InlineRoleRow({
         </Button>
       </div>
       {saveState === "saved" || saveState === "failed" ? (
-        <p className={`col-span-5 -mt-2 pl-10 text-[11px] ${saveState === "failed" ? "text-destructive" : "text-success-foreground"}`}>
+        <p className={`col-span-5 -mt-2 pl-10 text-xs ${saveState === "failed" ? "text-destructive" : "text-success-foreground"}`}>
           {saveState === "failed" ? "Save failed. Changes are still editable." : "Saved."}
         </p>
       ) : null}
@@ -927,7 +927,7 @@ function ActivityTrail({ activity }: { activity: ActivityItem[] }) {
             <span className="min-w-0">
               <span className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground">{item.title}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{item.time}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{item.time}</span>
               </span>
               <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{item.detail}</span>
             </span>
@@ -946,7 +946,7 @@ function TracksPanel({ tracks, publishing, master }: { tracks: TrackRow[]; publi
         <h2 className="text-base font-semibold text-foreground">Linked tracks & releases</h2>
       </div>
       <div className="overflow-x-auto"><div className="min-w-[56rem]">
-      <div className="grid grid-cols-[minmax(0,1.4fr)_130px_210px_210px_140px] gap-3 border-b border-border bg-muted/30 px-4 py-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">
+      <div className="grid grid-cols-[minmax(0,1.4fr)_130px_210px_210px_140px] gap-3 border-b border-border bg-muted/30 px-4 py-2 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
         <span>Release / track</span>
         <span>ISRC</span>
         <span>Publishing readiness</span>
@@ -1066,11 +1066,11 @@ function ReadinessCell({ entered, confirmed, tone }: { entered: number; confirme
   return (
     <span className="grid grid-cols-2 gap-3">
       <span>
-        <span className="block text-[11px] tracking-[0.08em] text-muted-foreground">Entered</span>
+        <span className="block text-xs tracking-[0.08em] text-muted-foreground">Entered</span>
         <span className="font-semibold text-foreground">{formatShare(entered)}</span>
       </span>
       <span>
-        <span className="block text-[11px] tracking-[0.08em] text-muted-foreground">Weighted</span>
+        <span className="block text-xs tracking-[0.08em] text-muted-foreground">Weighted</span>
         <span className={`font-semibold ${tone === "blue" ? "text-accent-foreground" : "text-warning-foreground"}`}>{formatShare(confirmed)}</span>
       </span>
     </span>

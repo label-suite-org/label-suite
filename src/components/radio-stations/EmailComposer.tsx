@@ -379,7 +379,7 @@ export function EmailComposer({
                 </p>
                 {subject.includes("{{") && (
                   <div>
-                    <p className="text-[10px] text-muted-foreground tracking-wide">
+                    <p className="text-xs text-muted-foreground tracking-wide">
                       Subject
                     </p>
                     <p className="text-sm">{previewSubject}</p>
@@ -387,7 +387,7 @@ export function EmailComposer({
                 )}
                 {body.includes("{{") && (
                   <div>
-                    <p className="text-[10px] text-muted-foreground tracking-wide mt-1">
+                    <p className="text-xs text-muted-foreground tracking-wide mt-1">
                       Body
                     </p>
                     <iframe

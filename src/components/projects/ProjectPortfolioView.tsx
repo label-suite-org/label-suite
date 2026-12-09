@@ -47,7 +47,7 @@ export function ProjectPortfolioView({ projects, events = [] }: { projects: Proj
                 <p className="text-xs font-medium tracking-wide text-muted-foreground">{type}</p>
                 <h2 className="mt-1 truncate text-base font-semibold">{project.name}</h2>
               </div>
-              <span className="shrink-0 border border-border bg-muted/40 px-2 py-1 text-[11px] capitalize text-muted-foreground">
+              <span className="shrink-0 border border-border bg-muted/40 px-2 py-1 text-xs capitalize text-muted-foreground">
                 {(project.status || "planning").replaceAll("_", " ")}
               </span>
             </div>
