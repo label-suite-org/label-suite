@@ -370,8 +370,10 @@ deployed with health and a signed-in member check on production pages.
 Still open from the critique: uppercase eyebrows and labels in Settings,
 ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity;
 the browser confirm on royalty record delete; ISO dates
-in the task form; the custom campaign edit overlay and card wrappers on More
-destinations. Overlapping statement periods no longer restate earnings a payee
+in the task form; card wrappers on More destinations. The campaign edit
+overlay now uses the shared Dialog (Escape and backdrop dismissal, focus
+return, labelled title) instead of a hand-rolled fixed overlay. Overlapping
+statement periods no longer restate earnings a payee
 already holds in a reviewed or issued statement: prepare reports those rows as
 `already_stated` blockers and the dialog lists them; issuance still refuses
 overlaps for statements drafted before this guard.

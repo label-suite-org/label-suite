@@ -5,6 +5,7 @@ import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { CampaignForm, type Campaign } from "./CampaignForm";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -59,12 +60,15 @@ function EditDialog({
 }) {
   const [aiDecisionPending, setAiDecisionPending] = useState(false);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => { if (!aiDecisionPending) onClose(); }}>
-      <div className="bg-card rounded-2xl shadow-xl p-6 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl font-bold mb-4">Edit Campaign</h2>
+    <Dialog open onOpenChange={(next) => { if (!next && !aiDecisionPending) onClose(); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="pr-8">
+          <DialogTitle>Edit Campaign</DialogTitle>
+          <DialogDescription>Update the name, status or links for this campaign.</DialogDescription>
+        </DialogHeader>
         <CampaignForm initial={campaign} releases={releases} artists={artists} onClose={onClose} onAiDecisionPending={setAiDecisionPending} />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
