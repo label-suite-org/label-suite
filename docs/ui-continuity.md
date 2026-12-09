@@ -368,8 +368,13 @@ Each PR passed GitHub Verify and an independent code review where one ran, and
 deployed with health and a signed-in member check on production pages.
 
 Still open from the critique: uppercase eyebrows and labels in Settings,
-ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity;
-card wrappers on More destinations. The campaign edit
+ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity.
+Card wrappers on More destinations are resolved: Budget, Creators, Posts, Cost,
+Report, Audience and Channels render as plain sections with headings and quiet
+dividers, and the Channels targeting/delivery band keeps divided panes without
+inner card shells. The embedded radio cockpit's station search can still
+overflow the viewport at desktop widths with long station text; that is
+pre-existing cockpit work, tracked with the Cockpit pass. The campaign edit
 overlay now uses the shared Dialog (Escape and backdrop dismissal, focus
 return, labelled title) instead of a hand-rolled fixed overlay. Overlapping
 statement periods no longer restate earnings a payee
