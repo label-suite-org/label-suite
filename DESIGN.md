@@ -410,9 +410,10 @@ Don't:
 - Ask with `window.confirm`; use AlertDialog and return focus to the trigger
   (*checked*: `native-confirm`).
 - Use `uppercase` eyebrows or labels (*checked*: `uppercase-label`).
-- Call `toLocaleString()`, `toLocaleDateString()` or `toLocaleTimeString()`
-  without arguments in rendered UI; server and browser defaults differ and
-  break hydration (*checked*: `locale-default-format`).
+- Call `toLocaleString()`, `toLocaleDateString()`, `toLocaleTimeString()`,
+  `Intl.NumberFormat` or `Intl.DateTimeFormat` without an explicit locale in
+  rendered UI; server and browser defaults differ and break hydration
+  (*checked*: `locale-default-format`).
 - Set arbitrary text sizes such as `text-[11px]`; use the type scale
   (*checked*: `arbitrary-text-size`).
 - Nest cards in cards, or put a second hero or artwork above a record's tabs.
@@ -448,8 +449,7 @@ separate work.
 
 - **Checked rules with existing violations** (see
   `scripts/design-rules-baseline.json`): 18 `window.confirm` calls, 102
-  `uppercase` labels, 69 argument-less `toLocale…String()` calls and 103
-  arbitrary text sizes across the UI code.
+  `uppercase` labels and 103 arbitrary text sizes across the UI code.
 - **Chart colours** are greyscale shadcn defaults. Against the card, `chart-1`
   is 1.48:1 in the light theme, and `chart-3`–`chart-5` are 2.29, 1.73 and
   1.18:1 in the dark theme, below the 3:1 minimum for meaningful graphics.

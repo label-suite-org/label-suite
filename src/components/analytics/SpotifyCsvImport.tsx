@@ -6,6 +6,7 @@ import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { formatUtcDateTime } from "../../lib/utc-format";
+import { formatNumber } from "../../lib/numbers";
 type Artist = { id: string; name: string };
 
 type PreviewResponse = {
@@ -152,7 +153,7 @@ export default function SpotifyCsvImport({ artists, latestImports }: Props) {
       <h4 className="font-medium">Preview ready</h4>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <Fact label="File" value={state.preview.fileName} />
-        <Fact label="Rows" value={`${state.preview.rowCount.toLocaleString()} daily rows`} />
+        <Fact label="Rows" value={`${formatNumber(state.preview.rowCount)} daily rows`} />
         <Fact label="Coverage" value={`${state.preview.dateFrom} to ${state.preview.dateThrough}`} />
         <Fact label="SHA-256" value={state.preview.sha256} />
       </dl>
@@ -181,7 +182,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function importMessage(result: ApplyResponse): string {
   if (result.kind === "duplicate") return `This file was already imported for this artist. Reporting through ${result.reportingThrough}.`;
-  return `Import completed: ${result.inserted.toLocaleString()} inserted, ${result.updated.toLocaleString()} updated, and ${result.unchanged.toLocaleString()} unchanged rows. Reporting through ${result.reportingThrough}.`;
+  return `Import completed: ${formatNumber(result.inserted)} inserted, ${formatNumber(result.updated)} updated, and ${formatNumber(result.unchanged)} unchanged rows. Reporting through ${result.reportingThrough}.`;
 }
 
 function errorMessage(cause: unknown): string {

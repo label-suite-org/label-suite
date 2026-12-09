@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { formatUtcDateTime } from "../../lib/utc-format";
 
 type QueueHealth = {
   queued: number;
@@ -117,7 +118,8 @@ function formatJobDetails(job: PublicJob) {
 function formatJobSummary(job: PublicJob) {
   const parts = [`${job.trigger.replaceAll("_", " ")} · attempt ${job.attempt}/${job.max_attempts}`];
   if (job.lease_owner) parts.push(`worker ${job.lease_owner}`);
-  if (job.lease_expires_at) parts.push(`lease ${new Date(job.lease_expires_at).toLocaleTimeString()}`);
+  const lease = formatUtcDateTime(job.lease_expires_at, { withYear: false });
+  if (lease) parts.push(`lease ${lease}`);
   parts.push(job.idempotency_key || job.id);
   return parts.join(" · ");
 }

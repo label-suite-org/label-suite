@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { RoyaltiesMonthlyPoint, RoyaltiesTimeseriesResult } from "../../server/analytics-extra";
+import { formatNumber } from "../../lib/numbers";
 
 import { Button } from "@/components/ui/button";
 const METRICS = [
@@ -71,7 +72,7 @@ export default function RoyaltiesTimeseries({ data }: { data: RoyaltiesTimeserie
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KpiBlock label={`Total ${metric === "net" ? "net" : "gross"}`} value={formatCurrency(total)} />
         <KpiBlock label="Months tracked" value={String(data.totals.monthCount)} />
-        <KpiBlock label="Records" value={data.totals.count.toLocaleString()} />
+        <KpiBlock label="Records" value={formatNumber(data.totals.count)} />
         <KpiBlock
           label="Last month vs prev"
           value={deltaPct === null ? "—" : `${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%`}
@@ -122,7 +123,7 @@ function KpiBlock({ label, value, tone }: { label: string; value: string; tone?:
 
 function formatCurrency(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 }
 
 function formatCurrencyCompact(value: number): string {

@@ -1,6 +1,7 @@
 ---
 import type { AnalyticsSummaryResult } from "../../server/analytics";
 import { widgetTitle } from "../../server/analytics";
+import { formatAnalyticsDate, formatAnalyticsLongDate, formatAnalyticsNumber } from "./utils";
 
 interface Props {
   analytics: AnalyticsSummaryResult;
@@ -17,52 +18,24 @@ const {
 } = Astro.props;
 
 const summaryCards = [
-  { label: "Rows", value: analytics.totalRows.toLocaleString(), meta: "Imported metric rows" },
-  { label: "Widgets", value: analytics.totalWidgets.toLocaleString(), meta: "Linked CSV exports" },
-  { label: "Tracks", value: analytics.totalLinkedTracks.toLocaleString(), meta: "Matched app tracks" },
-  { label: "Last Sync", value: shortDate(analytics.lastSeenAt), meta: longDate(analytics.lastSeenAt) },
+  { label: "Rows", value: formatAnalyticsNumber(analytics.totalRows), meta: "Imported metric rows" },
+  { label: "Widgets", value: formatAnalyticsNumber(analytics.totalWidgets), meta: "Linked CSV exports" },
+  { label: "Tracks", value: formatAnalyticsNumber(analytics.totalLinkedTracks), meta: "Matched app tracks" },
+  { label: "Last Sync", value: formatAnalyticsDate(analytics.lastSeenAt), meta: formatAnalyticsLongDate(analytics.lastSeenAt) },
 ];
 const tracksByGrowth = analytics.tracksByGrowth;
 const trackGrowthMeta = tracksByGrowth
   ? [
       tracksByGrowth.aggregationLabel,
       tracksByGrowth.rangeLabel,
-      tracksByGrowth.lastSeenAt ? `Synced ${longDate(tracksByGrowth.lastSeenAt)}` : null,
+      tracksByGrowth.lastSeenAt ? `Synced ${formatAnalyticsLongDate(tracksByGrowth.lastSeenAt)}` : null,
     ].filter(Boolean)
   : [];
 const trackGrowthRangeCards = tracksByGrowth?.availableRanges ?? [];
 
-function shortDate(value: Date | string | null): string {
-  const date = toDate(value);
-  if (!date) return "—";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function longDate(value: Date | string | null): string {
-  const date = toDate(value);
-  if (!date) return "Waiting for import";
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function toDate(value: Date | string | null): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-function formatNumber(value: number | null): string {
-  return value === null ? "—" : value.toLocaleString();
-}
-
 function formatPercent(value: number | null): string {
   if (value === null) return "—";
-  return value.toLocaleString(undefined, {
+  return value.toLocaleString("en-US", {
     style: "percent",
     maximumFractionDigits: 1,
   });
@@ -112,7 +85,7 @@ function growthClass(value: number | null): string {
                     {range.aggregationLabel} · {range.rangeLabel}
                   </p>
                   <div class="mt-1 flex items-baseline justify-between gap-3">
-                    <p class="text-xs text-muted-foreground">{range.rowCount.toLocaleString()} rows</p>
+                    <p class="text-xs text-muted-foreground">{formatAnalyticsNumber(range.rowCount)} rows</p>
                   </div>
                 </div>
               ))}
@@ -140,12 +113,12 @@ function growthClass(value: number | null): string {
                         {[row.primaryArtist, row.releaseTitle, row.appTrackTitle && row.appTrackTitle !== row.trackTitle ? row.appTrackTitle : null].filter(Boolean).join(" · ")}
                       </p>
                     </td>
-                    <td class="px-3 py-2 text-right font-semibold tabular-nums">{formatNumber(row.combinedStreams)}</td>
+                    <td class="px-3 py-2 text-right font-semibold tabular-nums">{formatAnalyticsNumber(row.combinedStreams)}</td>
                     <td class={`px-3 py-2 text-right font-medium tabular-nums ${growthClass(row.streamsGrowth)}`}>{formatPercent(row.streamsGrowth)}</td>
-                    <td class="px-3 py-2 text-right tabular-nums">{formatNumber(row.spotifyStreams)}</td>
-                    <td class="px-3 py-2 text-right tabular-nums">{formatNumber(row.appleStreams)}</td>
+                    <td class="px-3 py-2 text-right tabular-nums">{formatAnalyticsNumber(row.spotifyStreams)}</td>
+                    <td class="px-3 py-2 text-right tabular-nums">{formatAnalyticsNumber(row.appleStreams)}</td>
                     <td class="px-3 py-2 text-right tabular-nums">
-                      <p>{formatNumber(row.combinedViews)}</p>
+                      <p>{formatAnalyticsNumber(row.combinedViews)}</p>
                       <p class={`text-xs ${growthClass(row.viewsGrowth)}`}>{formatPercent(row.viewsGrowth)}</p>
                     </td>
                   </tr>
@@ -174,11 +147,11 @@ function growthClass(value: number | null): string {
                 <p class="text-sm font-medium truncate">{widgetTitle(widget.widgetKey)}</p>
                 <p class="text-xs text-muted-foreground truncate">{widget.widgetKey}</p>
               </div>
-              <p class="text-sm font-semibold tabular-nums">{widget.rowCount.toLocaleString()}</p>
+              <p class="text-sm font-semibold tabular-nums">{formatAnalyticsNumber(widget.rowCount)}</p>
             </div>
             <div class="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-              <span>{widget.trackCount ? `${widget.trackCount.toLocaleString()} linked tracks` : "Record-level rows"}</span>
-              <span>{shortDate(widget.lastSeenAt)}</span>
+              <span>{widget.trackCount ? `${formatAnalyticsNumber(widget.trackCount)} linked tracks` : "Record-level rows"}</span>
+              <span>{formatAnalyticsDate(widget.lastSeenAt)}</span>
             </div>
           </div>
         ))}

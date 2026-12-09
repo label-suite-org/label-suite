@@ -21,7 +21,8 @@ export const RULES = {
     fix: "Use sentence-case headings and labels from the type scale.",
   },
   "locale-default-format": {
-    pattern: /\.toLocale(?:Date|Time)?String\(\s*\)/g,
+    // No locale, `undefined` or `[]` falls back to the runtime default, as do Intl formatters given only options.
+    pattern: /\.toLocale(?:Date|Time)?String\(\s*(?:\)|undefined\b|\[\s*\])|\bIntl\.(?:NumberFormat|DateTimeFormat)\(\s*(?:\)|undefined\b|\[\s*\]|\{)/g,
     fix: "Format with the shared helpers; the server and the browser use different default locales.",
   },
   "arbitrary-text-size": {

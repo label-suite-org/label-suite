@@ -13,6 +13,7 @@ import {
   STEM_IMPORT_SOURCE,
 } from "../../../server/royalty-import-core";
 import { db } from "../../../lib/db";
+import { formatNumber } from "../../../lib/numbers";
 import {
   royalties_revenue,
   royalty_earnings,
@@ -110,7 +111,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return json({ error: "STEM import file has no data rows" }, 400);
     }
     if (rawRows.length > MAX_STEM_ROWS + 1) {
-      return json({ error: `STEM import has too many rows. Limit is ${MAX_STEM_ROWS.toLocaleString()} data rows.` }, 400);
+      return json({ error: `STEM import has too many rows. Limit is ${formatNumber(MAX_STEM_ROWS)} data rows.` }, 400);
     }
 
     const headers = rawRows[0] ?? [];

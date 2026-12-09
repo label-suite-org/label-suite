@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { getFinanceReconciliationView } from "../../server/finance-reconciliation";
+import { formatUtcDate } from "../../lib/utc-format";
 
 type View = Awaited<ReturnType<typeof getFinanceReconciliationView>>;
 const matchNames = {royalty_receipt:"Royalty import",payout_batch:"Payout batch",budget_spend:"Budget line"};
-const date = (value: unknown) => value ? new Date(String(value)).toLocaleDateString() : "—";
+const date = (value: unknown) => (value ? formatUtcDate(String(value)) : null) ?? "—";
 function residual(amount: string, allocated: string) {
   if (!/^\d{1,12}(?:\.\d{1,8})?$/.test(allocated)) return null;
   const units = (value: string) => { const [whole,fraction=""] = value.split("."); return BigInt(whole)*100000000n+BigInt(fraction.padEnd(8,"0")); };

@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 import { AlertTriangle, Check, CircleX } from "lucide-react";
 import type { RoyaltiesDashboard } from "../../server/royalties-dashboard-core";
+import { formatNumber } from "../../lib/numbers";
 import { formatMoney, REPORTING_ROW_CURRENCY } from "./money";
 
 const money = (value: number) => formatMoney(value, REPORTING_ROW_CURRENCY);
@@ -59,8 +60,8 @@ export function RoyaltyDataQualityPanel({
       ? [{
         label: "Earnings attribution",
         detail: ledger.unmatchedCount === 0
-          ? `All ${ledger.rowCount.toLocaleString()} ledger rows matched to the catalog`
-          : `${ledger.unmatchedCount.toLocaleString()} of ${ledger.rowCount.toLocaleString()} ledger rows unmatched; they stay out of statements`,
+          ? `All ${formatNumber(ledger.rowCount)} ledger rows matched to the catalog`
+          : `${formatNumber(ledger.unmatchedCount)} of ${formatNumber(ledger.rowCount)} ledger rows unmatched; they stay out of statements`,
         status: checklistStatus(ledger.unmatchedCount === 0, true),
       }]
       : []),
@@ -151,7 +152,7 @@ export function RoyaltyDataQualityPanel({
                     </td>
                     <td className="px-4 py-3 font-mono text-xs">{row.isrc || "Missing"}</td>
                     <td className="px-4 py-3 whitespace-nowrap text-[var(--muted-foreground)]">{periodRange(row.firstPeriod, row.lastPeriod)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{row.rowCount.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{formatNumber(row.rowCount)}</td>
                     <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">{formatMoney(row.netAmount, row.currency)}</td>
                   </tr>
                 ))}

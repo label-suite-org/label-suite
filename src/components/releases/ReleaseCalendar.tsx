@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { calendarStatus } from "../../server/calendar-sync";
+import { formatUtcDateTime } from "../../lib/utc-format";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function ReleaseCalendar({ releaseId, canManage }: { releaseId: string; c
       {!status && !error && <p>Loading calendar status…</p>}
       {status && <>
         {status.connected && <p>{status.email} · {status.calendarName || "Choose a calendar"}</p>}
-        <p className="text-xs text-muted-foreground">Last successful sync: {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString() : "Not synced yet"}</p>
+        <p className="text-xs text-muted-foreground">Last successful sync: {formatUtcDateTime(status.lastSyncedAt) ?? "Not synced yet"}</p>
         {canManage ? <>
           {!status.configured && <p>Google Calendar needs configuration by the suite administrator.</p>}
           <div className="flex flex-wrap gap-2">

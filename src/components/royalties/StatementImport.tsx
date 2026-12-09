@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatMoney, REPORTING_ROW_CURRENCY } from "./money";
+import { formatNumber } from "../../lib/numbers";
 
 interface ParsedRow {
   record_name: string;
@@ -190,9 +191,9 @@ function StatementImportForm({ status, setStatus }: { status: ImportStatus; setS
             {stemResult ? (
               <p className="text-muted-foreground">{stemResult.duplicate
                 ? "No new rows were added."
-                : `${stemResult.rows_imported.toLocaleString()} aggregated rows from ${stemResult.rows_parsed.toLocaleString()} STEM rows. ${stemResult.isrcs_matched} of ${stemResult.isrcs_total} ISRCs matched to works. Net total: ${formatMoney(stemResult.total_net, "USD")}.`}</p>
+                : `${formatNumber(stemResult.rows_imported)} aggregated rows from ${formatNumber(stemResult.rows_parsed)} STEM rows. ${stemResult.isrcs_matched} of ${stemResult.isrcs_total} ISRCs matched to works. Net total: ${formatMoney(stemResult.total_net, "USD")}.`}</p>
             ) : statement?.kind === "csv" && (
-              <p className="text-muted-foreground">Royalty rows imported: {statement.rows.length.toLocaleString()}</p>
+              <p className="text-muted-foreground">Royalty rows imported: {formatNumber(statement.rows.length)}</p>
             )}
           </div>
           <DialogFooter><DialogClose render={<Button />}>Done</DialogClose></DialogFooter>
@@ -233,7 +234,7 @@ function StatementImportForm({ status, setStatus }: { status: ImportStatus; setS
             <p className="break-all">{statement.file.name}</p>
             <p className="text-muted-foreground">{statement.kind === "stem"
               ? "STEM export. Importing adds earnings to Royalties and matches them by ISRC where possible. It won’t issue any payouts."
-              : `Reporting CSV · Rows to import: ${statement.rows.length.toLocaleString()}`}</p>
+              : `Reporting CSV · Rows to import: ${formatNumber(statement.rows.length)}`}</p>
           </div>
           {statement.kind === "csv" && (
             <ul className="max-h-60 divide-y divide-border overflow-y-auto rounded-lg border border-border">

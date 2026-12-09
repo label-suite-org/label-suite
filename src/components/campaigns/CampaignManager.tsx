@@ -3,6 +3,7 @@
 import { CampaignRowMenu } from "./CampaignActionButtons";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
 import { campaignStatusKey, formatCampaignDate, type CampaignNextStep } from "../../lib/campaign-next-step";
+import { formatNumber } from "../../lib/numbers";
 import { CampaignCreateDialog } from "./CampaignCreateDialog";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -82,7 +83,7 @@ function BudgetBadge({ value }: { value: number | null }) {
   return (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
       <span className="text-muted-foreground">Budget:</span>
-      <span>{value.toLocaleString()} DKK</span>
+      <span>{formatNumber(value)} DKK</span>
     </span>
   );
 }

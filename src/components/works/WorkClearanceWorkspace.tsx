@@ -369,7 +369,7 @@ export function WorkClearanceWorkspace({
       id: `activity-${crypto.randomUUID?.() ?? Date.now()}`,
       title,
       detail,
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      time: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
       tone,
     };
     setActivity((current) => [entry, ...current].slice(0, 8));
@@ -1297,7 +1297,7 @@ function statusSelectClass(status: string) {
 }
 
 function formatShare(value: number) {
-  return `${roundShare(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`;
+  return `${roundShare(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 }
 
 function roundShare(value: number) {

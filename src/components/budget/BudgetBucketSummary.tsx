@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { formatNumber } from "../../lib/numbers";
 
 export interface BudgetItemWithCategory {
   id: string;
@@ -80,7 +81,7 @@ export function BudgetBucketSummary({ items }: Props) {
                   <span className="text-xs text-muted-foreground">({bucket.items.length} items)</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-lg font-bold">{Number(bucket.total).toLocaleString()} DKK</span>
+                  <span className="text-lg font-bold">{formatNumber(Number(bucket.total))} DKK</span>
                   <span className="text-xs text-muted-foreground ml-2">{pct}% of total</span>
                 </div>
               </div>
@@ -97,7 +98,7 @@ export function BudgetBucketSummary({ items }: Props) {
                   <div key={item.id} className="flex items-center justify-between py-1 text-sm">
                     <span className="text-muted-foreground">{item.name}</span>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">{Number(item.amount).toLocaleString()} DKK</span>
+                      <span className="font-medium">{formatNumber(Number(item.amount))} DKK</span>
                       <span className={`text-xs px-2 py-0.5 rounded ${
                         (STATUS_COLORS as Record<string, string>)[item.status ?? ""] || "bg-muted text-muted-foreground"
                       }`}>
@@ -115,7 +116,7 @@ export function BudgetBucketSummary({ items }: Props) {
       {/* Grand total footer */}
       <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
         <span className="text-sm font-semibold">Total Budget</span>
-        <span className="text-xl font-bold">${Number(grandTotal).toLocaleString()}</span>
+        <span className="text-xl font-bold">{formatNumber(Number(grandTotal))} DKK</span>
       </div>
     </div>
   );

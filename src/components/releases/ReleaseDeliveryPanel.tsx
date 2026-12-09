@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { listReleaseDeliveryAttempts } from "../../server/delivery-exports";
+import { formatUtcDateTime } from "../../lib/utc-format";
 
 type Attempt = Awaited<ReturnType<typeof listReleaseDeliveryAttempts>>[number];
-const timestamp = (value: unknown) => value ? new Date(String(value)).toLocaleString() : "Unknown time";
+const timestamp = (value: unknown) => (value ? formatUtcDateTime(String(value)) : null) ?? "Unknown time";
 const providerName = (key:string) => key === "manual_dsp" ? "Manual export" : key.replaceAll("_"," ");
 const statusLabel = (status: string) => status === "exported" ? "Exported for manual delivery" : status;
 

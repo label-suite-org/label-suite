@@ -1,26 +1,22 @@
 // Pure formatting helpers — safe to import in client components (no DB/drizzle/dotenv).
 // Lives separately from src/server/analytics.ts because that file imports the DB
 // pool (via `./../lib/db`), which pulls dotenv into the client bundle.
+import { formatShortDate } from "../../lib/dates";
+import { formatNumber } from "../../lib/numbers";
+import { formatUtcDateTime } from "../../lib/utc-format";
 
 export function formatAnalyticsDate(value: Date | string | null): string {
   const date = toDate(value);
   if (!date) return "—";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatShortDate(date);
 }
 
 export function formatAnalyticsLongDate(value: Date | string | null): string {
-  const date = toDate(value);
-  if (!date) return "Waiting for import";
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatUtcDateTime(value, { withYear: false }) ?? "Waiting for import";
 }
 
 export function formatAnalyticsNumber(value: number | null): string {
-  return value === null ? "—" : value.toLocaleString();
+  return value === null ? "—" : formatNumber(value);
 }
 
 export function formatAnalyticsPercent(value: number | null): string {
