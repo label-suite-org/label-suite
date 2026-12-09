@@ -175,10 +175,11 @@ export function prepareStatementPlans(input: PrepareStatementPlansInput): Statem
       const contactId = split.contactId!;
       const stated = statedFor(contactId);
       if (stated) {
+        const payee = split.payeeName ? ` to ${split.payeeName}` : " for this payee";
         blockers.push({
           earningId: earning.earningId,
           reason: "already_stated",
-          detail: `Already stated for this payee in ${stated.periodStart}–${stated.periodEnd} (${stated.status})`,
+          detail: `Already stated${payee} in ${stated.periodStart}–${stated.periodEnd} (${stated.status})`,
         });
         continue;
       }

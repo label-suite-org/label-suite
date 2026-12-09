@@ -272,15 +272,26 @@ export function ReleaseWorkspace({
       setActiveFix(route.section === "overview" || route.section === "details" ? route.focus : null);
       setPendingSectionFocus(route.section === "overview" || route.section === "details" ? route.focus : null);
     };
+    let bypassHref: string | null = null;
     const applyRoute = async () => {
       const target = window.location.href;
       if (target === currentLocation.current) return;
+      if (bypassHref === target) {
+        // The user confirmed the departure; the history entry we restored sits directly before the target.
+        bypassHref = null;
+        currentLocation.current = target;
+        applyLocation();
+        return;
+      }
       if (scheduleDirty.current || correctionDirty.current) {
-        // The browser has already navigated: keep the user's place and draft while they decide, then redo it on confirm.
+        // The browser has already navigated: keep the user's place and draft while they decide, then return to the target without adding a history entry.
         window.history.pushState(null, "", currentLocation.current);
         if (!(await confirmDeparture())) return;
-        window.history.pushState(null, "", target);
+        bypassHref = target;
+        window.history.back();
+        return;
       }
+      currentLocation.current = target;
       applyLocation();
     };
     applyLocation();

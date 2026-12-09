@@ -124,7 +124,7 @@ describe("royalty statement preparation", () => {
     expect(result.blockers).toEqual([{
       earningId: "earning-1",
       reason: "already_stated",
-      detail: "Already stated for this payee in 2026-01-01–2026-01-31 (issued)",
+      detail: "Already stated to contact-b in 2026-01-01–2026-01-31 (issued)",
     }]);
     expect(result.reconciliations).toEqual([{
       earningId: "earning-1",

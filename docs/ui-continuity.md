@@ -381,7 +381,7 @@ pre-existing cockpit work, tracked with the Cockpit pass. The campaign edit
 overlay now uses the shared Dialog (Escape and backdrop dismissal, focus
 return, labelled title) instead of a hand-rolled fixed overlay. Overlapping
 statement periods no longer restate earnings a payee
-already holds in a reviewed or issued statement: prepare reports those rows as
+already holds in an issued or closed statement: prepare reports those rows as
 `already_stated` blockers and the dialog lists them; issuance still refuses
 overlaps for statements drafted before this guard.
 Track Revenue is now called Reporting rows: the tab names its source (STEM
