@@ -111,7 +111,7 @@ describe("BudgetLineTable variance decisions", () => {
   it("formats section subtotals in the supplied currency", () => {
     const html = renderToStaticMarkup(<BudgetLineTable lines={[{ ...line, category_type: null, planned_amount: 10_000 }]} currency="USD" />);
 
-    expect(html.match(/10\.000 US\$/g)).toHaveLength(3);
-    expect(html).not.toContain("kr.");
+    expect(html.match(/\$10,000/g)).toHaveLength(3);
+    expect(html).not.toContain("DKK");
   });
 });
