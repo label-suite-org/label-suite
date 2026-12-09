@@ -450,12 +450,9 @@ separate work.
 - **Checked rules with existing violations** (see
   `scripts/design-rules-baseline.json`): 102 `uppercase` labels and 103
   arbitrary text sizes across the UI code.
-- **Chart colours** are greyscale shadcn defaults. Against the card, `chart-1`
-  is 1.48:1 in the light theme, and `chart-3`–`chart-5` are 2.29, 1.73 and
-  1.18:1 in the dark theme, below the 3:1 minimum for meaningful graphics.
-  Charts therefore also need labels or direct values.
-- **Input borders** are 1.39:1 against the light card, below 3:1 for a field
-  boundary.
+- **Charts need labels or direct values.** The `chart-1`–`chart-5` tokens now
+  clear 3:1 against the card in both themes, but series still depend on
+  tooltips; each chart should also name its series or show the values.
 - **Not checked by the linter:** translucent colours (it treats dark `border`
   and `input` as opaque), the destructive text on its `color-mix` tint (measured
   in [the design language](docs/design-language.md#colour-means-something)),
