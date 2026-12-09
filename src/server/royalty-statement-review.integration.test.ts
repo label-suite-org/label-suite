@@ -66,10 +66,16 @@ describe.skipIf(process.env.CI !== "true")("statement issuance on disposable Pos
     const issued = await Promise.all(reviewed.map(statement => scoped(() => review(org,statement.id,statement.updated_at!.toISOString(),issuance))));
     expect(issued.map(statement => statement.status)).toEqual(['issued','issued']);
     await expect(scoped(() => review(org,first.id,first.updated_at!.toISOString(),issuance))).rejects.toMatchObject({ status: 409 });
+    const overlapReviewed = await Promise.all(overlapDrafts.plans.map(async plan => {
+      const statement = await read(plan.id);
+      return scoped(() => review(org,plan.id,statement.updated_at!.toISOString()));
+    }));
+    await expect(scoped(() => review(org,overlapReviewed[0]!.id,overlapReviewed[0]!.updated_at!.toISOString(),issuance))).rejects.toMatchObject({ status: 409 });
+    // Once issued, prepare refuses to restate those earnings for the same payee.
     const overlap = await prepare(org,{...input,period_start:'2026-08-02'});
-    const overlapStatement = await read(overlap.plans[0].id);
-    const overlapReviewed = await scoped(() => review(org,overlapStatement.id,overlapStatement.updated_at!.toISOString()));
-    await expect(scoped(() => review(org,overlapReviewed.id,overlapReviewed.updated_at!.toISOString(),issuance))).rejects.toMatchObject({ status: 409 });
+    expect(overlap.plans).toEqual([]);
+    expect(overlap.allocatedTotal).toBe('0.00000000');
+    expect(overlap.blockers).toEqual(expect.arrayContaining(['a','b'].map(suffix => expect.objectContaining({ earningId: org+suffix, reason: 'already_stated' }))));
     expect(await sql`select id from label_suite.royalty_ledger_transactions where org_id=${org} and posting_status='posted'`).toHaveLength(2);
     expect((await sql`select sum(amount)::text as amount from label_suite.royalty_ledger_entries where org_id=${org}`)[0].amount).toBe('2.00000000');
     expect(await sql`select id from label_suite.audit_logs where org_id=${org} and actor_user_id=${org} and entity_type='royalty_statements' and after_data->>'status'='issued'`).toHaveLength(2);

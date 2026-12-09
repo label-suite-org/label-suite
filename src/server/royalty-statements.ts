@@ -93,6 +93,28 @@ export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoya
       .where(statementEarningsScope(orgId, input));
 
     const workIds = [...new Set(earningRows.map((row) => row.workId).filter((id): id is string => Boolean(id)))];
+    // Earnings already certified or issued to a payee must not be stated again; calculated
+    // previews stay disposable, and issuance keeps its own overlap refusal.
+    const statedRows = earningRows.length ? await tx
+      .select({
+        earningId: royalty_statement_lines.earning_id,
+        contactId: royalty_statements.contact_id,
+        statementId: royalty_statements.id,
+        status: royalty_statements.status,
+        periodStart: royalty_statements.period_start,
+        periodEnd: royalty_statements.period_end,
+      })
+      .from(royalty_statement_lines)
+      .innerJoin(royalty_statements, and(eq(royalty_statements.id, royalty_statement_lines.statement_id), eq(royalty_statements.org_id, orgId)))
+      .where(and(
+        eq(royalty_statement_lines.org_id, orgId),
+        inArray(royalty_statement_lines.earning_id, earningRows.map((row) => row.id)),
+        isNotNull(royalty_statement_lines.earning_id),
+        inArray(royalty_statements.status, ["reviewed", "issued", "closed"]),
+      ))
+      .orderBy(royalty_statements.period_start, royalty_statements.id)
+      .limit(10_000)
+    : [];
     const roleRows = workIds.length
       ? await tx
         .select({
@@ -184,6 +206,7 @@ export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoya
         revenueStream: row.revenueStream,
       })),
       splitsByWork,
+      stated: statedRows.flatMap((row) => row.earningId ? [{ ...row, earningId: row.earningId }] : []),
     });
 
     const protectedStatements: string[] = [];
