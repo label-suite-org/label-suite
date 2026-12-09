@@ -202,7 +202,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 
       {activeTab === "budget" && <section>
         <h2 class="text-lg font-semibold mb-3">Budget</h2>
-        <div class="p-4 border border-border rounded-xl bg-card space-y-3">
+        <div class="space-y-3">
           <div class="flex items-center justify-between text-sm">
             <span class="text-muted-foreground">Planned</span>
             <span class="font-medium">{campaign.budget_planned == null ? "—" : formatNumber(campaign.budget_planned)} DKK</span>
@@ -228,7 +228,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
         </div>
       </section>}
 
-      {(["creators", "posts", "cost", "report"] as const).includes(activeTab as "creators" | "posts" | "cost" | "report") && <section class="rounded-xl border border-border bg-card p-4 sm:p-5">
+      {(["creators", "posts", "cost", "report"] as const).includes(activeTab as "creators" | "posts" | "cost" | "report") && <section class="min-w-0">
         <h2 class="sr-only">{campaignTabs.find((tab) => tab.key === activeTab)?.label}</h2>
         <CampaignOsWorkspace client:load campaignId={id} section={activeTab as "creators" | "posts" | "cost" | "report"} canMutate={canMutate} canLinkBudget={canLinkBudget} contacts={contactRowsForCampaignOs} />
       </section>}
@@ -326,9 +326,11 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
       </section>}
 
       {activeTab === "audience" && (
-        <section class="rounded-xl border border-border bg-card p-5">
-          <h2 class="text-lg font-semibold">Audience</h2>
-          <p class="mt-1 text-sm text-muted-foreground mb-4">Saved recipient groups are tenant-scoped and keep current transport logic untouched. Preview rules apply before campaign targeting only.</p>
+        <section class="min-w-0 space-y-4">
+          <div>
+            <h2 class="text-lg font-semibold">Audience</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Saved recipient groups are tenant-scoped and keep current transport logic untouched. Preview rules apply before campaign targeting only.</p>
+          </div>
           {campaignAudienceSchemaAvailable ? (
             canMutate ? (
             <CampaignAudienceManager
@@ -355,9 +357,11 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
       )}
 
       {activeTab === "channels" && (
-        <section class="rounded-xl border border-border bg-card p-5">
-          <h2 class="text-lg font-semibold">Channels</h2>
-          <p class="mt-1 text-sm text-muted-foreground mb-4">Radio targeting now stays inside the campaign workspace. Preview and send remain separate operator-controlled actions.</p>
+        <section class="min-w-0 space-y-4">
+          <div>
+            <h2 class="text-lg font-semibold">Channels</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Radio targeting now stays inside the campaign workspace. Preview and send remain separate operator-controlled actions.</p>
+          </div>
           <CampaignChannelsManager
             client:load
             campaignId={id}

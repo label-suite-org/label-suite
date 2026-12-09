@@ -144,7 +144,7 @@ export default function CampaignChannelsManager({
       <RadioPluggingCockpit campaigns={[]} current={radioCampaign} allStations={allStations} canMutate={canMutate} embedded />
 
       <section className="grid divide-y border-y border-border xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:divide-x xl:divide-y-0">
-        <div className="bg-card p-5 xl:pr-6">
+        <div className="py-5 xl:pr-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-semibold">Saved audience targeting</h3>
@@ -201,7 +201,7 @@ export default function CampaignChannelsManager({
           )}
         </div>
 
-        <div className="bg-card p-5 xl:pl-6">
+        <div className="py-5 xl:pl-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-semibold">Operator-controlled delivery review</h3>
