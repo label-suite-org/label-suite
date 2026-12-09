@@ -211,7 +211,7 @@ export function ContactEnrichmentPanel({
             <div key={suggestion.id} className="rounded-md border border-border bg-muted/25 p-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  <span className="block text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
                     {suggestionLabel(suggestion.field)}
                   </span>
                   <span className="mt-1 block break-words text-sm font-medium">{suggestion.value}</span>

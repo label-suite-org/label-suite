@@ -77,7 +77,7 @@ function BriefRow({ item, onAction }: { item: ReleaseBriefItem; onAction: (actio
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${tone}`}>{item.severity}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] ${tone}`}>{item.severity}</span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
           <a

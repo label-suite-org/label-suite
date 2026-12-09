@@ -67,7 +67,7 @@ export default function BudgetBucketMatrix({ buckets, kpi, lines = [], currency 
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-muted/30 text-xs tracking-wide text-muted-foreground">
             <tr>
               <th className="text-left px-4 py-2">Bucket</th>
               <th className="text-right px-4 py-2">Budget</th>
@@ -94,7 +94,7 @@ export default function BudgetBucketMatrix({ buckets, kpi, lines = [], currency 
                         <div className="font-medium">{row.label}</div>
                         <div className="text-xs text-muted-foreground">{row.itemCount} line{row.itemCount === 1 ? "" : "s"}</div>
                       </div>
-                      {row.isLocked && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] uppercase tracking-normal text-amber-700">locked</span>}
+                      {row.isLocked && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] tracking-normal text-amber-700">locked</span>}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">{usd(row.planned)}</td>

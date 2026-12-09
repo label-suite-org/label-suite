@@ -367,8 +367,10 @@ separate pull requests and are deployed. They advance the open items in steps
 Each PR passed GitHub Verify and an independent code review where one ran, and
 deployed with health and a signed-in member check on production pages.
 
-Still open from the critique: uppercase eyebrows and labels in Settings,
-ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity.
+Still open from the critique: arbitrary text sizes across the UI (103,
+tracked by the ratchet). Uppercase eyebrows and labels in Settings,
+ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity are
+resolved: every label reads sentence case from the type scale.
 Card wrappers on More destinations are resolved: Budget, Creators, Posts, Cost,
 Report, Audience and Channels render as plain sections with headings and quiet
 dividers, and the Channels targeting/delivery band keeps divided panes without

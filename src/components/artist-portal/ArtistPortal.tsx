@@ -72,11 +72,11 @@ export function ArtistPortal() {
     catch (err) { setError(err instanceof Error ? err.message : "Could not open the agreement."); }
   }
 
-  if (!portal) return <main className="mx-auto max-w-xl px-6 py-24"><p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Artist archive</p><h1 className="mt-4 text-3xl font-medium">Agreements & details</h1><p role={error ? "alert" : "status"} className="mt-5 text-muted-foreground">{error || "Opening your archive…"}</p></main>;
+  if (!portal) return <main className="mx-auto max-w-xl px-6 py-24"><p className="text-xs tracking-[0.2em] text-muted-foreground">Artist archive</p><h1 className="mt-4 text-3xl font-medium">Agreements & details</h1><p role={error ? "alert" : "status"} className="mt-5 text-muted-foreground">{error || "Opening your archive…"}</p></main>;
 
   return <main className="mx-auto max-w-4xl px-5 pb-16 pt-10 sm:px-10 sm:pt-16">
     <header className="border-b border-border pb-9">
-      <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground"><span className="uppercase tracking-[0.2em]">Artist archive</span><span>Private link</span></div>
+      <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground"><span className="tracking-[0.2em]">Artist archive</span><span>Private link</span></div>
       <h1 className="mt-8 text-4xl font-medium tracking-tight sm:text-5xl">{portal.artist_name}</h1>
       <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">Your agreements in one place. Send us the details behind your music whenever you’re ready.</p>
       <nav aria-label="Archive sections" className="mt-7 flex flex-wrap gap-5 text-sm"><a href="#agreements" className="underline underline-offset-4" onClick={(event) => { event.preventDefault(); document.getElementById("agreements")?.scrollIntoView({ behavior: "smooth" }); }}>Agreements</a><a href="#send-details" className="underline underline-offset-4" onClick={(event) => { event.preventDefault(); document.getElementById("send-details")?.scrollIntoView({ behavior: "smooth" }); }}>Send details</a><a href="#submitted" className="underline underline-offset-4" onClick={(event) => { event.preventDefault(); document.getElementById("submitted")?.scrollIntoView({ behavior: "smooth" }); }}>Previously sent</a></nav>

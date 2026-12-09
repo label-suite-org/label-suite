@@ -273,7 +273,7 @@ function Table({ phases }: { phases: { label: string; planned: number; committed
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/30 text-xs uppercase tracking-wide text-muted-foreground">
+        <thead className="bg-muted/30 text-xs tracking-wide text-muted-foreground">
           <tr>
             <th className="text-left px-4 py-2">Month</th>
             <th className="text-right px-4 py-2">Planned</th>

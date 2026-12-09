@@ -42,7 +42,7 @@ function ModalShell({ title, eyebrow, saving, error, onClose, onSubmit, children
     <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/35 p-3 sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && !saving && onClose()}>
       <form onSubmit={onSubmit} className="my-auto w-full max-w-2xl border border-border bg-background shadow-2xl" role="dialog" aria-modal="true" aria-label={title}>
         <div className="flex items-start justify-between border-b border-border px-5 py-4 sm:px-7">
-          <div><p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}</p><h2 className="mt-1 text-xl font-semibold">{title}</h2></div>
+          <div><p className="text-xs font-medium tracking-[0.12em] text-muted-foreground">{eyebrow}</p><h2 className="mt-1 text-xl font-semibold">{title}</h2></div>
           <Button variant="outline" type="button" onClick={onClose} disabled={saving} className="inline-flex size-9 items-center justify-center border border-border text-muted-foreground hover:bg-muted" aria-label={`Close ${title}`}><X className="size-4" /></Button>
         </div>
         <div className="max-h-[72vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-7">{children}{error && <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}</div>
