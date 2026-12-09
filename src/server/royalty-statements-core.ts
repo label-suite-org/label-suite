@@ -47,8 +47,18 @@ export interface StatementPlan {
 
 export interface StatementBlocker {
   earningId: string;
-  reason: "missing_work" | "missing_master_splits" | "unbalanced_master_splits" | "missing_payee" | "mechanical_income";
+  reason: "missing_work" | "missing_master_splits" | "unbalanced_master_splits" | "missing_payee" | "mechanical_income" | "already_stated";
   detail: string;
+}
+
+/** An earning a payee already holds in another statement line, from the prepare query. */
+export interface StatementStatedInput {
+  earningId: string;
+  contactId: string;
+  statementId: string;
+  status: string;
+  periodStart: string;
+  periodEnd: string;
 }
 
 export interface StatementReconciliation {
@@ -72,6 +82,7 @@ export interface PrepareStatementPlansInput {
   periodEnd: string;
   earnings: StatementEarningInput[];
   splitsByWork: Map<string, StatementSplitInput[]>;
+  stated: StatementStatedInput[];
 }
 
 export function prepareStatementPlans(input: PrepareStatementPlansInput): StatementPreparation {
@@ -81,6 +92,13 @@ export function prepareStatementPlans(input: PrepareStatementPlansInput): Statem
   const seenEarnings = new Set<string>();
   let sourceTotal = new Decimal(0);
   let allocatedTotal = new Decimal(0);
+  // One payee holds an earning once: earliest statement wins, deterministic detail.
+  const statedByKey = new Map<string, StatementStatedInput>();
+  for (const row of [...input.stated.filter(row => row.status !== "draft")]
+    .sort((left, right) => left.periodStart.localeCompare(right.periodStart) || left.statementId.localeCompare(right.statementId))) {
+    const key = `${row.earningId}:${row.contactId}`;
+    if (!statedByKey.has(key)) statedByKey.set(key, row);
+  }
 
   for (const earning of input.earnings) {
     if (seenEarnings.has(earning.earningId)) {
@@ -130,7 +148,18 @@ export function prepareStatementPlans(input: PrepareStatementPlansInput): Statem
       splitLineId: split.splitLineId,
       share: split.share,
     })));
-    const allocatedAmount = allocations.reduce((total, allocation) => total.plus(allocation.amount), new Decimal(0));
+    // Shares a payee already holds in another statement stay out of the new totals.
+    const statedFor = (contactId: string) => {
+      const stated = statedByKey.get(`${earning.earningId}:${contactId}`);
+      if (!stated) return null;
+      const planId = buildStatementId(input.orgId, contactId, input.periodStart, input.periodEnd, earning.currency);
+      return stated.statementId === planId ? null : stated;
+    };
+    const excludedAmount = allocations.reduce((total, allocation) => {
+      const split = normalizedSplits.find((candidate) => candidate.splitLineId === allocation.splitLineId)!;
+      return statedFor(split.contactId!) ? total.plus(allocation.amount) : total;
+    }, new Decimal(0));
+    const allocatedAmount = allocations.reduce((total, allocation) => total.plus(allocation.amount), new Decimal(0)).minus(excludedAmount);
     allocatedTotal = allocatedTotal.plus(allocatedAmount);
     const sourceAmountString = formatMoney(sourceAmount);
     const allocatedAmountString = formatMoney(allocatedAmount);
@@ -144,6 +173,15 @@ export function prepareStatementPlans(input: PrepareStatementPlansInput): Statem
     for (const allocation of allocations) {
       const split = normalizedSplits.find((candidate) => candidate.splitLineId === allocation.splitLineId)!;
       const contactId = split.contactId!;
+      const stated = statedFor(contactId);
+      if (stated) {
+        blockers.push({
+          earningId: earning.earningId,
+          reason: "already_stated",
+          detail: `Already stated for this payee in ${stated.periodStart}–${stated.periodEnd} (${stated.status})`,
+        });
+        continue;
+      }
       const statementKey = `${contactId}:${earning.currency}`;
       const existing = plans.get(statementKey) ?? {
         id: buildStatementId(input.orgId, contactId, input.periodStart, input.periodEnd, earning.currency),
