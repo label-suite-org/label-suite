@@ -32,7 +32,7 @@ type ViewMode = "grouped" | "flat";
 const tabs = [
   { id: "overview", label: "Overview" },
   { id: "statement-runs", label: "Statement Runs" },
-  { id: "track-revenue", label: "Track Revenue" },
+  { id: "track-revenue", label: "Reporting rows" },
   { id: "payouts", label: "Payouts" },
   { id: "data-quality", label: "Data Quality" },
 ] as const;
@@ -200,7 +200,7 @@ export function RoyaltyManager({
 
         <TabsContent value="track-revenue" className="min-w-0 space-y-6">
           <p className="max-w-prose text-sm text-muted-foreground">
-            Built from statement reporting rows, which are separate from the earnings ledger on Overview. Amounts are shown in {REPORTING_ROW_CURRENCY}: reporting rows store no currency, and STEM imports record {REPORTING_ROW_CURRENCY}.
+            Statement reporting rows: the per-record rows that STEM statement imports and records added here produce. They are separate from the earnings ledger on Overview. Amounts are shown in {REPORTING_ROW_CURRENCY}: reporting rows store no currency, and STEM imports record {REPORTING_ROW_CURRENCY}.
           </p>
           {records.length === 0 ? (
             <Empty className="border border-border">
