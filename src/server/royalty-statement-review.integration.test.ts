@@ -45,6 +45,10 @@ describe.skipIf(process.env.CI !== "true")("statement issuance on disposable Pos
     const { eq } = await import('drizzle-orm');
     const read = async (id: string) => (await database.db.select().from(royalty_statements).where(eq(royalty_statements.id,id)))[0]!;
     const scoped = <T>(fn: () => Promise<T>) => database.runWithDatabaseContext({ orgId: org, userId: org },fn);
+    // Overlapping periods drafted while nothing is stated yet still hold the same earnings;
+    // issuing such a statement later must refuse instead of double-posting.
+    const overlapDrafts = await prepare(org,{...input,period_start:'2026-08-02'});
+    expect(overlapDrafts.plans).toHaveLength(2);
     const reviewed = await Promise.all(prepared.plans.map(async plan => {
       const statement = await read(plan.id);
       await expect(review('foreign',plan.id,statement.updated_at!.toISOString())).rejects.toMatchObject({ status: 404 });

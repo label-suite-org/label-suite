@@ -130,7 +130,18 @@ export function prepareStatementPlans(input: PrepareStatementPlansInput): Statem
       splitLineId: split.splitLineId,
       share: split.share,
     })));
-    const allocatedAmount = allocations.reduce((total, allocation) => total.plus(allocation.amount), new Decimal(0));
+    // Shares a payee already holds in another statement stay out of the new totals.
+    const statedFor = (contactId: string) => {
+      const stated = statedByKey.get(`${earning.earningId}:${contactId}`);
+      if (!stated) return null;
+      const planId = buildStatementId(input.orgId, contactId, input.periodStart, input.periodEnd, earning.currency);
+      return stated.statementId === planId ? null : stated;
+    };
+    const excludedAmount = allocations.reduce((total, allocation) => {
+      const split = normalizedSplits.find((candidate) => candidate.splitLineId === allocation.splitLineId)!;
+      return statedFor(split.contactId!) ? total.plus(allocation.amount) : total;
+    }, new Decimal(0));
+    const allocatedAmount = allocations.reduce((total, allocation) => total.plus(allocation.amount), new Decimal(0)).minus(excludedAmount);
     allocatedTotal = allocatedTotal.plus(allocatedAmount);
     const sourceAmountString = formatMoney(sourceAmount);
     const allocatedAmountString = formatMoney(allocatedAmount);
