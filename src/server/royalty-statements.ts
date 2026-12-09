@@ -93,9 +93,9 @@ export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoya
       .where(statementEarningsScope(orgId, input));
 
     const workIds = [...new Set(earningRows.map((row) => row.workId).filter((id): id is string => Boolean(id)))];
-    // Earnings already certified or issued to a payee must not be stated again; calculated
-    // previews stay disposable, and issuance keeps its own overlap refusal.
-    const statedRows = earningRows.length ? await tx
+    // Money leaves at issuance, so only issued and closed statements claim an earning;
+    // a reviewed statement that never issues must not block restating forever.
+    const statedRows = await tx
       .select({
         earningId: royalty_statement_lines.earning_id,
         contactId: royalty_statements.contact_id,
@@ -106,15 +106,19 @@ export async function prepareRoyaltyStatements(orgId: string, input: PrepareRoya
       })
       .from(royalty_statement_lines)
       .innerJoin(royalty_statements, and(eq(royalty_statements.id, royalty_statement_lines.statement_id), eq(royalty_statements.org_id, orgId)))
+      .innerJoin(royalty_earnings, and(
+        eq(royalty_earnings.id, royalty_statement_lines.earning_id),
+        eq(royalty_earnings.org_id, orgId),
+        gte(royalty_earnings.report_period, input.period_start.slice(0, 7)),
+        lte(royalty_earnings.report_period, input.period_end.slice(0, 7)),
+        isNotNull(royalty_earnings.report_period),
+      ))
       .where(and(
         eq(royalty_statement_lines.org_id, orgId),
-        inArray(royalty_statement_lines.earning_id, earningRows.map((row) => row.id)),
         isNotNull(royalty_statement_lines.earning_id),
-        inArray(royalty_statements.status, ["reviewed", "issued", "closed"]),
+        inArray(royalty_statements.status, ["issued", "closed"]),
       ))
-      .orderBy(royalty_statements.period_start, royalty_statements.id)
-      .limit(10_000)
-    : [];
+      .orderBy(royalty_statements.period_start, royalty_statements.id);
     const roleRows = workIds.length
       ? await tx
         .select({
