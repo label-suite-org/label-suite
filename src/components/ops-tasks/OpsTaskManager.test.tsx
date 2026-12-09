@@ -68,6 +68,7 @@ describe("OpsTaskManager", () => {
     );
 
     expect(html).toContain("Event");
-    expect(html).toContain("Vega (2026-08-20)");
+    expect(html).toContain("Vega (Aug 20, 2026)");
+    expect(html).not.toContain("2026-08-20");
   });
 });

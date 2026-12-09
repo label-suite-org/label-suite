@@ -369,8 +369,7 @@ deployed with health and a signed-in member check on production pages.
 
 Still open from the critique: uppercase eyebrows and labels in Settings,
 ReleaseCockpit, ArtistSisensePanel, AnalyticsPanel and Campaign Activity;
-the browser confirm on royalty record delete; ISO dates
-in the task form; card wrappers on More destinations. The campaign edit
+card wrappers on More destinations. The campaign edit
 overlay now uses the shared Dialog (Escape and backdrop dismissal, focus
 return, labelled title) instead of a hand-rolled fixed overlay. Overlapping
 statement periods no longer restate earnings a payee
@@ -379,3 +378,6 @@ already holds in a reviewed or issued statement: prepare reports those rows as
 overlaps for statements drafted before this guard.
 Track Revenue is now called Reporting rows: the tab names its source (STEM
 statement imports and records added here) instead of implying track-level data.
+The browser confirm on royalty record delete and the task form's ISO event
+dates are resolved too: deletes use the shared confirmation dialog, and the
+task form's event options read short UTC dates.
