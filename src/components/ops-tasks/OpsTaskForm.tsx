@@ -1,6 +1,7 @@
 "use client";
 
 import { TaskPlanningFields, cleanLabels, emptyPlanningOptions, type TaskPlanningOptions } from "./TaskPlanningFields";
+import { formatUtcDate } from "@/lib/utc-format";
 import { useId, useState, type SubmitEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -223,7 +224,7 @@ export function OpsTaskForm({
           <NativeSelect id={`${formId}-event`} value={eventId} onChange={(e) => setEventId(e.target.value)}
             className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
             <option value="">— None —</option>
-            {events.map((event) => <option key={event.id} value={event.id}>{event.start_date ? `${event.title} (${event.start_date})` : event.title}</option>)}
+            {events.map((event) => { const shown = event.start_date ? formatUtcDate(event.start_date) : null; return <option key={event.id} value={event.id}>{shown ? `${event.title} (${shown})` : event.title}</option>; })}
           </NativeSelect>
         </div>
       </div>

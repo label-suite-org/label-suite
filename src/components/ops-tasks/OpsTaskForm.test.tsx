@@ -100,3 +100,19 @@ it("deletes a task only after confirming in a dialog that names it", async () =>
   expect(fetch.mock.calls[0][1].method).toBe("DELETE");
   expect(container.textContent).not.toContain("Arrange rehearsal");
 });
+
+it("shows event dates in the event options as short dates, not ISO strings", async () => {
+  await act(async () => root.render(
+    <OpsTaskForm
+      {...options}
+      events={[{ id: "event-1", title: "Fountain premiere", start_date: "2026-05-01" }, { id: "event-2", title: "No date yet", start_date: null }]}
+      onClose={() => undefined}
+    />,
+  ));
+  const eventLabel = Array.from(container.querySelectorAll("label")).find((label) => label.textContent === "Event")!;
+  const select = document.getElementById(eventLabel.htmlFor) as HTMLSelectElement;
+  const labels = Array.from(select.options).map((option) => option.textContent);
+  expect(labels).toContain("Fountain premiere (May 1, 2026)");
+  expect(labels).toContain("No date yet");
+  expect(labels.join(" ")).not.toMatch(/2026-05-01/);
+});
