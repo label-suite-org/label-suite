@@ -56,13 +56,13 @@ describe("CampaignEditButton rich text", () => {
 
     await click(host.querySelector('button[aria-label="Edit Airplay launch"]') as HTMLButtonElement);
 
-    expect(host.querySelector('[role="textbox"][aria-label="Campaign goal"]')?.textContent).toBe("Earn airplay");
-    expect(host.querySelector('[role="textbox"][aria-label="Campaign notes"]')?.textContent).toBe("Pitch on Monday");
-    expect(host.querySelector('textarea[name="goal"]')).toBeNull();
-    expect(host.querySelector('textarea[name="notes"]')).toBeNull();
+    expect(document.querySelector('[role="textbox"][aria-label="Campaign goal"]')?.textContent).toBe("Earn airplay");
+    expect(document.querySelector('[role="textbox"][aria-label="Campaign notes"]')?.textContent).toBe("Pitch on Monday");
+    expect(document.querySelector('textarea[name="goal"]')).toBeNull();
+    expect(document.querySelector('textarea[name="notes"]')).toBeNull();
 
     await act(async () => {
-      host.querySelector("form")?.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+      document.querySelector("form")?.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -94,13 +94,15 @@ describe("CampaignEditButton rich text", () => {
     }));
     await act(async () => root.render(<CampaignEditButton campaign={{ id: "campaign-1", revision: 1, campaign_name: "Airplay launch", goal_document: goal, notes_document: doc("Notes") }} releases={[]} artists={[]} />));
     await click(host.querySelector('button[aria-label="Edit Airplay launch"]') as HTMLButtonElement);
-    const assist = host.querySelector('[role="textbox"][aria-label="Campaign goal"]')?.closest("section")?.querySelector('[aria-label="AI assist"]') as HTMLElement;
+    const assist = document.querySelector('[role="textbox"][aria-label="Campaign goal"]')?.closest("section")?.querySelector('[aria-label="AI assist"]') as HTMLElement;
     await click([...assist.querySelectorAll("button")].find((button) => button.textContent === "Suggest changes") as HTMLButtonElement);
     await click([...assist.querySelectorAll("button")].find((button) => button.textContent === "Accept suggestion") as HTMLButtonElement);
-    await click(host.querySelector(".fixed.inset-0") as HTMLElement);
-    expect(host.querySelector('[role="textbox"][aria-label="Campaign goal"]')).not.toBeNull();
+    await click(document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement);
+    expect(document.querySelector('[role="textbox"][aria-label="Campaign goal"]')).not.toBeNull();
     await act(async () => resolveDecision?.(new Response(JSON.stringify({ run_id: "run-1", status: "accepted" }), { status: 200, headers: { "Content-Type": "application/json" } })));
-    await click(host.querySelector(".fixed.inset-0") as HTMLElement);
-    expect(host.querySelector('[role="textbox"][aria-label="Campaign goal"]')).toBeNull();
+    // Let the form clear its deferred-AI flag before the dismissal attempt.
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    await click(document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement);
+    expect(document.querySelector('[role="textbox"][aria-label="Campaign goal"]')).toBeNull();
   });
 });
