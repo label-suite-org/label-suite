@@ -26,13 +26,13 @@ colors:
   warning: oklch(0.987 0.022 95.277)
   warning-foreground: oklch(0.473 0.137 46.201)
   border: oklch(0.924 0.006 255)
-  input: oklch(0.89 0.009 255)
+  input: oklch(0.66 0.009 255)
   ring: oklch(0.5 0.16 258)
-  chart-1: oklch(0.87 0 0)
-  chart-2: oklch(0.556 0 0)
-  chart-3: oklch(0.439 0 0)
-  chart-4: oklch(0.371 0 0)
-  chart-5: oklch(0.269 0 0)
+  chart-1: oklch(0.66 0 0)
+  chart-2: oklch(0.57 0 0)
+  chart-3: oklch(0.48 0 0)
+  chart-4: oklch(0.395 0 0)
+  chart-5: oklch(0.31 0 0)
   sidebar: "#ffffff"
   sidebar-foreground: oklch(0.393 0.016 255)
   dark:
@@ -56,13 +56,13 @@ colors:
     warning: oklch(0.279 0.077 45.635)
     warning-foreground: oklch(0.879 0.169 91.605)
     border: oklch(1 0 0 / 18%)
-    input: oklch(1 0 0 / 24%)
+    input: oklch(1 0 0 / 34%)
     ring: oklch(0.76 0.11 255)
-    chart-1: oklch(0.87 0 0)
-    chart-2: oklch(0.556 0 0)
-    chart-3: oklch(0.439 0 0)
-    chart-4: oklch(0.371 0 0)
-    chart-5: oklch(0.269 0 0)
+    chart-1: oklch(0.62 0 0)
+    chart-2: oklch(0.7 0 0)
+    chart-3: oklch(0.775 0 0)
+    chart-4: oklch(0.85 0 0)
+    chart-5: oklch(0.925 0 0)
     sidebar: oklch(0.205 0 0)
     sidebar-foreground: oklch(0.985 0 0)
     sidebar-border: oklch(1 0 0 / 20%)
@@ -450,12 +450,9 @@ separate work.
 - **Checked rules with existing violations** (see
   `scripts/design-rules-baseline.json`): 102 `uppercase` labels and 103
   arbitrary text sizes across the UI code.
-- **Chart colours** are greyscale shadcn defaults. Against the card, `chart-1`
-  is 1.48:1 in the light theme, and `chart-3`–`chart-5` are 2.29, 1.73 and
-  1.18:1 in the dark theme, below the 3:1 minimum for meaningful graphics.
-  Charts therefore also need labels or direct values.
-- **Input borders** are 1.39:1 against the light card, below 3:1 for a field
-  boundary.
+- **Charts need labels or direct values.** The `chart-1`–`chart-5` tokens now
+  clear 3:1 against the card in both themes, but series still depend on
+  tooltips; each chart should also name its series or show the values.
 - **Not checked by the linter:** translucent colours (it treats dark `border`
   and `input` as opaque), the destructive text on its `color-mix` tint (measured
   in [the design language](docs/design-language.md#colour-means-something)),
