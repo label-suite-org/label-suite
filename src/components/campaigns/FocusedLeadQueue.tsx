@@ -25,7 +25,7 @@ export default function FocusedLeadQueue({ queue, selectedLeadId, onSelectLead, 
       {GROUPS.map(([key, label]) => (
         <section key={key} aria-labelledby={`${idPrefix}-queue-${key}`} className="py-3">
           <div className="flex items-center justify-between px-3">
-            <h3 id={`${idPrefix}-queue-${key}`} className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</h3>
+            <h3 id={`${idPrefix}-queue-${key}`} className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground">{label}</h3>
             <span className="text-[11px] tabular-nums text-muted-foreground">{queue[key].length}</span>
           </div>
           <div className="mt-1 space-y-0.5 px-1.5">

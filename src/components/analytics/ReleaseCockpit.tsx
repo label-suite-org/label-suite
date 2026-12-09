@@ -28,7 +28,7 @@ export default function ReleaseCockpitView({ cockpit }: Props) {
       <div className="space-y-7 border-b border-[var(--border)] pb-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Release cockpit</p>
+            <p className="text-xs font-medium tracking-[0.18em] text-[var(--muted-foreground)]">Release cockpit</p>
             <h1 className="mt-2 text-3xl md:text-5xl font-semibold tracking-tight">{cockpit.releaseTitle}</h1>
             <p className="mt-3 text-sm md:text-base text-[var(--muted-foreground)]">
               {cockpit.artistName ?? "—"} · {cockpit.format ?? "—"} · {cockpit.releaseDate ?? "No date"} · {cockpit.trackCount} tracks
@@ -138,7 +138,7 @@ function InsightCard({ insight }: { insight: ReleaseCockpitPeriodSummary["insigh
       : "bg-muted/18 text-[var(--foreground)]";
   return (
     <article className={`p-4 ${toneClass}`}>
-      <p className="text-xs font-medium uppercase tracking-[0.16em] opacity-70">{insight.label}</p>
+      <p className="text-xs font-medium tracking-[0.16em] opacity-70">{insight.label}</p>
       <div className="mt-3 flex items-start justify-between gap-3">
         <h3 className="font-semibold leading-tight">{insight.title}</h3>
         <span className="shrink-0 bg-white/60 px-2 py-1 text-sm font-semibold tabular-nums dark:bg-black/20">{insight.metric}</span>
@@ -152,7 +152,7 @@ function InsightCard({ insight }: { insight: ReleaseCockpitPeriodSummary["insigh
 function Panel({ title, eyebrow, description, children }: { title: string; eyebrow: string; description: string; children: ReactNode }) {
   return (
     <section className="border-t border-[var(--border)] pt-5">
-      <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--muted-foreground)]">{eyebrow}</p>
+      <p className="text-xs font-medium tracking-[0.16em] text-[var(--muted-foreground)]">{eyebrow}</p>
       <h2 className="mt-1 text-xl font-semibold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">{description}</p>
       <div className="mt-5">{children}</div>

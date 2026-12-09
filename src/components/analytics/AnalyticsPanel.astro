@@ -81,7 +81,7 @@ function growthClass(value: number | null): string {
             <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {trackGrowthRangeCards.map((range) => (
                 <div class="rounded-lg border border-border p-3">
-                  <p class="text-xs font-medium uppercase tracking-normal text-muted-foreground">
+                  <p class="text-xs font-medium tracking-normal text-muted-foreground">
                     {range.aggregationLabel} · {range.rangeLabel}
                   </p>
                   <div class="mt-1 flex items-baseline justify-between gap-3">
@@ -132,7 +132,7 @@ function growthClass(value: number | null): string {
       <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
         {summaryCards.map((card) => (
           <div class="border border-border rounded-lg p-3 bg-card">
-            <p class="text-xs font-medium uppercase tracking-normal text-muted-foreground">{card.label}</p>
+            <p class="text-xs font-medium tracking-normal text-muted-foreground">{card.label}</p>
             <p class="mt-1 text-2xl font-semibold leading-tight">{card.value}</p>
             <p class="mt-1 text-xs text-muted-foreground truncate">{card.meta}</p>
           </div>

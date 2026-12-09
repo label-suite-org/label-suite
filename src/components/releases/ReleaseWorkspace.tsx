@@ -763,7 +763,7 @@ function EvidenceCell({
 }) {
   return (
     <div className="rounded-lg border border-border bg-muted/15 p-3">
-      <p className="text-xs font-medium uppercase tracking-normal text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium tracking-normal text-muted-foreground">{label}</p>
       <p className={`mt-1 text-sm font-semibold ${tone === "ready" ? "text-success-foreground dark:text-success-foreground" : "text-warning-foreground dark:text-warning-foreground"}`}>{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
     </div>
@@ -1284,7 +1284,7 @@ function TrackTable({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <div className="grid grid-cols-[44px_minmax(180px,1fr)_120px_134px_100px_120px] bg-muted/35 px-3 py-2 text-xs font-medium uppercase tracking-normal text-muted-foreground max-xl:hidden">
+      <div className="grid grid-cols-[44px_minmax(180px,1fr)_120px_134px_100px_120px] bg-muted/35 px-3 py-2 text-xs font-medium tracking-normal text-muted-foreground max-xl:hidden">
         <div>No.</div>
         <div>Track</div>
         <div>Audio</div>

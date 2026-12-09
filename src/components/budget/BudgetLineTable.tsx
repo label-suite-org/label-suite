@@ -542,7 +542,7 @@ function LineRow({
         {renderAmountCell("committed")}
         {renderAmountCell("paid")}
         <td className="px-4 py-2.5">
-          <span className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${
+          <span className={`text-[10px] tracking-wide px-1.5 py-0.5 rounded ${
             isLocked
               ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
               : l.status === "approved"
@@ -556,7 +556,7 @@ function LineRow({
         </td>
         <td className="px-4 py-2.5">
           {l.eligibility_tag && (
-            <span className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
+            <span className={`text-[10px] tracking-wide px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
               {TAG_LABEL[l.eligibility_tag] ?? l.eligibility_tag}
             </span>
           )}

@@ -473,7 +473,7 @@ export default function RadioUpdateWorkspace({
       aria-label="Radio update operator desk"
     >
       <header className="border-b border-border pb-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground">
           Radio update lane
         </p>
         <h2 className="mt-1 text-xl font-semibold">{campaignName}</h2>

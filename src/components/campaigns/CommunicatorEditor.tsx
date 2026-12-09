@@ -300,7 +300,7 @@ export default function CommunicatorEditor({
         )}
         {lead.draft_versions.length > 1 && (
           <div className="mt-3 border-t border-border pt-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground">
               Version history
             </p>
             <div className="mt-2 flex flex-wrap gap-2">

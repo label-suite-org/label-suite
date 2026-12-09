@@ -349,15 +349,15 @@ export default function CampaignOutreachWorkspace({ initialData, initialLeadId =
         <summary className="cursor-pointer py-3 text-sm font-semibold">Pipeline, sources and dogfood log</summary>
         <div className="border-t border-border py-5">
           <section aria-labelledby="secondary-pipeline-title">
-            <h3 id="secondary-pipeline-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Full pipeline</h3>
+            <h3 id="secondary-pipeline-title" className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">Full pipeline</h3>
             <div className="mt-2 grid grid-cols-4 border-y border-border lg:grid-cols-8">{CAMPAIGN_PIPELINE_STAGES.map((stage) => <div key={stage} className="border-r border-border px-2 py-2 last:border-r-0"><span className="block text-[10px] capitalize text-muted-foreground">{stage}</span><span className="text-base font-semibold tabular-nums">{leads.filter((lead) => lead.pipeline_stage === stage).length}</span></div>)}</div>
           </section>
           <section aria-labelledby="source-ledger-title" className="mt-6 border-t border-border pt-5">
-            <h3 id="source-ledger-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Source ledger</h3>
+            <h3 id="source-ledger-title" className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">Source ledger</h3>
             <div className="mt-2 divide-y divide-border border-y border-border">{initialData.sources.map((item) => <div key={item.id} className="grid gap-1 py-2 text-xs sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">{item.url ? <a href={item.url} target="_blank" rel="noreferrer" className="font-medium text-[#4f6f9f] underline">{item.title}</a> : <span className="font-medium">{item.title}</span>}<span className="text-muted-foreground">{item.authorization_note || "Research and provenance only"}</span></div>)}</div>
           </section>
           <section aria-labelledby="dogfood-log-title" className="mt-6 border-t border-border pt-5">
-            <h3 id="dogfood-log-title" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Campaign dogfooding log</h3>
+            <h3 id="dogfood-log-title" className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">Campaign dogfooding log</h3>
             <div className="mt-2 divide-y divide-border border-y border-border">{dogfood.map((entry) => <div key={entry.id} className="grid gap-1 py-2 text-xs sm:grid-cols-[36px_minmax(0,1fr)_90px]"><span className="font-semibold">{entry.severity}</span><span>{entry.title}</span><span className="capitalize text-muted-foreground">{entry.status.replaceAll("_", " ")}</span></div>)}{dogfood.length === 0 && <p className="py-3 text-xs text-muted-foreground">No findings logged.</p>}</div>
           </section>
         </div>
