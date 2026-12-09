@@ -13,7 +13,8 @@ export const RULES = {
     fix: "Use the semantic tokens (primary, accent) instead of violet/purple/indigo/fuchsia classes.",
   },
   "native-confirm": {
-    pattern: /\bwindow\.confirm\(|!\s*confirm\(/g,
+    // Native confirm takes a string; useConfirm's confirm({...}) takes an object and is allowed.
+    pattern: /\bwindow\.confirm\(|(?<![.\w])confirm\(\s*["'`]/g,
     fix: "Confirm with AlertDialog and return focus to the trigger.",
   },
   "uppercase-label": {

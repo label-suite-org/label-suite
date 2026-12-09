@@ -448,8 +448,8 @@ These are recorded so that new work does not copy them; fixing them is
 separate work.
 
 - **Checked rules with existing violations** (see
-  `scripts/design-rules-baseline.json`): 18 `window.confirm` calls, 102
-  `uppercase` labels and 103 arbitrary text sizes across the UI code.
+  `scripts/design-rules-baseline.json`): 102 `uppercase` labels and 103
+  arbitrary text sizes across the UI code.
 - **Chart colours** are greyscale shadcn defaults. Against the card, `chart-1`
   is 1.48:1 in the light theme, and `chart-3`–`chart-5` are 2.29, 1.73 and
   1.18:1 in the dark theme, below the 3:1 minimum for meaningful graphics.

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { openExternalUrl } from "@/lib/external-url";
+import { useConfirm } from "@/components/ConfirmDialog";
 const STATUS_STYLES: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
   review: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
@@ -67,6 +68,7 @@ export function DocumentManager({
 }) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [creating, setCreating] = useState(false);
+  const [confirm, dialog] = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -126,7 +128,7 @@ export function DocumentManager({
   }, [filtered]);
 
   async function deleteDocument(id: string) {
-    if (!confirm("Delete this document?")) return;
+    if (!(await confirm({ title: "Delete this document?", confirmLabel: "Delete document", destructive: true }))) return;
     try {
       const res = await fetch("/api/documents", {
         method: "DELETE",
@@ -157,6 +159,7 @@ export function DocumentManager({
 
   return (
     <div className="space-y-6">
+      {dialog}
       <div className="flex items-center gap-3 flex-wrap">
         <Input
           value={search}

@@ -23,11 +23,15 @@ async function chooseStatus(label: string) {
     option.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
   });
 }
+const alertDialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+async function answer(name: string) {
+  await act(async () => Array.from(alertDialog()!.querySelectorAll("button")).find((item) => item.textContent === name)!.click());
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+}
 
 it("keeps the submitted draft and original revision on conflict until the user chooses to reload", async () => {
   const fetch = vi.fn().mockResolvedValue(Response.json({ error: "Task changed before this action could be saved" }, { status: 409 }));
-  const confirm = vi.fn().mockReturnValue(false);
-  vi.stubGlobal("fetch", fetch); vi.stubGlobal("confirm", confirm);
+  vi.stubGlobal("fetch", fetch);
   const initial = { id: "task", revision: 4, task_name: "Arrange rehearsal", notes: "Saved note", status: "todo" };
   await act(async () => root.render(<OpsTaskForm {...options} initial={initial} onClose={() => undefined} />));
   const notes = container.querySelector("textarea")!;
@@ -42,8 +46,12 @@ it("keeps the submitted draft and original revision on conflict until the user c
   expect(notes.value).toBe("My unsaved draft");
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("have not been saved");
   expect(button("Save Changes").disabled).toBe(true);
-  await act(async () => button("Reload latest task").click());
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("discard your unsaved edits"));
+  await act(async () => { button("Reload latest task").focus(); button("Reload latest task").click(); });
+  expect(alertDialog()?.textContent).toContain("Reload the latest task?");
+  expect(alertDialog()?.textContent).toContain("unsaved edits will be discarded");
+  await answer("Keep editing");
+  expect(alertDialog()).toBeNull();
+  expect(document.activeElement).toBe(button("Reload latest task"));
   expect(notes.value).toBe("My unsaved draft");
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -65,6 +73,10 @@ it("does not show a quick status change as saved when the task has changed elsew
   await act(async () => root.render(<OpsTaskManager {...options} initialTasks={[{ id: "task", revision: 4, task_name: "Arrange rehearsal", status: "todo" }]} />));
   await chooseStatus("Done");
   expect(statusControl().hasAttribute("disabled") || statusControl().getAttribute("aria-disabled") === "true").toBe(true);
+  await act(async () => button("Reload latest tasks").click());
+  expect(alertDialog()?.textContent).toContain("Reload the latest tasks?");
+  await answer("Keep editing");
+  expect(alertDialog()).toBeNull();
   expect(button("Reload latest tasks")).toBeTruthy();
 });
 

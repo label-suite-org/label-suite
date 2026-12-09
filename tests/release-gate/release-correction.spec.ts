@@ -52,8 +52,8 @@ test("an expired session preserves the correction and cannot confirm a save", as
   await expect(input).toHaveValue("193436442376");
   await expect(page.getByRole("button", { name: "Save UPC/EAN", exact: true })).toBeDisabled();
   await expect(page.getByRole("status").filter({ hasText: "UPC/EAN saved." })).toHaveCount(0);
-  page.once("dialog", dialog => dialog.dismiss());
   await page.getByRole("button", { name: "Close correction", exact: true }).click();
+  await page.getByRole("alertdialog", { name: "Leave this correction?" }).getByRole("button", { name: "Keep editing", exact: true }).click();
   await expect(input).toHaveValue("193436442376");
 });
 

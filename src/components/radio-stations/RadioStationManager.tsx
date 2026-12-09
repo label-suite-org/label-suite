@@ -8,6 +8,7 @@ import { EmailComposer } from "./EmailComposer";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 const TIER_ORDER = ["nacc", "jbe", "mediabase", "submodern", "spinning", "priority", "untiered"];
 
 const TIER_LABELS: Record<string, string> = {
@@ -63,6 +64,7 @@ export function RadioStationManager({
 }) {
   const [stations, setStations] = useState<RadioStation[]>(initialStations);
   const [creating, setCreating] = useState(false);
+  const [confirm, dialog] = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -138,7 +140,7 @@ export function RadioStationManager({
   }, [stations, selectedIds]);
 
   async function deleteStation(id: string) {
-    if (!confirm("Delete this radio station?")) return;
+    if (!(await confirm({ title: "Delete this radio station?", confirmLabel: "Delete station", destructive: true }))) return;
     try {
       const res = await fetch("/api/radio-stations", {
         method: "DELETE",
@@ -164,6 +166,7 @@ export function RadioStationManager({
 
   return (
     <div className="space-y-6">
+      {dialog}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">Read-only for fundraiser</p>}
       {/* Toolbar */}
       <div className="flex items-center gap-3 flex-wrap">

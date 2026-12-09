@@ -6,6 +6,7 @@ import { KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { passkey } from "../../lib/auth-client";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { useConfirm } from "../ConfirmDialog";
 import { SettingsStatus } from "./SettingsControls";
 
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ export function PasskeySettings() {
   const [mutating, setMutating] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [confirm, dialog] = useConfirm();
 
   useEffect(() => {
     void loadPasskeys();
@@ -61,7 +63,7 @@ export function PasskeySettings() {
   }
 
   async function removePasskey(id: string, displayName: string) {
-    if (!window.confirm(`Remove “${displayName}”? You will no longer be able to sign in with it.`)) return;
+    if (!(await confirm({ title: `Remove “${displayName}”?`, description: "You will no longer be able to sign in with it.", confirmLabel: "Remove passkey", destructive: true }))) return;
 
     setMutating(true);
     setStatusError(null);
@@ -80,6 +82,7 @@ export function PasskeySettings() {
 
   return (
     <Card>
+      {dialog}
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <KeyRound className="size-4" />

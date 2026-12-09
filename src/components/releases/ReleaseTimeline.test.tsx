@@ -22,6 +22,11 @@ async function render(canManage = true) {
 }
 beforeEach(() => { vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => timeline })); });
 afterEach(async () => { await act(async () => root?.unmount()); container?.remove(); vi.unstubAllGlobals(); });
+const alertDialog = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
+async function answer(name: string) {
+  await act(async () => Array.from(alertDialog()!.querySelectorAll("button")).find((button) => button.textContent === name)!.click());
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
+}
 
 describe("release workback UI", () => {
   it("loads current task and release-date data each time the schedule opens", async () => {
@@ -138,8 +143,7 @@ it("keeps release task edits on conflict and offers an explicit reload with disc
     title.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const fetch = vi.fn().mockResolvedValue(Response.json({ error: "Task changed" }, { status: 409 }));
-  const confirm = vi.fn().mockReturnValue(false);
-  vi.stubGlobal("fetch", fetch); vi.stubGlobal("confirm", confirm);
+  vi.stubGlobal("fetch", fetch);
   await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ id: "unphased", expected_revision: 7, task_name: "Draft artwork request" });
   expect(title.value).toBe("Draft artwork request");
@@ -147,7 +151,10 @@ it("keeps release task edits on conflict and offers an explicit reload with disc
   expect((container.querySelector('[aria-label="Edit Find artwork"]') as HTMLButtonElement).disabled).toBe(true);
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("have not been saved");
   await act(async () => Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Reload latest schedule")!.click());
-  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("discard your unsaved edits"));
+  expect(alertDialog()?.textContent).toContain("Reload the latest schedule?");
+  expect(alertDialog()?.textContent).toContain("unsaved edits will be discarded");
+  await answer("Keep editing");
+  expect(alertDialog()).toBeNull();
   expect(title.value).toBe("Draft artwork request");
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -159,9 +166,7 @@ it("opens the task selected from Today and provides a return to its task list", 
   expect(container.querySelector('a[href="/today#today-tasks"]')?.textContent).toContain("Back to Today");
 });
 
-it("retains an unsaved deadline when cancelling or switching tasks is declined", async () => {
-  const confirm = vi.fn().mockReturnValue(false);
-  vi.stubGlobal("confirm", confirm);
+it("retains an unsaved deadline when cancelling or switching tasks is declined, and switches once discarding is confirmed", async () => {
   await render();
   await act(async () => (container.querySelector('[aria-label="Edit Find artwork"]') as HTMLButtonElement).click());
   const deadline = container.querySelector('form input[type="date"]') as HTMLInputElement;
@@ -170,8 +175,14 @@ it("retains an unsaved deadline when cancelling or switching tasks is declined",
     deadline.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await act(async () => Array.from(container.querySelectorAll("button")).find(button => button.textContent === "Cancel")!.click());
+  expect(alertDialog()?.textContent).toContain("Discard unsaved schedule edits?");
+  await answer("Keep editing");
   expect((container.querySelector('form input[type="date"]') as HTMLInputElement)?.value).toBe("2026-10-20");
   await act(async () => (container.querySelector('[aria-label="Edit Approve master"]') as HTMLButtonElement).click());
+  await answer("Keep editing");
   expect((container.querySelector('form input') as HTMLInputElement)?.value).toBe("Find artwork");
-  expect(confirm).toHaveBeenCalledTimes(2);
+  expect((container.querySelector('form input[type="date"]') as HTMLInputElement)?.value).toBe("2026-10-20");
+  await act(async () => (container.querySelector('[aria-label="Edit Approve master"]') as HTMLButtonElement).click());
+  await answer("Discard changes");
+  expect((container.querySelector('form input') as HTMLInputElement)?.value).toBe("Approve master");
 });

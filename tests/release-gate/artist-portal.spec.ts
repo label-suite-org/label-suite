@@ -71,8 +71,8 @@ test("artist agreement archive and credits submission", async ({ page, browser }
     await expect(page.getByText("After the Rain", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark reviewed" }).click();
     await expect(page.getByRole("status")).toHaveText("Marked as reviewed.");
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Revoke access" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Revoke access", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Private link revoked.");
     await artistPage.reload();
     await expect(artistPage.getByRole("alert")).toContainText("link is unavailable");

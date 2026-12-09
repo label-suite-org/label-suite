@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Plus, ShieldCheck } from "lucide-react";
 import { RoleForm, type RoleData } from "./RoleForm";
 
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 export interface RoleRow extends RoleData {
   id: string;
   contact_name?: string | null;
@@ -58,9 +59,10 @@ export function RoleManager({
 }) {
   const [mode, setMode] = useState<null | { type: "create" } | { type: "edit"; role: RoleRow }>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirm, dialog] = useConfirm();
 
   async function onDelete(id: string) {
-    if (!confirm("Delete this role? This will recompute clearance.")) return;
+    if (!(await confirm({ title: "Delete this role?", description: "This will recompute clearance.", confirmLabel: "Delete role", destructive: true }))) return;
     setDeletingId(id);
     try {
       const res = await fetch("/api/roles", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
@@ -162,6 +164,7 @@ export function RoleManager({
 
   return (
     <section>
+      {dialog}
       <div className="flex items-center justify-between mb-4">
         <div>
           <div className="flex items-center gap-3">

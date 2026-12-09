@@ -32,11 +32,11 @@ test("reschedules a release task from Today and reviews relative dates without m
     const editor = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Edit task', exact: true }) });
     await expect(editor.getByLabel("Title", { exact: true })).toHaveValue("Fixture fixed delivery");
     await editor.getByLabel("Deadline", { exact: true }).fill("2000-01-02");
-    page.once("dialog", dialog => dialog.dismiss());
     await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Discard unsaved schedule edits?" }).getByRole("button", { name: "Keep editing", exact: true }).click();
     await expect(editor.getByLabel("Deadline", { exact: true })).toHaveValue("2000-01-02");
-    page.once("dialog", dialog => dialog.dismiss());
     await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Leave the schedule?" }).getByRole("button", { name: "Keep editing", exact: true }).click();
     await expect(editor.getByLabel("Deadline", { exact: true })).toHaveValue("2000-01-02");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editor).toHaveCount(0);
