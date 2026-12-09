@@ -19,7 +19,7 @@ export function ReleaseOperationsBrief({
       <div className="flex flex-col gap-3 border-b border-border py-4 sm:flex-row sm:items-start sm:justify-between sm:py-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               <ShieldCheck className="h-3 w-3" /> Grounded
             </span>
           </div>
@@ -52,7 +52,7 @@ export function ReleaseOperationsBrief({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-3 text-xs text-muted-foreground">
         <Eye className="h-3.5 w-3.5" />
         <span>Checked: {brief.sourcesChecked.join(" · ")}</span>
         <span className="ml-auto">Proposal only · no automatic changes</span>
@@ -77,7 +77,7 @@ function BriefRow({ item, onAction }: { item: ReleaseBriefItem; onAction: (actio
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-[0.08em] ${tone}`}>{item.severity}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tracking-[0.08em] ${tone}`}>{item.severity}</span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
           <a

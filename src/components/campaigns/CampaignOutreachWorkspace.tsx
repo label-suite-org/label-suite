@@ -350,7 +350,7 @@ export default function CampaignOutreachWorkspace({ initialData, initialLeadId =
         <div className="border-t border-border py-5">
           <section aria-labelledby="secondary-pipeline-title">
             <h3 id="secondary-pipeline-title" className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">Full pipeline</h3>
-            <div className="mt-2 grid grid-cols-4 border-y border-border lg:grid-cols-8">{CAMPAIGN_PIPELINE_STAGES.map((stage) => <div key={stage} className="border-r border-border px-2 py-2 last:border-r-0"><span className="block text-[10px] capitalize text-muted-foreground">{stage}</span><span className="text-base font-semibold tabular-nums">{leads.filter((lead) => lead.pipeline_stage === stage).length}</span></div>)}</div>
+            <div className="mt-2 grid grid-cols-4 border-y border-border lg:grid-cols-8">{CAMPAIGN_PIPELINE_STAGES.map((stage) => <div key={stage} className="border-r border-border px-2 py-2 last:border-r-0"><span className="block text-xs capitalize text-muted-foreground">{stage}</span><span className="text-base font-semibold tabular-nums">{leads.filter((lead) => lead.pipeline_stage === stage).length}</span></div>)}</div>
           </section>
           <section aria-labelledby="source-ledger-title" className="mt-6 border-t border-border pt-5">
             <h3 id="source-ledger-title" className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">Source ledger</h3>

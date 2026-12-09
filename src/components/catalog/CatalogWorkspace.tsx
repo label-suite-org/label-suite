@@ -170,7 +170,7 @@ export function CatalogWorkspace({
       {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="hidden grid-cols-[110px_minmax(0,1.8fr)_110px_150px_120px_100px] gap-3 border-b border-border bg-muted/30 px-4 py-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground md:grid">
+        <div className="hidden grid-cols-[110px_minmax(0,1.8fr)_110px_150px_120px_100px] gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs font-semibold tracking-[0.12em] text-muted-foreground md:grid">
           <span>Number</span><span>Entry</span><span>Type</span><span>Release date</span><span>Status</span><span className="text-right">State</span>
         </div>
         {visibleEntries.length ? visibleEntries.map((entry) => (
@@ -180,11 +180,11 @@ export function CatalogWorkspace({
               <p className="truncate text-sm font-medium text-foreground">{entry.title}</p>
               <p className="truncate text-xs text-muted-foreground">{entry.release_title ? `Linked release: ${entry.release_title}` : entry.notes || "Standalone catalog item"}</p>
             </div>
-            <div><span className="rounded-full border border-border px-2 py-1 text-[11px] font-medium text-muted-foreground">{KIND_LABELS[entry.entry_type as CatalogEntryKind] ?? entry.entry_type}</span></div>
+            <div><span className="rounded-full border border-border px-2 py-1 text-xs font-medium text-muted-foreground">{KIND_LABELS[entry.entry_type as CatalogEntryKind] ?? entry.entry_type}</span></div>
             <div className="text-sm text-muted-foreground">{entry.release_date || "No date"}</div>
             <div className="text-sm capitalize text-muted-foreground">{entry.status}</div>
             <div className="flex items-center justify-between gap-2 md:justify-end">
-              <span className={`text-[11px] font-medium ${entry.catalog_number_locked ? "text-emerald-700" : "text-amber-700"}`}>{entry.catalog_number_locked ? "Locked" : "Moves"}</span>
+              <span className={`text-xs font-medium ${entry.catalog_number_locked ? "text-emerald-700" : "text-amber-700"}`}>{entry.catalog_number_locked ? "Locked" : "Moves"}</span>
               {canMutate && <div className="flex gap-1">
                 <Button type="button" disabled={loading} onClick={() => openEdit(entry)} className="rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Edit</Button>
                 <Button type="button" disabled={loading} onClick={() => void archive(entry)} className="rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Archive</Button>

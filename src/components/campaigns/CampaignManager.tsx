@@ -71,7 +71,7 @@ function CampaignNextStepLine({ step, canMutate }: { step: CampaignNextStep | un
 function KpiBadge({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted/60">
       <span className="text-muted-foreground">{label}:</span>
       <span>{campaignTypeLabel(value)}</span>
     </span>
@@ -81,7 +81,7 @@ function KpiBadge({ label, value }: { label: string; value: string | null }) {
 function BudgetBadge({ value }: { value: number | null }) {
   if (value == null) return null;
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted/60">
       <span className="text-muted-foreground">Budget:</span>
       <span>{formatNumber(value)} DKK</span>
     </span>
@@ -91,7 +91,7 @@ function BudgetBadge({ value }: { value: number | null }) {
 function PlatformBadge({ platform }: { platform: string | null }) {
   if (!platform) return null;
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium bg-muted/60">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted/60">
       {platform}
     </span>
   );
@@ -121,7 +121,7 @@ function CampaignCard({ campaign: c, board }: { campaign: CampaignRow; board: Bo
         <PlatformBadge platform={c.main_platform} />
         <BudgetBadge value={c.budget_planned} />
       </div>
-      <p className="flex flex-wrap items-center gap-x-2 break-words text-[11px] text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-2 break-words text-xs text-muted-foreground">
         {[c.artist_name, c.release_title, c.owner].filter(Boolean).join(" · ")}
       </p>
       <CampaignNextStepLine step={board.nextSteps[c.id]} canMutate={board.canMutate} />

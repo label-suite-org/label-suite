@@ -47,11 +47,11 @@ export default function LeadWorkbench({ lead, prompt, canMutate, busyAction, aiU
   return (
     <section aria-label="Focused lead workbench" className="min-w-0 px-0 lg:px-6">
       <header className="border-b border-border pb-4">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-muted-foreground">Focused outreach · {lead.pipeline_stage}</p>
+        <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground">Focused outreach · {lead.pipeline_stage}</p>
         <h2 className="mt-1 text-2xl font-semibold">{lead.target_name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{lead.exact_edit_title || "Exact edit not selected"}</p>
         <ol aria-label="Focused outreach flow" className="mt-4 grid grid-cols-5 border-y border-border">
-          {STEPS.map((step, index) => <li key={step} className="border-r border-border px-1 py-2 text-center text-[10px] font-medium last:border-r-0 sm:px-2 sm:text-xs"><span className="mr-1 text-[#4f6f9f]">{index + 1}</span>{step}</li>)}
+          {STEPS.map((step, index) => <li key={step} className="border-r border-border px-1 py-2 text-center text-xs font-medium last:border-r-0 sm:px-2 sm:text-xs"><span className="mr-1 text-[#4f6f9f]">{index + 1}</span>{step}</li>)}
         </ol>
       </header>
 

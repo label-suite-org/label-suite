@@ -25,8 +25,8 @@ export default function FocusedLeadQueue({ queue, selectedLeadId, onSelectLead, 
       {GROUPS.map(([key, label]) => (
         <section key={key} aria-labelledby={`${idPrefix}-queue-${key}`} className="py-3">
           <div className="flex items-center justify-between px-3">
-            <h3 id={`${idPrefix}-queue-${key}`} className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground">{label}</h3>
-            <span className="text-[11px] tabular-nums text-muted-foreground">{queue[key].length}</span>
+            <h3 id={`${idPrefix}-queue-${key}`} className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">{label}</h3>
+            <span className="text-xs tabular-nums text-muted-foreground">{queue[key].length}</span>
           </div>
           <div className="mt-1 space-y-0.5 px-1.5">
             {queue[key].map((lead) => (
@@ -51,7 +51,7 @@ function LeadButton({ lead, selected, disabled, onSelect }: { lead: Lead; select
       className={`w-full border-l-2 px-2 py-2 text-left ${selected ? "border-[#4f6f9f] bg-[#4f6f9f]/10" : "border-transparent hover:bg-muted/50"}`}
     >
       <span className="block truncate text-sm font-medium">{lead.target_name}</span>
-      <span className={`mt-0.5 flex items-center justify-between gap-2 text-[11px] ${selected ? "text-foreground" : "text-muted-foreground"}`}>
+      <span className={`mt-0.5 flex items-center justify-between gap-2 text-xs ${selected ? "text-foreground" : "text-muted-foreground"}`}>
         <span className="truncate capitalize">{lead.pipeline_stage}</span>
         <span className="tabular-nums">{lead.priority_score}/10</span>
       </span>

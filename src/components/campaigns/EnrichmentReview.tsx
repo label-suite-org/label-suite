@@ -15,7 +15,7 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
   return (
     <section aria-labelledby="research-title" className="border-t border-border pt-5">
       <div>
-        <p className="text-[11px] font-semibold tracking-[0.14em] text-[#4f6f9f]">Work this lead in Codex MCP</p>
+        <p className="text-xs font-semibold tracking-[0.14em] text-[#4f6f9f]">Work this lead in Codex MCP</p>
         <h3 id="research-title" className="mt-1 font-semibold">Research and fact review</h3>
         <p className="mt-1 text-xs text-muted-foreground">Pending and rejected facts are excluded from drafts.</p>
       </div>
@@ -37,10 +37,10 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
           <article key={suggestion.id} className="py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold capitalize">{suggestion.suggestion_type.replaceAll("_", " ")}</p>
-              <span className="text-[11px] capitalize text-muted-foreground">{suggestion.status}</span>
+              <span className="text-xs capitalize text-muted-foreground">{suggestion.status}</span>
             </div>
             {suggestion.source_kind === "codex_mcp" && (
-              <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+              <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                 <p className="font-medium text-[#4f6f9f]">Submitted through Codex MCP</p>
                 <p>{suggestion.provenance?.submitting_operator
                   ? `Submitted by ${boundedText(suggestion.provenance.submitting_operator.name, 120)}`
@@ -55,11 +55,11 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
             )}
             <dl className="mt-2 space-y-1">
               <div>
-                <dt className="text-[11px] text-muted-foreground">Proposed value</dt>
+                <dt className="text-xs text-muted-foreground">Proposed value</dt>
                 <dd className="text-sm">{boundedText(suggestion.suggested_value.value, 2_000)}</dd>
               </div>
               {boundedText(suggestion.suggested_value.rationale, 2_000) && <div>
-                <dt className="text-[11px] text-muted-foreground">Rationale</dt>
+                <dt className="text-xs text-muted-foreground">Rationale</dt>
                 <dd className="text-xs text-muted-foreground">{boundedText(suggestion.suggested_value.rationale, 2_000)}</dd>
               </div>}
             </dl>

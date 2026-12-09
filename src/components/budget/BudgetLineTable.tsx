@@ -542,7 +542,7 @@ function LineRow({
         {renderAmountCell("committed")}
         {renderAmountCell("paid")}
         <td className="px-4 py-2.5">
-          <span className={`text-[10px] tracking-wide px-1.5 py-0.5 rounded ${
+          <span className={`text-xs tracking-wide px-1.5 py-0.5 rounded ${
             isLocked
               ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
               : l.status === "approved"
@@ -556,7 +556,7 @@ function LineRow({
         </td>
         <td className="px-4 py-2.5">
           {l.eligibility_tag && (
-            <span className={`text-[10px] tracking-wide px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
+            <span className={`text-xs tracking-wide px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
               {TAG_LABEL[l.eligibility_tag] ?? l.eligibility_tag}
             </span>
           )}
@@ -570,7 +570,7 @@ function LineRow({
             title="Linked documents"
           >
             <Paperclip className="h-3.5 w-3.5" />
-            {docCount != null && docCount > 0 ? <span className="text-[10px]">{docCount}</span> : null}
+            {docCount != null && docCount > 0 ? <span className="text-xs">{docCount}</span> : null}
           </Button>
         </td>
         <td className="px-2 py-2.5 text-center">
@@ -611,7 +611,7 @@ function LineRow({
               )}
               <Button
                 onClick={() => setShowVarianceModal(true)}
-                className="ml-auto px-2 py-0.5 bg-foreground text-background rounded text-[10px] font-medium hover:opacity-80"
+                className="ml-auto px-2 py-0.5 bg-foreground text-background rounded text-xs font-medium hover:opacity-80"
               >
                 Request approval
               </Button>
@@ -850,7 +850,7 @@ function DocumentLinkModal({
             </Button>
           </div>
           {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Find document IDs on the <a href="/documents" className="underline" target="_blank" rel="noopener">Documents page</a>.
           </p>
         </div>

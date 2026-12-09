@@ -99,7 +99,7 @@ function StatusTransitionModal({
       <div role="dialog" aria-modal="true" aria-label={`Funding status and history: ${source.name}`} className="bg-card border border-border rounded-xl p-5 w-full max-w-sm mx-4 shadow-lg" onClick={(e) => e.stopPropagation()}>
         <h4 className="font-semibold mb-3">Log decision — {source.name}</h4>
 
-        <div className="flex items-center gap-1 mb-4 text-[10px]">
+        <div className="flex items-center gap-1 mb-4 text-xs">
           {grantSteps.map((step) => {
             const idx = grantSteps.indexOf(step);
             const isPast = idx <= currentIdx;

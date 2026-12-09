@@ -143,7 +143,7 @@ export function BottomNav() {
                   : undefined
               }
               className={cn(
-                "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 active
                   ? "bg-accent text-accent-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -166,7 +166,7 @@ export function BottomNav() {
                 variant="ghost"
                 aria-expanded={open}
                 className={cn(
-                  "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   moreActive
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -275,7 +275,7 @@ export function BottomNav() {
                                 aria-current={childActive ? "page" : undefined}
                                 onClick={() => setOpen(false)}
                                 className={cn(
-                                  "flex flex-col items-center gap-1 rounded-lg px-1 py-2.5 text-center text-[11px] font-medium transition-colors active:scale-95",
+                                  "flex flex-col items-center gap-1 rounded-lg px-1 py-2.5 text-center text-xs font-medium transition-colors active:scale-95",
                                   childActive
                                     ? "bg-accent text-accent-foreground"
                                     : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",

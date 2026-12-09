@@ -124,13 +124,13 @@ function CrossPlatformCard({ data }: { data: NonNullable<ArtistSisenseSection["c
     >
       <div className="mb-4 grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-border bg-background p-3">
-          <p className="text-[11px] tracking-wide text-muted-foreground">Spotify · window total</p>
+          <p className="text-xs tracking-wide text-muted-foreground">Spotify · window total</p>
           <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: SPOTIFY_COLOR }}>
             {formatAnalyticsNumber(data.spotifyTotal)}
           </p>
         </div>
         <div className="rounded-lg border border-border bg-background p-3">
-          <p className="text-[11px] tracking-wide text-muted-foreground">Apple · window total</p>
+          <p className="text-xs tracking-wide text-muted-foreground">Apple · window total</p>
           <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: APPLE_COLOR }}>
             {formatAnalyticsNumber(data.appleTotal)}
           </p>
@@ -247,7 +247,7 @@ function DemographicsCard({ data }: { data: NonNullable<ArtistSisenseSection["de
                   <td key={cell.gender} className="py-2 pr-3 text-right tabular-nums align-top">
                     {cell.streams === null ? "—" : formatAnalyticsNumber(cell.streams)}
                     {cell.completionRate !== null && (
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {formatAnalyticsPercent(cell.completionRate)} completion
                       </span>
                     )}
