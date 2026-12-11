@@ -1,5 +1,13 @@
 export type WorklistKind = "deadline" | "action" | "materials" | "reporting" | "decision";
 
+export const WORKLIST_KIND_LABELS: Record<WorklistKind, string> = {
+  deadline: "Deadline",
+  action: "Action",
+  materials: "Materials",
+  reporting: "Reporting",
+  decision: "Decision",
+};
+
 export type WorklistApplication = {
   id: string;
   name: string;

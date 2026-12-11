@@ -332,7 +332,7 @@ export function SettingsShell({ user, org, role, capabilities, initialMembers, i
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="space-y-6">
         <section className="space-y-2 border-b border-border pb-6">
-          <p className="text-xs font-medium tracking-[0.16em] text-muted-foreground">Settings</p>
+          <p className="text-xs font-medium text-muted-foreground">Settings</p>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">Workspace settings</h1>
           <p className="max-w-3xl text-sm text-muted-foreground">Manage account identity, workspace policy, member access, preferences, and operational controls.</p>
         </section>

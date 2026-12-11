@@ -56,8 +56,8 @@ Routes: `/campaigns`, `/campaigns/:id`, `/radio-plugging`,
 `/radio-plugging/:campaignId`, `/radio-stations`.
 
 - [ ] Bring campaign index and radio work into the same navigation/row language.
-- [ ] Keep campaign identity exclusively in the context column and tabs high.
-- [ ] Review Overview, Outreach, Content and every More destination, including
+- [x] Keep campaign identity exclusively in the context column and tabs high.
+- [x] Review Overview, Outreach, Content and every More destination, including
   drafting, review, contact selection, attachments and dialogs.
 - [ ] Complete column Focus/Restore and mobile drawers without losing selection.
 
@@ -66,9 +66,9 @@ Routes: `/campaigns`, `/campaigns/:id`, `/radio-plugging`,
 Routes: `/dashboard`, `/today`, `/analytics` (all section query values),
 `/forecast`, `/royalties`, `/ops-tasks`, `/data-quality`, `/integrations`.
 
-- [ ] Analytics first glance: selected scope, period, trustworthy result and
+- [x] Analytics first glance: selected scope, period, trustworthy result and
   source freshness. Put imports, diagnostics and provenance in Data Health.
-- [ ] Royalties first glance: period, reconciliation state and next action.
+- [x] Royalties first glance: period, reconciliation state and next action.
   Statements, allocations, payees and transaction evidence remain accessible.
 - [ ] Tasks first glance: actionable work and relevant blockers. Keep board/list
   options and editing available without showing every workflow simultaneously.
@@ -389,3 +389,9 @@ statement imports and records added here) instead of implying track-level data.
 The browser confirm on royalty record delete and the task form's ISO event
 dates are resolved too: deletes use the shared confirmation dialog, and the
 task form's event options read short UTC dates.
+
+Owner acceptance, 10 December 2026, from production captures (desktop 1440 and
+phone 390, light and dark): Campaigns with detail and More destinations,
+Analytics, Royalties and Budget are accepted as shipped. Today and Tasks are
+accepted once their remaining date formats are unified. The accent colour and
+the corner scale are approved as shipped.

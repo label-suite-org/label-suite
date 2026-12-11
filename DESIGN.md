@@ -28,7 +28,7 @@ colors:
   border: oklch(0.924 0.006 255)
   input: oklch(0.66 0.009 255)
   ring: oklch(0.5 0.16 258)
-  chart-1: oklch(0.66 0 0)
+  chart-1: oklch(0.65 0.13 255)
   chart-2: oklch(0.57 0 0)
   chart-3: oklch(0.48 0 0)
   chart-4: oklch(0.395 0 0)
@@ -58,7 +58,7 @@ colors:
     border: oklch(1 0 0 / 18%)
     input: oklch(1 0 0 / 34%)
     ring: oklch(0.76 0.11 255)
-    chart-1: oklch(0.62 0 0)
+    chart-1: oklch(0.62 0.12 255)
     chart-2: oklch(0.7 0 0)
     chart-3: oklch(0.775 0 0)
     chart-4: oklch(0.85 0 0)
@@ -363,7 +363,7 @@ headings, not oversize dashboard slogans or pervasive uppercase labels. The
 
 Use the installed shadcn/ui components in `src/components/ui`. Use semantic
 tokens from `src/styles/global.css`; no page-owned font, palette or radius theme.
-The corner scale (`rounded`) remains reviewable; it is not newly owner-approved.
+The corner scale (`rounded`) was owner-approved on 10 December 2026 as shipped.
 
 Use `Button` default for the principal action, outline/secondary for supporting
 actions and ghost for navigation/row controls. A multiline selectable row needs
@@ -407,9 +407,12 @@ Don't:
 
 - Use `violet-`, `purple-`, `indigo-` or `fuchsia-` classes (*checked*:
   `off-brand-hue`, no exceptions).
-- Ask with `window.confirm`; use AlertDialog and return focus to the trigger
-  (*checked*: `native-confirm`).
-- Use `uppercase` eyebrows or labels (*checked*: `uppercase-label`).
+- Ask with the browser's `confirm` (`window.confirm(…)` or a bare
+  `confirm(…)`); use AlertDialog through `useConfirm` and return focus to the
+  trigger (*checked*: `native-confirm`).
+- Use `uppercase` eyebrows or labels (*checked*: `uppercase-label`), or widen
+  sentence-case text with letter-spacing such as `tracking-[0.12em]`
+  (*checked*: `arbitrary-tracking`; `tracking-tight` headings are fine).
 - Call `toLocaleString()`, `toLocaleDateString()`, `toLocaleTimeString()`,
   `Intl.NumberFormat` or `Intl.DateTimeFormat` without an explicit locale in
   rendered UI; server and browser defaults differ and break hydration
@@ -458,4 +461,3 @@ separate work.
   and `input` as opaque), the destructive text on its `color-mix` tint (measured
   in [the design language](docs/design-language.md#colour-means-something)),
   44 px phone targets and the 300–350 ms column transition.
-- The corner scale is not newly owner-approved.

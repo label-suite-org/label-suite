@@ -46,7 +46,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
   {portal ? (
   <div class="mx-auto max-w-5xl space-y-8">
     <header class="border-b border-border pb-6">
-      <p class="text-sm font-medium tracking-[0.18em] text-muted-foreground">Payee portal</p>
+      <p class="text-sm font-medium text-muted-foreground">Payee portal</p>
       <h1 class="mt-2 text-3xl font-semibold tracking-tight">Welcome, {portal.contact.name}</h1>
       <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
         Published statements, current balances, and recorded payout history for your account. This portal is read-only.
@@ -62,7 +62,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {portal.balances.map((balance) => (
             <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-              <p class="text-xs font-medium tracking-wide text-muted-foreground">{balance.currency}</p>
+              <p class="text-xs font-medium text-muted-foreground">{balance.currency.toUpperCase()}</p>
               <p class="mt-2 text-2xl font-semibold">{formatMoney(balance.balance, balance.currency)}</p>
             </div>
           ))}
@@ -101,7 +101,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
               {statement.lines.length ? (
                 <div class="mt-5 overflow-x-auto rounded-lg border border-border">
                   <table class="w-full min-w-[32rem] text-left text-sm">
-                    <thead class="bg-muted/40 text-xs tracking-wide text-muted-foreground"><tr><th class="px-3 py-2">Description</th><th class="px-3 py-2">Share</th><th class="px-3 py-2 text-right">Amount</th></tr></thead>
+                    <thead class="bg-muted/40 text-xs text-muted-foreground"><tr><th class="px-3 py-2">Description</th><th class="px-3 py-2">Share</th><th class="px-3 py-2 text-right">Amount</th></tr></thead>
                     <tbody>{statement.lines.map((line) => <tr class="border-t border-border"><td class="px-3 py-2">{line.description ?? "Royalty earning"}</td><td class="px-3 py-2">{line.sharePercent == null ? "—" : `${line.sharePercent}%`}</td><td class="px-3 py-2 text-right">{formatMoney(line.amount, statement.currency)}</td></tr>)}</tbody>
                   </table>
                 </div>
@@ -122,7 +122,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
       {portal.reports.length ? (
         <div class="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
           <table class="w-full min-w-[32rem] text-left text-sm">
-            <thead class="bg-muted/40 text-xs tracking-wide text-muted-foreground"><tr><th scope="col" class="px-4 py-3">Release</th><th scope="col" class="px-4 py-3">Statement period</th><th scope="col" class="px-4 py-3 text-right">Your earnings</th></tr></thead>
+            <thead class="bg-muted/40 text-xs text-muted-foreground"><tr><th scope="col" class="px-4 py-3">Release</th><th scope="col" class="px-4 py-3">Statement period</th><th scope="col" class="px-4 py-3 text-right">Your earnings</th></tr></thead>
             <tbody>{portal.reports.map((report) => <tr class="border-t border-border"><th scope="row" class="px-4 py-3 text-left font-medium">{report.releaseTitle ?? "Release not linked"}</th><td class="px-4 py-3">{formatDate(report.periodStart)} – {formatDate(report.periodEnd)}</td><td class="px-4 py-3 text-right">{formatMoney(report.amount, report.currency)} <span class="text-muted-foreground">{report.currency}</span></td></tr>)}</tbody>
           </table>
         </div>
@@ -139,7 +139,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
       {portal.payouts.length ? (
         <div class="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
           <table class="w-full min-w-[40rem] text-left text-sm">
-            <thead class="bg-muted/40 text-xs tracking-wide text-muted-foreground"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
+            <thead class="bg-muted/40 text-xs text-muted-foreground"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
             <tbody>{portal.payouts.map((payout) => <tr class="border-t border-border"><td class="px-4 py-3">{formatDate(payout.paidAt ?? payout.scheduledFor)}</td><td class="px-4 py-3">{payout.reference ?? "—"}</td><td class="px-4 py-3 capitalize">{payout.status}</td><td class="px-4 py-3 text-right font-medium">{formatMoney(payout.amount, payout.currency)}</td></tr>)}</tbody>
           </table>
         </div>

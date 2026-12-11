@@ -1,4 +1,5 @@
 import type { CampaignOutreachWorkspaceData } from "../../server/campaign-outreach";
+import { campaignTypeLabel } from "../../lib/campaign-labels";
 
 import { Button } from "@/components/ui/button";
 type Lead = CampaignOutreachWorkspaceData["leads"][number];
@@ -25,7 +26,7 @@ export default function FocusedLeadQueue({ queue, selectedLeadId, onSelectLead, 
       {GROUPS.map(([key, label]) => (
         <section key={key} aria-labelledby={`${idPrefix}-queue-${key}`} className="py-3">
           <div className="flex items-center justify-between px-3">
-            <h3 id={`${idPrefix}-queue-${key}`} className="text-xs font-semibold tracking-[0.14em] text-muted-foreground">{label}</h3>
+            <h3 id={`${idPrefix}-queue-${key}`} className="text-xs font-semibold text-muted-foreground">{label}</h3>
             <span className="text-xs tabular-nums text-muted-foreground">{queue[key].length}</span>
           </div>
           <div className="mt-1 space-y-0.5 px-1.5">
@@ -52,7 +53,7 @@ function LeadButton({ lead, selected, disabled, onSelect }: { lead: Lead; select
     >
       <span className="block truncate text-sm font-medium">{lead.target_name}</span>
       <span className={`mt-0.5 flex items-center justify-between gap-2 text-xs ${selected ? "text-foreground" : "text-muted-foreground"}`}>
-        <span className="truncate capitalize">{lead.pipeline_stage}</span>
+        <span className="truncate">{campaignTypeLabel(lead.pipeline_stage)}</span>
         <span className="tabular-nums">{lead.priority_score}/10</span>
       </span>
     </Button>

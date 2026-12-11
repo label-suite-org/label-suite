@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CampaignOutreachWorkspaceData } from "../../server/campaign-outreach";
 import type { CampaignDocument } from "../../lib/campaign-rich-text";
+import { campaignTypeLabel } from "../../lib/campaign-labels";
 import CommunicatorEditor from "./CommunicatorEditor";
 import EnrichmentReview from "./EnrichmentReview";
 
@@ -47,7 +48,7 @@ export default function LeadWorkbench({ lead, prompt, canMutate, busyAction, aiU
   return (
     <section aria-label="Focused lead workbench" className="min-w-0 px-0 lg:px-6">
       <header className="border-b border-border pb-4">
-        <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground">Focused outreach · {lead.pipeline_stage}</p>
+        <p className="text-xs font-semibold text-muted-foreground">Focused outreach · {campaignTypeLabel(lead.pipeline_stage)}</p>
         <h2 className="mt-1 text-2xl font-semibold">{lead.target_name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{lead.exact_edit_title || "Exact edit not selected"}</p>
         <ol aria-label="Focused outreach flow" className="mt-4 grid grid-cols-5 border-y border-border">

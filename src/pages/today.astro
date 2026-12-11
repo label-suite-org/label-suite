@@ -15,6 +15,7 @@ import { buttonVariants } from "../components/ui/button";
 import { summarizeReleaseBlockers } from "../server/dashboard-presentation";
 import { formatUtcDate, formatUtcDateTime } from "../lib/utc-format";
 import { formatNumber } from "../lib/numbers";
+import { WORKLIST_KIND_LABELS } from "../server/grants-worklist-core";
 
 const orgId = Astro.locals.orgId!;
 const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows }, todayHubData, grantDeadlines, grantsWorklist, fundingCoverage, deliveryIssues] = await Promise.all([
@@ -233,7 +234,7 @@ const blockedReleaseGroups = [
             <a href={item.href} class="grid gap-2 px-4 py-3 transition hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_150px_140px] sm:items-center">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs tracking-wide text-amber-700 dark:text-amber-300">{item.kind}</span>
+                  <span class="text-xs text-amber-700 dark:text-amber-300">{WORKLIST_KIND_LABELS[item.kind]}</span>
                   <p class="truncate text-sm font-medium">{item.title}</p>
                 </div>
                 <p class="mt-1 truncate text-xs text-muted-foreground">{item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p>
@@ -262,7 +263,7 @@ const blockedReleaseGroups = [
                   <p class="text-sm font-semibold">{deadline.title || "Grant application"}</p>
                   {deadline.context && <p class="mt-1 text-xs text-muted-foreground">{deadline.context}</p>}
                 </div>
-                <span class="text-xs tracking-wide text-amber-700 dark:text-amber-300">{deadline.kind}</span>
+                <span class="text-xs text-amber-700 dark:text-amber-300">{deadline.kind === "application" ? "Application" : "Opportunity"}</span>
               </div>
               <p class="mt-3 text-xs text-muted-foreground">
                 Due {formatUtcDate(deadline.deadline) ?? "—"} · {deadline.status}

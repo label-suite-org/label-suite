@@ -51,7 +51,7 @@ function ImagePreview({ asset }: { asset: MediaAssetRecord }) {
   }
 
   if (!isImageAsset(asset.asset_type, asset.file_link)) {
-    return <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center text-xs text-muted-foreground px-2 text-center">{asset.asset_type?.replace(/_/g, " ") || "file"}</div>;
+    return <div className="h-16 w-16 overflow-hidden rounded-lg bg-muted flex items-center justify-center text-xs leading-tight text-muted-foreground px-1.5 text-center break-words">{asset.asset_type?.replace(/_/g, " ") || "file"}</div>;
   }
 
   if (!url) {

@@ -124,13 +124,13 @@ function CrossPlatformCard({ data }: { data: NonNullable<ArtistSisenseSection["c
     >
       <div className="mb-4 grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-border bg-background p-3">
-          <p className="text-xs tracking-wide text-muted-foreground">Spotify · window total</p>
+          <p className="text-xs text-muted-foreground">Spotify · window total</p>
           <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: SPOTIFY_COLOR }}>
             {formatAnalyticsNumber(data.spotifyTotal)}
           </p>
         </div>
         <div className="rounded-lg border border-border bg-background p-3">
-          <p className="text-xs tracking-wide text-muted-foreground">Apple · window total</p>
+          <p className="text-xs text-muted-foreground">Apple · window total</p>
           <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: APPLE_COLOR }}>
             {formatAnalyticsNumber(data.appleTotal)}
           </p>

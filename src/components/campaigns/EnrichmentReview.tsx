@@ -15,7 +15,7 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
   return (
     <section aria-labelledby="research-title" className="border-t border-border pt-5">
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#4f6f9f]">Work this lead in Codex MCP</p>
+        <p className="text-xs font-semibold text-[#4f6f9f]">Work this lead in Codex MCP</p>
         <h3 id="research-title" className="mt-1 font-semibold">Research and fact review</h3>
         <p className="mt-1 text-xs text-muted-foreground">Pending and rejected facts are excluded from drafts.</p>
       </div>

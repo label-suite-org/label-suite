@@ -155,7 +155,7 @@ export function CatalogWorkspace({
       {dialog}
       <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground">Shared numbering</p>
+          <p className="text-xs font-medium text-muted-foreground">Shared numbering</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Catalog</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">One chronological sequence for releases, CDs, LPs, videos, and future editions. Unpublished entries can move; published numbers stay fixed.</p>
         </div>
@@ -170,7 +170,7 @@ export function CatalogWorkspace({
       {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="hidden grid-cols-[110px_minmax(0,1.8fr)_110px_150px_120px_100px] gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs font-semibold tracking-[0.12em] text-muted-foreground md:grid">
+        <div className="hidden grid-cols-[110px_minmax(0,1.8fr)_110px_150px_120px_100px] gap-3 border-b border-border bg-muted/30 px-4 py-3 text-xs font-semibold text-muted-foreground md:grid">
           <span>Number</span><span>Entry</span><span>Type</span><span>Release date</span><span>Status</span><span className="text-right">State</span>
         </div>
         {visibleEntries.length ? visibleEntries.map((entry) => (
@@ -199,7 +199,7 @@ export function CatalogWorkspace({
       {showForm && canMutate && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowForm(false)}>
         <div className="w-full max-w-lg rounded-2xl bg-card p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
           <div className="mb-5 flex items-start justify-between gap-4">
-            <div><p className="text-xs font-medium tracking-[0.15em] text-muted-foreground">{editingId ? "Edit entry" : "New entry"}</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Catalog details</h2></div>
+            <div><p className="text-xs font-medium text-muted-foreground">{editingId ? "Edit entry" : "New entry"}</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Catalog details</h2></div>
             <Button type="button" onClick={() => setShowForm(false)} className="text-sm text-muted-foreground hover:text-foreground">Close</Button>
           </div>
           <form onSubmit={onSubmit} className="space-y-4">

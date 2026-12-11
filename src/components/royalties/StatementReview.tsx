@@ -35,6 +35,22 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
   return result;
 }
 
+/**
+ * Distinct source rows behind the calculation blockers. An earning already stated to several payees
+ * yields one blocker per payee, so rows are counted once, and already-stated rows apart from rows
+ * that could not be allocated at all.
+ */
+export function summarizeBlockers(blockers: PreparedRoyaltyStatements["blockers"]) {
+  const attention = new Set<string>();
+  const alreadyStated = new Set<string>();
+  for (const blocker of blockers) (blocker.reason === "already_stated" ? alreadyStated : attention).add(blocker.earningId);
+  return {
+    attentionRows: attention.size,
+    alreadyStatedRows: alreadyStated.size,
+    unmatchedRecordings: blockers.some(blocker => blocker.reason === "missing_work"),
+  };
+}
+
 /** Why Calculate is unavailable, or null when the range can be calculated. */
 export function calculationBlocker(range: CalculationRange): string | null {
   if (!range.period_start || !range.period_end) return "Choose From and Through dates to calculate statements.";
@@ -112,6 +128,7 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
     setConfirmOpen(false);
   }
   const calculatedCount = prepared?.plans.filter(plan => plan.status === "calculated").length ?? 0;
+  const blockerSummary = prepared ? summarizeBlockers(prepared.blockers) : null;
   const months = blocker ? "" : [...new Set([reportMonth(range.period_start), reportMonth(range.period_end)])].join(" – ");
   return <section className="space-y-4" aria-label="Payee statements" aria-busy={busy}>
     <div><h2 className="text-lg font-semibold">Payee statements</h2><p className="text-sm text-muted-foreground">Calculated from the earnings ledger. Calculate a period, inspect source lines, then review and issue each statement.</p></div>
@@ -145,10 +162,14 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
       </div>
       {blocker && <p id={reasonId} className="text-sm text-muted-foreground">{blocker}</p>}
     </div>}
-    {prepared && <div role="status" className="text-sm space-y-1">
-      <p>{countLabel(calculatedCount, "statement")} calculated · {countLabel(prepared.protectedStatements.length, "existing statement")} kept unchanged · Source rows needing attention: {prepared.blockers.length.toLocaleString("en-US")}. Nothing was sent to payees.</p>
+    {prepared && blockerSummary && <div role="status" className="text-sm space-y-1">
+      <p>{countLabel(calculatedCount, "statement")} calculated · {countLabel(prepared.protectedStatements.length, "existing statement")} kept unchanged · Source rows needing attention: {blockerSummary.attentionRows.toLocaleString("en-US")}. Nothing was sent to payees.</p>
+      {blockerSummary.alreadyStatedRows > 0 && <p>Source rows already stated to a payee in an issued or closed statement: {blockerSummary.alreadyStatedRows.toLocaleString("en-US")}. Those payees' shares are left out of these totals.</p>}
       {prepared.blockers.length > 0 && <ul>{prepared.blockers.slice(0, BLOCKER_PREVIEW_LIMIT).map((item,index) => <li key={`${item.earningId}-${index}`}>{item.detail} ({item.earningId})</li>)}</ul>}
-      {prepared.blockers.length > BLOCKER_PREVIEW_LIMIT && <p className="text-muted-foreground">Showing the first {BLOCKER_PREVIEW_LIMIT} of {prepared.blockers.length.toLocaleString("en-US")}. Data Quality lists the unmatched recordings.</p>}
+      {(prepared.blockers.length > BLOCKER_PREVIEW_LIMIT || blockerSummary.unmatchedRecordings) && <p className="text-muted-foreground">
+        {prepared.blockers.length > BLOCKER_PREVIEW_LIMIT && `Showing the first ${BLOCKER_PREVIEW_LIMIT} of ${prepared.blockers.length.toLocaleString("en-US")}. `}
+        {blockerSummary.unmatchedRecordings && "Data Quality lists the unmatched recordings."}
+      </p>}
     </div>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {message && <p role="status">{message}</p>}
