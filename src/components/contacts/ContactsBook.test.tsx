@@ -45,6 +45,6 @@ it("renders contact and enrichment dates identically across server and browser l
   const server = renderToStaticMarkup(content);
   defaults = { locale: "en-GB", timeZone: "Europe/Copenhagen" };
   expect(renderToStaticMarkup(content)).toBe(server);
-  expect(server).toContain("28 Sept 2026");
-  expect(server).toContain("01:32");
+  expect(server).toContain("Sep 28, 2026");
+  expect(server).toContain("Sep 28, 2026, 01:32 CEST");
 });

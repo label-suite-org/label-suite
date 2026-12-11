@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CalendarDays, Circle, MapPin, Pencil, UserRound } from "lucide-react";
 import { eventTypeLabels } from "../../lib/projects-events-core";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDate, formatOrgDateTime } from "../../lib/org-date-time";
+import { formatUtcDate } from "../../lib/utc-format";
 import { EventFormDrawer } from "./EventFormDrawer";
 import type { ProjectEventRecord, ProjectRecord } from "./ProjectsEventsWorkspace";
 import type { ReleaseOption, SelectOption } from "./ProjectFormDialog";
@@ -51,12 +53,17 @@ export async function patchEventProject(eventId: string, projectId: string | nul
   return result;
 }
 
+/** Timed events read in the event's own zone, so a show in another city shows its local start time. */
 function displayDateTime(event: EventDetailRecord) {
-  if (event.all_day !== false || !event.starts_at) return event.end_date && event.end_date !== event.start_date ? `${event.start_date} – ${event.end_date}` : event.start_date;
-  const start = new Date(event.starts_at);
-  const end = event.ends_at ? new Date(event.ends_at) : null;
-  const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short", timeZone: event.timezone || undefined };
-  return `${start.toLocaleString("en", options)}${end ? ` – ${end.toLocaleTimeString("en", { timeStyle: "short", timeZone: event.timezone || undefined })}` : ""}`;
+  if (event.all_day !== false || !event.starts_at) {
+    const start = formatUtcDate(event.start_date) ?? event.start_date;
+    return event.end_date && event.end_date !== event.start_date ? `${start} – ${formatUtcDate(event.end_date) ?? event.end_date}` : start;
+  }
+  const zone = event.timezone || DEFAULT_ORG_TIME_ZONE;
+  const start = formatOrgDateTime(event.starts_at, zone) ?? event.start_date;
+  if (!event.ends_at) return start;
+  const sameDay = formatOrgDate(event.ends_at, zone) === formatOrgDate(event.starts_at, zone);
+  return `${start} – ${formatOrgDateTime(event.ends_at, zone, { withDate: !sameDay }) ?? ""}`;
 }
 
 export function ProjectEventDetail({ event: initialEvent, projects, artists = [], releases = [], contacts = [], project_context, canMutate }: { canMutate: boolean; event: EventDetailRecord; projects: ProjectRecord[]; artists?: SelectOption[]; releases?: ReleaseOption[]; contacts?: SelectOption[]; project_context?: EventProjectContext | null }) {

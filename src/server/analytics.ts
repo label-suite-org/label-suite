@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { analytics_import_files, analytics_import_runs, analytics_metric_rows, artists, releases, tracks } from "../db/schema";
 import { db } from "../lib/db";
+import { formatNumber } from "../lib/numbers";
 import { LEGACY_UNSCOPED_ANALYTICS_ENABLED } from "../lib/analytics-legacy-policy";
 import { mapCanonicalDailySourceRows } from "../lib/analytics-canonical-sources";
 import { mapCanonicalArtistPlaylistRows, mapCanonicalArtistShazamRows } from "../lib/analytics-artist-aux";
@@ -1315,7 +1316,7 @@ function humanize(value: string): string {
 }
 
 function formatValue(value: string | number | null): string {
-  if (typeof value === "number") return Number.isInteger(value) ? value.toLocaleString() : value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  if (typeof value === "number") return Number.isInteger(value) ? formatNumber(value) : value.toLocaleString("en-US", { maximumFractionDigits: 2 });
   return value ?? "";
 }
 
@@ -2149,39 +2150,6 @@ export async function listAnalyticsRunHistory(
     error: row.error,
     scope: row.scopeLabel ?? null,
   }));
-}
-
-export function formatAnalyticsDate(value: Date | string | null): string {
-  const date = toDate(value);
-  if (!date) return "—";
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-export function formatAnalyticsLongDate(value: Date | string | null): string {
-  const date = toDate(value);
-  if (!date) return "Waiting for import";
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export function formatAnalyticsNumber(value: number): string {
-  return value.toLocaleString();
-}
-
-export function formatAnalyticsPercent(value: number | null): string {
-  if (value === null) return "—";
-  return (value * 100).toFixed(1) + "%";
-}
-
-export function analyticsGrowthClass(value: number | null): string {
-  if (value === null) return "text-muted-foreground";
-  if (value < 0) return "text-red-600 dark:text-red-400";
-  if (value > 0) return "text-emerald-700 dark:text-emerald-400";
-  return "text-muted-foreground";
 }
 
 // ─── Today Hub decision cards ─────────────────────────────────────────

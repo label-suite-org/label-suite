@@ -4,6 +4,7 @@ import { Check, ExternalLink, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
 import { buildGrantsWorklist, WORKLIST_KIND_LABELS, type GrantsWorklistItem } from "../../server/grants-worklist-core";
 import { formatCoverageMoney } from "../funding/money";
+import { formatUtcDate } from "../../lib/utc-format";
 import type { FundingProjectView, GrantApplicationView } from "./grants-workspace-ui";
 
 import { NativeSelect } from "@/components/ui/native-select";
@@ -75,7 +76,7 @@ export default function GrantsWorklistView({ applications, projects = [], curren
 }
 
 function WorklistRow({ item, canMutate, today, completing, onEdit, onComplete }: { item: GrantsWorklistItem; canMutate: boolean; today?: string; completing: boolean; onEdit?: () => void; onComplete: () => void }) {
-  const dueLabel = item.dueDate ? new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${item.dueDate}T00:00:00`)) : "No date";
+  const dueLabel = formatUtcDate(item.dueDate) ?? "No date";
   const overdue = item.dueDate && item.dueDate < (today ?? new Date().toISOString().slice(0, 10));
   return (
     <article className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_150px_150px_auto] md:items-center">

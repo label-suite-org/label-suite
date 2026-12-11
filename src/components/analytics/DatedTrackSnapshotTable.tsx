@@ -3,18 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DatedTrackSnapshotRow, DatedTrackSnapshotWorkspace } from "../../server/analytics";
 import { formatAnalyticsNumber } from "./utils";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 import { Button } from "@/components/ui/button";
 interface Props {
   workspace: DatedTrackSnapshotWorkspace;
   selectedArtistId: string;
   onRefreshCurrentEvidence?: () => void;
+  timeZone?: string;
 }
 
 export default function DatedTrackSnapshotTable({
   workspace,
   selectedArtistId,
   onRefreshCurrentEvidence,
+  timeZone = DEFAULT_ORG_TIME_ZONE,
 }: Props) {
   useEffect(() => {
     function refreshAfterImport(event: Event) {
@@ -48,8 +51,8 @@ export default function DatedTrackSnapshotTable({
             Import a dated Sisense track snapshot
           </a>
         </div>
-        <SnapshotHistory workspace={workspace} />
-        <LegacyDisclosure legacy={workspace.legacy} />
+        <SnapshotHistory workspace={workspace} timeZone={timeZone} />
+        <LegacyDisclosure legacy={workspace.legacy} timeZone={timeZone} />
       </section>
     );
   }
@@ -79,7 +82,7 @@ export default function DatedTrackSnapshotTable({
           label="Reporting-period views"
           value={formatOptionalCount(latest.cumulativeViews)}
         />
-        <SummaryFact label="Imported" value={formatImportedAt(latest.importedAt)} />
+        <SummaryFact label="Imported" value={formatImportedAt(latest.importedAt, timeZone)} />
       </div>
 
       <p className="text-sm text-muted-foreground">
@@ -99,8 +102,8 @@ export default function DatedTrackSnapshotTable({
             : `Showing rows ${latest.rowsPage.offset + 1}–${latest.rowsPage.offset + currentRows.length} of ${latest.rowsPage.totalCount} unique tracks in this table.`}
         </p>
       )}
-      <SnapshotHistory workspace={workspace} />
-      <LegacyDisclosure legacy={workspace.legacy} />
+      <SnapshotHistory workspace={workspace} timeZone={timeZone} />
+      <LegacyDisclosure legacy={workspace.legacy} timeZone={timeZone} />
     </section>
   );
 }
@@ -235,7 +238,7 @@ function formatOptionalCount(value: number | null): string {
   return value === null ? "—" : formatAnalyticsNumber(value);
 }
 
-function SnapshotHistory({ workspace }: { workspace: DatedTrackSnapshotWorkspace }) {
+function SnapshotHistory({ workspace, timeZone }: { workspace: DatedTrackSnapshotWorkspace; timeZone: string }) {
   const earlier = workspace.history.filter((entry) => entry.runId !== workspace.latest?.runId);
   return (
     <details className="group border-t border-[var(--border)] pt-4">
@@ -251,7 +254,7 @@ function SnapshotHistory({ workspace }: { workspace: DatedTrackSnapshotWorkspace
               <li key={entry.runId} className="space-y-1 p-3 text-sm">
                 <p className="font-medium">{entry.requestedDateRange} · {entry.requestedAggregation}</p>
                 <p className="text-muted-foreground">
-                  {formatCountPhrase(entry.uniqueTrackCount, "unique tracks", "Unique tracks unavailable")} · {formatCountPhrase(entry.sourceRowCount, "source records", "Source records unavailable")} · Imported {formatImportedAt(entry.importedAt)}
+                  {formatCountPhrase(entry.uniqueTrackCount, "unique tracks", "Unique tracks unavailable")} · {formatCountPhrase(entry.sourceRowCount, "source records", "Source records unavailable")} · Imported {formatImportedAt(entry.importedAt, timeZone)}
                 </p>
                 <p className="text-muted-foreground">
                   {identityCounts(entry.matchedCount, entry.unmatchedCount, entry.ambiguousCount, entry.exactDuplicateCount)}
@@ -288,7 +291,7 @@ function identityCounts(
   return `Matched ${count(matched)} · Unmatched ${count(unmatched)} · Ambiguous ${count(ambiguous)} · Exact duplicates ${count(exactDuplicates)}`;
 }
 
-function LegacyDisclosure({ legacy }: { legacy: DatedTrackSnapshotWorkspace["legacy"] }) {
+function LegacyDisclosure({ legacy, timeZone }: { legacy: DatedTrackSnapshotWorkspace["legacy"]; timeZone: string }) {
   const boundedRows = legacy.status === "available"
     ? legacy.rows.slice(0, Math.min(100, legacy.recordCount))
     : [];
@@ -335,7 +338,7 @@ function LegacyDisclosure({ legacy }: { legacy: DatedTrackSnapshotWorkspace["leg
                       <td className="px-3 py-3 font-medium">{row.trackTitle}</td>
                       <td className="px-3 py-3">{row.primaryArtist ?? "Unknown artist"}</td>
                       <td className="px-3 py-3 text-right tabular-nums">{formatAnalyticsNumber(row.combinedStreams)}</td>
-                      <td className="px-3 py-3">{formatImportedAt(row.lastSeenAt)}</td>
+                      <td className="px-3 py-3">{formatImportedAt(row.lastSeenAt, timeZone)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -351,18 +354,8 @@ function LegacyDisclosure({ legacy }: { legacy: DatedTrackSnapshotWorkspace["leg
   );
 }
 
-function formatImportedAt(value: Date | string | null): string {
-  if (!value) return "Unknown";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(date);
+function formatImportedAt(value: Date | string | null, timeZone: string): string {
+  return formatOrgDateTime(value, timeZone) ?? "Unknown";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

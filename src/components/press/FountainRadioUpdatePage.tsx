@@ -3,6 +3,7 @@ import type {
   ServerDerivedPublicHtml,
 } from "../../server/campaign-public-page-core";
 import type { ReactNode } from "react";
+import { formatUtcDate } from "../../lib/utc-format";
 
 type FountainRadioUpdatePageContent = Omit<PublicPageProjection["content"], "release_note_html"> & {
   release_note_html?: ServerDerivedPublicHtml;
@@ -28,18 +29,6 @@ function formatDuration(duration: number | null): string | null {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-}
-
 function ActionLink({ href, children, primary = false }: { href: string; children: ReactNode; primary?: boolean }) {
   return (
     <a
@@ -56,9 +45,9 @@ function ActionLink({ href, children, primary = false }: { href: string; childre
 
 export function FountainRadioUpdatePage({ page }: FountainRadioUpdatePageProps) {
   const { content } = page;
-  const releaseDate = formatDate(page.releaseDate);
-  const publishedDate = page.preview ? null : formatDate(page.publishedAt);
-  const updatedDate = formatDate(page.updatedAt);
+  const releaseDate = formatUtcDate(page.releaseDate);
+  const publishedDate = page.preview ? null : formatUtcDate(page.publishedAt);
+  const updatedDate = formatUtcDate(page.updatedAt);
 
   return (
     <main className="fountain-press-page">

@@ -53,6 +53,7 @@ describe("FountainRadioUpdatePage", () => {
     expect(html).toContain("Mara Example");
     expect(html).toContain("2026-08-02");
     expect(html).toContain("2026-08-03");
+    expect(html).toContain("Aug 2, 2026");
   });
 
   it("keeps optional actions absent and does not personalize or leak private fields", () => {

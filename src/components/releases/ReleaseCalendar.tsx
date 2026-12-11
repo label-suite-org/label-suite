@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { calendarStatus } from "../../server/calendar-sync";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 type Status = Awaited<ReturnType<typeof calendarStatus>>;
-export function ReleaseCalendar({ releaseId, canManage }: { releaseId: string; canManage: boolean }) {
+export function ReleaseCalendar({ releaseId, canManage, timeZone = DEFAULT_ORG_TIME_ZONE }: { releaseId: string; canManage: boolean; timeZone?: string }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
@@ -66,7 +67,7 @@ export function ReleaseCalendar({ releaseId, canManage }: { releaseId: string; c
       {!status && !error && <p>Loading calendar status…</p>}
       {status && <>
         {status.connected && <p>{status.email} · {status.calendarName || "Choose a calendar"}</p>}
-        <p className="text-xs text-muted-foreground">Last successful sync: {formatUtcDateTime(status.lastSyncedAt) ?? "Not synced yet"}</p>
+        <p className="text-xs text-muted-foreground">Last successful sync: {formatOrgDateTime(status.lastSyncedAt, timeZone) ?? "Not synced yet"}</p>
         {canManage ? <>
           {!status.configured && <p>Google Calendar needs configuration by the suite administrator.</p>}
           <div className="flex flex-wrap gap-2">
@@ -80,7 +81,7 @@ export function ReleaseCalendar({ releaseId, canManage }: { releaseId: string; c
           {calendars.length > 0 && <div className="flex flex-wrap items-end gap-2"><label className="grid min-w-0 gap-1">Calendar<NativeSelect className="max-w-full border border-border bg-background p-2" value={selected} onChange={(event) => setSelected(event.target.value)}><option value="">Select a writable calendar</option>{calendars.map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.summary}</option>)}</NativeSelect></label><Button className={button} disabled={busy || !selected} onClick={() => void act({ action: "select", calendarId: selected })}>Save calendar</Button></div>}
           <p className="text-xs text-muted-foreground">Enabling shares task names, assignees, labels and status with people who can see this calendar. Pausing or disconnecting keeps existing events. Assignees are not sent invitations.</p>
         </> : <p>A workspace owner or operator can connect and manage calendar sync.</p>}
-        {conflicts.length > 0 && <section aria-label="Calendar conflicts" className="space-y-2"><h3 className="font-medium">Review changes</h3>{conflicts.map((link) => <div key={link.id} className="space-y-2 border border-amber-500 p-3"><p className="font-medium">{link.title}</p><p>{link.conflict} · Suite: {link.localDate || "No date"}{link.googleDate ? ` · Google: ${link.googleDate}` : ""}</p>{link.resolution ? <p role="status">Resolution queued</p> : canManage && <div className="flex flex-wrap gap-2">{link.conflict === "Dates changed in both places" && link.googleDate && <><Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "suite" })}>Use suite date</Button><Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "google" })}>Use Google date</Button></>}<Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "ignore" })}>Keep both, stop syncing this item</Button></div>}</div>)}</section>}
+        {conflicts.length > 0 && <section aria-label="Calendar conflicts" className="space-y-2"><h3 className="font-medium">Review changes</h3>{conflicts.map((link) => <div key={link.id} className="space-y-2 border border-amber-500 p-3"><p className="font-medium">{link.title}</p><p>{link.conflict} · Suite: {link.localDate ? formatUtcDate(link.localDate) ?? link.localDate : "No date"}{link.googleDate ? ` · Google: ${formatUtcDate(link.googleDate) ?? link.googleDate}` : ""}</p>{link.resolution ? <p role="status">Resolution queued</p> : canManage && <div className="flex flex-wrap gap-2">{link.conflict === "Dates changed in both places" && link.googleDate && <><Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "suite" })}>Use suite date</Button><Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "google" })}>Use Google date</Button></>}<Button className={button} disabled={busy} onClick={() => void act({ action: "resolve", releaseId, id: link.id, localDate: link.localDate, etag: link.etag, choice: "ignore" })}>Keep both, stop syncing this item</Button></div>}</div>)}</section>}
       </>}
     </div>
   </details>;

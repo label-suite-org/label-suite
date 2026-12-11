@@ -3,7 +3,7 @@
 // pool (via `./../lib/db`), which pulls dotenv into the client bundle.
 import { formatShortDate } from "../../lib/dates";
 import { formatNumber } from "../../lib/numbers";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { formatOrgDateTime } from "../../lib/org-date-time";
 
 export function formatAnalyticsDate(value: Date | string | null): string {
   const date = toDate(value);
@@ -11,8 +11,8 @@ export function formatAnalyticsDate(value: Date | string | null): string {
   return formatShortDate(date);
 }
 
-export function formatAnalyticsLongDate(value: Date | string | null): string {
-  return formatUtcDateTime(value, { withYear: false }) ?? "Waiting for import";
+export function formatAnalyticsLongDate(value: Date | string | null, timeZone: string): string {
+  return formatOrgDateTime(value, timeZone, { withYear: false }) ?? "Waiting for import";
 }
 
 export function formatAnalyticsNumber(value: number | null): string {

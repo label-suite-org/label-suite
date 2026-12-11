@@ -17,7 +17,7 @@ beforeEach(async () => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root.render(<NativeMusicImport artists={[{ id: "artist-a", name: "Fixture artist" }]} selectedArtistId="artist-a" />));
+  await act(async () => root.render(<NativeMusicImport artists={[{ id: "artist-a", name: "Fixture artist" }]} selectedArtistId="artist-a" timeZone="America/New_York" />));
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -47,7 +47,7 @@ it("preselects the scoped artist and previews reporting, capture time, song sum 
   await chooseFile();
   await click("Preview native snapshot");
   expect(container.textContent).toContain("Reporting window: 2026-01-01–2026-01-02");
-  expect(container.textContent).toContain("Captured: Jan 3, 2026, 12:00 UTC");
+  expect(container.textContent).toContain("Captured: Jan 3, 2026, 07:00 GMT-5");
   expect(container.textContent).toContain("Song sum: 7 plays");
   expect(container.textContent).toContain("Separate artist rollup: 8 plays");
   await click("Import this native snapshot");

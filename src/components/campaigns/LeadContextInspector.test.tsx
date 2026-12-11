@@ -93,7 +93,7 @@ describe("LeadContextInspector", () => {
     const server = renderToStaticMarkup(content);
     vi.stubEnv("TZ", "Europe/Copenhagen");
     expect(renderToStaticMarkup(content)).toBe(server);
-    expect(server).toContain("1 Aug, 12:00");
+    expect(server).toContain("Aug 1, 12:00 CEST");
   });
 
   test("renders normalized shared activity and matching pending proposals without interpreting legacy events", () => {

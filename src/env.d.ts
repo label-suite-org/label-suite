@@ -15,6 +15,7 @@ declare namespace App {
       name: string;
       slug: string;
       plan: string | null;
+      timezone: string;
     };
     membershipRole?: "owner" | "operator" | "fundraiser" | "member" | "payee";
   }

@@ -8,7 +8,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { formatUtcDate, formatUtcDateTime } from "../../lib/utc-format";
+import { formatUtcDate } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 type CampaignContext = {
   id: string; name: string; artist_id: string | null; artist_name: string | null;
   release_id: string | null; release_title: string | null; start_date: string | null;
@@ -38,7 +39,7 @@ type Workspace = {
   report: { narrative: string | null; snapshot: ReportSnapshot | null; finalized_at: string | null };
 };
 
-type Props = { campaignId: string; section: "creators" | "posts" | "cost" | "report"; canMutate: boolean; canLinkBudget?: boolean; contacts: Array<{ id: string; name: string }> };
+type Props = { campaignId: string; section: "creators" | "posts" | "cost" | "report"; canMutate: boolean; canLinkBudget?: boolean; contacts: Array<{ id: string; name: string }>; timeZone?: string };
 
 function metricsFromForm(form: FormData) {
   return Object.fromEntries(["views", "likes", "comments", "shares", "saves"].flatMap((name) => {
@@ -60,7 +61,7 @@ function campaignContextRows(value: CampaignContext) {
   ];
 }
 
-export default function CampaignOsWorkspace({ campaignId, section, canMutate, canLinkBudget = false, contacts }: Props) {
+export default function CampaignOsWorkspace({ campaignId, section, canMutate, canLinkBudget = false, contacts, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [error, setError] = useState("");
   const [report, setReport] = useState("");
@@ -123,7 +124,7 @@ export default function CampaignOsWorkspace({ campaignId, section, canMutate, ca
           </form> : <p>Budget line: {engagement.budget_line_id ? budgetLineById.get(engagement.budget_line_id)?.name ?? "Unavailable" : "None linked"}</p>}
           {!canMutate && engagement.relationship_notes ? <p className="whitespace-pre-wrap">{engagement.relationship_notes}</p> : null}
           {!canMutate && engagement.agreed_rate !== null ? <p>Agreed rate: {engagement.agreed_rate} {engagement.agreed_currency ?? ""}</p> : null}
-          <div className="text-muted-foreground">{engagement.outreach_permission_basis ? <p>Permission basis: {engagement.outreach_permission_basis}</p> : null}{engagement.outreach_permission_recorded_at ? <p>Recorded {formatUtcDateTime(engagement.outreach_permission_recorded_at)}</p> : null}{engagement.outreach_permission_revoked_at ? <p>Revoked {formatUtcDateTime(engagement.outreach_permission_revoked_at)}</p> : null}</div>
+          <div className="text-muted-foreground">{engagement.outreach_permission_basis ? <p>Permission basis: {engagement.outreach_permission_basis}</p> : null}{engagement.outreach_permission_recorded_at ? <p>Recorded {formatOrgDateTime(engagement.outreach_permission_recorded_at, timeZone)}</p> : null}{engagement.outreach_permission_revoked_at ? <p>Revoked {formatOrgDateTime(engagement.outreach_permission_revoked_at, timeZone)}</p> : null}</div>
           {canMutate ? <>
             <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); const form = new FormData(event.currentTarget); submit("update_engagement", { id: engagement.id, status: form.get("status"), relationship_notes: form.get("notes") || null, agreed_rate: form.get("rate") || null, agreed_currency: form.get("currency") || null }).catch((reason) => setError(reason.message)); }}>
               <label className="text-sm font-medium">Relationship status<NativeSelect name="status" defaultValue={engagement.status}>{["identified", "qualified", "permission_confirmed", "contacted", "negotiating", "agreed", "delivering", "complete", "declined", "not_a_fit"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</NativeSelect></label>

@@ -11,13 +11,14 @@ import { Input } from "@/components/ui/input";
 import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 import { formatNumber } from "../../lib/numbers";
 type ArtistOption = { id: string; name: string };
 
 type Props = {
   artists: ArtistOption[];
   latestImports: LatestSisenseTrackSnapshotImport[];
+  timeZone?: string;
 };
 
 type Ambiguity = {
@@ -60,7 +61,7 @@ class SisenseRequestError extends Error {
   }
 }
 
-export default function SisenseTrackSnapshotImport({ artists, latestImports }: Props) {
+export default function SisenseTrackSnapshotImport({ artists, latestImports, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [artistId, setArtistId] = useState("");
   const [reportingFrom, setReportingFrom] = useState("");
   const [reportingThrough, setReportingThrough] = useState("");
@@ -341,7 +342,7 @@ export default function SisenseTrackSnapshotImport({ artists, latestImports }: P
 
       {state.kind === "error" && <ErrorAlert state={state} />}
 
-      <LatestEvidence evidence={evidence} />
+      <LatestEvidence evidence={evidence} timeZone={timeZone} />
     </section>
   );
 }
@@ -449,7 +450,7 @@ function ErrorAlert({ state }: { state: Extract<ImportState, { kind: "error" }> 
   );
 }
 
-function LatestEvidence({ evidence }: { evidence: LatestSisenseTrackSnapshotImport[] }) {
+function LatestEvidence({ evidence, timeZone }: { evidence: LatestSisenseTrackSnapshotImport[]; timeZone: string }) {
   return (
     <div className="space-y-3">
       <h4 className="font-medium">Latest dated Sisense track snapshot evidence</h4>
@@ -481,7 +482,7 @@ function LatestEvidence({ evidence }: { evidence: LatestSisenseTrackSnapshotImpo
                   <td className="p-3 font-medium">{item.artistName}</td>
                   <td>{item.requestedDateRange} · {item.aggregation}</td>
                   <td>{item.fileName}</td>
-                  <td>{formatUtcDateTime(item.importedAt) ?? item.importedAt}</td>
+                  <td>{formatOrgDateTime(item.importedAt, timeZone) ?? item.importedAt}</td>
                   <td>
                     {plural(item.counts.sourceRows, "source row")} · {item.counts.uniqueTracks.toLocaleString("en-US")} unique · {item.counts.matched.toLocaleString("en-US")} matched · {item.counts.unmatched.toLocaleString("en-US")} unmatched · {plural(item.counts.exactDuplicates, "exact duplicate")}
                   </td>

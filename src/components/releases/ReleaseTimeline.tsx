@@ -6,17 +6,18 @@ import { openStatus, type ReleaseTimeline as ReleaseTimelineData, type ReleaseTi
 import { daysBetween, reschedulePreview, workBucket } from "../../server/release-workback-core";
 import { ReleaseWorkbackBuilder } from "./ReleaseWorkbackBuilder";
 import { ReleaseWorkItemForm } from "./ReleaseWorkItemForm";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ConfirmDialog";
-type Props = { releaseId: string; canManage: boolean; timeline: ReleaseTimelineData | null; initialTaskId?: string | null; returnToToday?: boolean; onDirtyChange?: (dirty: boolean) => void };
+type Props = { releaseId: string; canManage: boolean; timeline: ReleaseTimelineData | null; initialTaskId?: string | null; returnToToday?: boolean; onDirtyChange?: (dirty: boolean) => void; timeZone?: string };
 type WorkItem = (ReleaseTimelineMilestone & { kind: "milestone" }) | (ReleaseTimelineTask & { kind: "task" });
 const buckets = ["Overdue", "Next 7 days", "Upcoming", "Unscheduled", "Done"] as const;
 const money = (amount: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(amount);
 const healthLabel = { blocked: "Blocked", attention: "Needs attention", complete: "Complete", on_track: "On track", not_started: "No work planned" };
 
-export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimeline, initialTaskId, returnToToday = false, onDirtyChange }: Props) {
+export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimeline, initialTaskId, returnToToday = false, onDirtyChange, timeZone }: Props) {
   const [timeline, setTimeline] = useState(initialTimeline);
   const [view, setView] = useState("Schedule");
   const [label, setLabel] = useState("");
@@ -121,7 +122,7 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
                   {knownTasks.filter((entry) => entry.dependencyIds.includes(item.id)).map((entry) => <p key={entry.id} className="text-xs text-muted-foreground">Blocks: <a className="underline" href={`/ops-tasks?task=${encodeURIComponent(entry.id)}`}>{entry.title}</a></p>)}
                 </div>}
               </div>
-              <div className="text-xs sm:text-right"><p className={workBucket(item, timeline.today) === "Overdue" ? "font-medium text-red-700 dark:text-red-300" : ""}>{item.dueDate ?? "No deadline"}{item.dueDate && timeline.releaseDate ? ` · ${daysBetween(timeline.releaseDate, item.dueDate) > 0 ? "+" : ""}${daysBetween(timeline.releaseDate, item.dueDate)}d from release` : ""}</p>{item.kind === "task" && item.offsetDays != null && <p className="mt-1 text-muted-foreground">Relative deadline</p>}{canManage && <Button variant="link" disabled={busy || taskConflict} type="button" className="min-h-8 underline" aria-label={`Edit ${item.title}`} onClick={() => edit(item.kind, item)}>Edit</Button>}</div>
+              <div className="text-xs sm:text-right"><p className={workBucket(item, timeline.today) === "Overdue" ? "font-medium text-red-700 dark:text-red-300" : ""}>{item.dueDate ? formatUtcDate(item.dueDate) ?? item.dueDate : "No deadline"}{item.dueDate && timeline.releaseDate ? ` · ${daysBetween(timeline.releaseDate, item.dueDate) > 0 ? "+" : ""}${daysBetween(timeline.releaseDate, item.dueDate)}d from release` : ""}</p>{item.kind === "task" && item.offsetDays != null && <p className="mt-1 text-muted-foreground">Relative deadline</p>}{canManage && <Button variant="link" disabled={busy || taskConflict} type="button" className="min-h-8 underline" aria-label={`Edit ${item.title}`} onClick={() => edit(item.kind, item)}>Edit</Button>}</div>
             </div>
           </li>;
   };
@@ -129,16 +130,16 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
     {dialog}
     {returnToToday && <a className="inline-block text-sm underline" href="/today#today-tasks">← Back to Today</a>}
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="font-semibold">Release schedule</h2><p className="mt-1 text-sm text-muted-foreground">{timeline.releaseDate ? `${timeline.releaseDate} · ${daysBetween(timeline.today, timeline.releaseDate) >= 0 ? `${daysBetween(timeline.today, timeline.releaseDate)} days to release` : `${-daysBetween(timeline.today, timeline.releaseDate)} days since release`}` : "Set a release date to plan backwards."}</p></div>
+      <div><h2 className="font-semibold">Release schedule</h2><p className="mt-1 text-sm text-muted-foreground">{timeline.releaseDate ? `${formatUtcDate(timeline.releaseDate) ?? timeline.releaseDate} · ${daysBetween(timeline.today, timeline.releaseDate) >= 0 ? `${daysBetween(timeline.today, timeline.releaseDate)} days to release` : `${-daysBetween(timeline.today, timeline.releaseDate)} days since release`}` : "Set a release date to plan backwards."}</p></div>
       <div className="flex flex-wrap gap-2"><a className="min-h-9 border border-border px-3 py-2 text-xs" href="/ops-tasks">All tasks</a>{canManage && <Button disabled={busy || taskConflict || !timeline.releaseDate} className="min-h-9 bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50" type="button" onClick={async () => { if (editorDirty.current && !(await confirmDeparture())) return; setBuilder(!builder); setEditor(null); }}>Add suggested tasks</Button>}</div>
     </header>
-    <ReleaseCalendar releaseId={releaseId} canManage={canManage} />
+    <ReleaseCalendar releaseId={releaseId} canManage={canManage} timeZone={timeZone} />
     <section aria-label="Release dates and milestones" className="overflow-x-auto border border-border">
       <h3 className="px-3 py-2 text-sm font-semibold">Release dates & milestones</h3>
       <table className="w-full text-left text-sm"><thead className="bg-muted/30"><tr><th scope="col" className="p-2">Event</th><th scope="col" className="p-2">Date</th><th scope="col" className="p-2">Tasks complete</th></tr></thead><tbody>
         {[{ id: "release", title: "Release day", date: timeline.releaseDate, href: null }, ...timeline.phases.flatMap((entry) => entry.childReleases).map((child) => ({ id: child.id, title: child.title, date: child.releaseDate, href: `/releases/${child.id}` })), ...milestones.map((milestone) => ({ id: milestone.id, title: milestone.title, date: milestone.dueDate, href: null }))].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999")).map((event) => {
           const linked = tasks.filter((task) => task.milestoneId === event.id);
-          return <tr key={event.id} className="border-t border-border"><td className="p-2">{event.href ? <a className="underline" href={event.href}>{event.title}</a> : event.title}</td><td className="whitespace-nowrap p-2">{event.date ?? "Not scheduled"}</td><td className="p-2">{event.id === "release" ? `${completedTasks}/${tasks.length}` : linked.length ? `${linked.filter((task) => !openStatus(task.status)).length}/${linked.length}` : "—"}</td></tr>;
+          return <tr key={event.id} className="border-t border-border"><td className="p-2">{event.href ? <a className="underline" href={event.href}>{event.title}</a> : event.title}</td><td className="whitespace-nowrap p-2">{event.date ? formatUtcDate(event.date) ?? event.date : "Not scheduled"}</td><td className="p-2">{event.id === "release" ? `${completedTasks}/${tasks.length}` : linked.length ? `${linked.filter((task) => !openStatus(task.status)).length}/${linked.length}` : "—"}</td></tr>;
         })}
       </tbody></table>
       {milestones.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">Add milestones for deliveries, uploads, videos and announcements, then link their tasks.</p>}
@@ -156,7 +157,7 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
       {(timeline.unphasedTasks?.length ?? 0) > 0 && <Button variant="outline" type="button" aria-pressed={phase === "unphased"} onClick={() => setPhase("unphased")} className="min-h-9 border border-border px-3 text-xs">No phase ({timeline.unphasedTasks!.length})</Button>}
     </nav>
     {pending.length > 0 && <div className="border border-amber-300 bg-amber-50/30 p-3 text-sm"><p>{pending.length} relative deadlines differ from the current release date.</p><Button variant="link" className="min-h-9 underline" type="button" onClick={() => setShowReschedule(!showReschedule)}>Review deadline changes</Button>
-      {showReschedule && <div className="space-y-2"><ul>{pending.map((item) => <li key={item.id}>{item.title}: {item.dueDate || "No date"} → {item.newDate}{item.newDate < timeline.today ? " · Already past" : ""}</li>)}</ul><p className="text-xs">Fixed deadlines and completed tasks keep their dates.</p>{canManage && <Button disabled={busy || taskConflict} type="button" className="min-h-9 bg-primary px-3 text-primary-foreground disabled:opacity-50" onClick={async () => { if (await mutate("/api/release-workback", "POST", { action: "reschedule", releaseId, releaseDate: timeline.releaseDate, preview: pending })) setShowReschedule(false); }}>Apply deadline changes</Button>}</div>}
+      {showReschedule && <div className="space-y-2"><ul>{pending.map((item) => <li key={item.id}>{item.title}: {item.dueDate ? formatUtcDate(item.dueDate) ?? item.dueDate : "No date"} → {formatUtcDate(item.newDate) ?? item.newDate}{item.newDate < timeline.today ? " · Already past" : ""}</li>)}</ul><p className="text-xs">Fixed deadlines and completed tasks keep their dates.</p>{canManage && <Button disabled={busy || taskConflict} type="button" className="min-h-9 bg-primary px-3 text-primary-foreground disabled:opacity-50" onClick={async () => { if (await mutate("/api/release-workback", "POST", { action: "reschedule", releaseId, releaseDate: timeline.releaseDate, preview: pending })) setShowReschedule(false); }}>Apply deadline changes</Button>}</div>}
     </div>}
     {taskConflict && <div role="alert" className="space-y-2 border border-red-300 p-3 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest schedule to review it before editing again.</p><Button type="button" variant="outline" onClick={async () => { if (await confirm({ title: "Reload the latest schedule?", description: "Your unsaved edits will be discarded.", confirmLabel: "Reload schedule", cancelLabel: "Keep editing", destructive: true })) window.location.reload(); }}>Reload latest schedule</Button></div>}
     {error && !taskConflict && <p role="alert" className="border border-red-300 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
@@ -179,7 +180,7 @@ export function ReleaseTimeline({ releaseId, canManage, timeline: initialTimelin
         return rows.length ? <section key={bucket} aria-label={bucket}><h3 className="mb-2 text-sm font-semibold">{bucket} · {rows.length}</h3><ul className="divide-y divide-border border border-border">{rows.map(renderItem)}</ul></section> : null;
       })}
     </div>}
-    {phaseDetail && <details className="border-t border-border pt-3 text-sm"><summary className="cursor-pointer">{phaseDetail.label} · Phase dates and budget</summary><p className="mt-2 text-xs text-muted-foreground">{phaseDetail.startDate} → {phaseDetail.endDate}</p><p className="mt-2">Planned {money(phaseDetail.budget.planned)} · Committed {money(phaseDetail.budget.committed)} · Paid {money(phaseDetail.budget.paid)}</p></details>}
-    {timeline.phases.some((entry) => entry.childReleases.length > 0) && <details className="border-t border-border pt-3 text-sm"><summary className="cursor-pointer">Connected release dates</summary>{timeline.phases.flatMap((entry) => entry.childReleases).map((child) => <a key={child.id} className="mt-2 block underline" href={`/releases/${child.id}`}>{child.title} · {child.releaseDate || "No release date"} · {child.ready ? "Delivery ready" : "Needs finishing"}</a>)}</details>}
+    {phaseDetail && <details className="border-t border-border pt-3 text-sm"><summary className="cursor-pointer">{phaseDetail.label} · Phase dates and budget</summary><p className="mt-2 text-xs text-muted-foreground">{formatUtcDate(phaseDetail.startDate) ?? phaseDetail.startDate} → {formatUtcDate(phaseDetail.endDate) ?? phaseDetail.endDate}</p><p className="mt-2">Planned {money(phaseDetail.budget.planned)} · Committed {money(phaseDetail.budget.committed)} · Paid {money(phaseDetail.budget.paid)}</p></details>}
+    {timeline.phases.some((entry) => entry.childReleases.length > 0) && <details className="border-t border-border pt-3 text-sm"><summary className="cursor-pointer">Connected release dates</summary>{timeline.phases.flatMap((entry) => entry.childReleases).map((child) => <a key={child.id} className="mt-2 block underline" href={`/releases/${child.id}`}>{child.title} · {child.releaseDate ? formatUtcDate(child.releaseDate) ?? child.releaseDate : "No release date"} · {child.ready ? "Delivery ready" : "Needs finishing"}</a>)}</details>}
   </section>;
 }

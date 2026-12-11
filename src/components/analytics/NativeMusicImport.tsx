@@ -4,7 +4,7 @@ import { Button } from "../ui/button";
 import { FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
 const previewSchema = z.object({
@@ -17,7 +17,7 @@ const previewSchema = z.object({
 });
 type Preview = z.infer<typeof previewSchema>;
 
-export default function NativeMusicImport({ artists, selectedArtistId }: { artists: { id: string; name: string }[]; selectedArtistId?: string }) {
+export default function NativeMusicImport({ artists, selectedArtistId, timeZone = DEFAULT_ORG_TIME_ZONE }: { artists: { id: string; name: string }[]; selectedArtistId?: string; timeZone?: string }) {
   const [artistId, setArtistId] = useState(artists.some((artist) => artist.id === selectedArtistId) ? selectedArtistId! : "");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -95,7 +95,7 @@ export default function NativeMusicImport({ artists, selectedArtistId }: { artis
       {preview.periodKind === "all_time" && <p>All-time totals reported by the provider{preview.dateThrough ? `, through ${preview.dateThrough}.` : ". Reporting cutoff not stated by the provider."}</p>}
       {preview.periodKind === "daily" && <p>Daily song observations. Missing dates remain unknown in day, week and month views.</p>}
       {preview.dateFrom && preview.dateThrough && <p>Reporting window: {preview.dateFrom}–{preview.dateThrough} · Worldwide</p>}
-      <p>Captured: {formatUtcDateTime(preview.capturedAt) ?? "—"} · {preview.rowCount} song entries</p>
+      <p>Captured: {formatOrgDateTime(preview.capturedAt, timeZone) ?? "—"} · {preview.rowCount} song entries</p>
       <p>Song sum: {preview.total === null ? "Unknown" : preview.total.toLocaleString("en-US")} {preview.metric === "audio_streams" ? "audio streams" : "plays"}</p>
       {preview.artistTotal !== null && <p>Separate artist rollup: {preview.artistTotal.toLocaleString("en-US")} plays. It may differ from the song sum; neither figure is adjusted.</p>}
       <p>Import into {artists.find((artist) => artist.id === artistId)?.name}.</p>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { Input } from "@/components/ui/input";
 export type TaskPlanning = { assignee_ids: string[]; labels: string[]; dependency_ids: string[] };
@@ -20,7 +21,7 @@ export function CheckList({ title, choices, selected, onChange }: { title: strin
 export function TaskPlanningFields({ value, onChange, options, taskId }: { value: TaskPlanning; onChange: (value: TaskPlanning) => void; options: TaskPlanningOptions; taskId?: string }) {
   return <div className="grid gap-3 sm:grid-cols-2">
     <CheckList title="Assignees" choices={options.members} selected={value.assignee_ids} onChange={(ids) => onChange({ ...value, assignee_ids: ids })} />
-    <CheckList title="Dependencies" choices={options.tasks.filter((task) => task.id !== taskId).map((task) => ({ id: task.id, name: `${task.title}${task.dueDate ? ` · ${task.dueDate}` : ""}` }))} selected={value.dependency_ids} onChange={(ids) => onChange({ ...value, dependency_ids: ids })} />
+    <CheckList title="Dependencies" choices={options.tasks.filter((task) => task.id !== taskId).map((task) => ({ id: task.id, name: `${task.title}${task.dueDate ? ` · ${formatUtcDate(task.dueDate) ?? task.dueDate}` : ""}` }))} selected={value.dependency_ids} onChange={(ids) => onChange({ ...value, dependency_ids: ids })} />
     <label className="text-xs sm:col-span-2">Labels<Input className="mt-1 min-h-9 w-full border border-input bg-background px-2 text-sm" placeholder="Audio, Artwork, Distribution" value={value.labels.join(", ")} onChange={(event) => onChange({ ...value, labels: event.target.value.split(",").map((label) => label.trimStart()) })} /><span className="mt-1 block text-muted-foreground">Separate labels with commas. Dependencies are tasks that must happen first.</span></label>
   </div>;
 }

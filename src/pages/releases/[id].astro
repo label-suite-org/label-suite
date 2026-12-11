@@ -14,6 +14,7 @@ import { listDocumentsForRelease } from "../../server/documents";
 import { listMediaAssetsForRelease } from "../../server/media-assets";
 import { ReleaseWorkspace } from "../../components/releases/ReleaseWorkspace";
 import { serializeClientCapabilities } from "../../server/tenant";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
 
 const { id } = Astro.params;
 if (!id) return Astro.redirect("/releases");
@@ -69,6 +70,7 @@ const pitchRowsForClient = pitchRows.map((pitch) => ({
       campaigns={campaigns}
       documents={documents}
       mediaAssets={mediaAssets}
+      timeZone={Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE}
     />
   )}
 </AppLayout>

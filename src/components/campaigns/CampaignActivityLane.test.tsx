@@ -158,7 +158,7 @@ describe("CampaignActivityLane", () => {
 
     const firstTimestamp = host.querySelector('ol[aria-label="Activity chronology"] time');
     expect(firstTimestamp?.getAttribute("datetime")).toBe("2026-08-08T10:00:00.000Z");
-    expect(firstTimestamp?.textContent).toBe("8 Aug 2026, 12:00");
+    expect(firstTimestamp?.textContent).toBe("Aug 8, 2026, 12:00 CEST");
   });
 
   it("renders the honest empty state when a complete source has no visible rows", async () => {

@@ -2,8 +2,10 @@
 import type { NativeMusicCatalogue } from "../../server/native-music-import";
 import { nativeCatalogueTotal } from "../../server/native-music-snapshot";
 import NativeMusicHistory from "./NativeMusicHistory";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 interface Props { catalogues: NativeMusicCatalogue[] }
 const { catalogues } = Astro.props;
+const timeZone = Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE;
 const format = (value: number | null) => value === null ? "Unknown" : value.toLocaleString("en-US");
 const hasAllTime = catalogues.some(catalogue => catalogue.periodKind === "all_time");
 const selectedPeriod = hasAllTime && Astro.url.searchParams.get("capturePeriod") !== "period" ? "all_time" : "period";
@@ -45,7 +47,7 @@ function periodHref(period: string) {
         <p>{catalogue.dateFrom && catalogue.dateThrough ? `Reporting window: ${catalogue.dateFrom}–${catalogue.dateThrough} · ` : ""}Worldwide · {catalogue.metric === "audio_streams" ? "Audio streams" : "Plays"}</p>
         <p class="text-3xl font-semibold tabular-nums">{format(nativeCatalogueTotal(catalogue.rows))}</p>
         <p class="text-sm text-muted-foreground">{catalogue.periodKind === "all_time" ? "Provider-reported all-time song sum" : "Selected-period song sum"} across {catalogue.rows.length} native song entries.</p>
-        <p class="text-sm text-muted-foreground">Captured: <time datetime={catalogue.capturedAt}>{new Date(catalogue.capturedAt).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC")}</time>. This is when the dashboard was observed, not when the file was imported.</p>
+        <p class="text-sm text-muted-foreground">Captured: <time datetime={catalogue.capturedAt}>{formatOrgDateTime(catalogue.capturedAt, timeZone) ?? catalogue.capturedAt}</time>. This is when the dashboard was observed, not when the file was imported.</p>
         {catalogue.artistTotal !== null && <p class="text-sm">Native artist rollup: {format(catalogue.artistTotal)} plays.
           {nativeCatalogueTotal(catalogue.rows) !== null && catalogue.artistTotal !== nativeCatalogueTotal(catalogue.rows) &&
             <> The native rollup differs from the song sum by {format(catalogue.artistTotal - nativeCatalogueTotal(catalogue.rows)!)} plays. This difference remains unresolved; neither value has been adjusted.</>}

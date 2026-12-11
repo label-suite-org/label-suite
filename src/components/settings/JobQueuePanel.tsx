@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { formatOrgDateTime } from "../../lib/org-date-time";
 
 type QueueHealth = {
   queued: number;
@@ -29,7 +29,7 @@ type PublicJob = {
   created_at: string;
 };
 
-export function JobQueuePanel() {
+export function JobQueuePanel({ timeZone }: { timeZone: string }) {
   const [health, setHealth] = useState<QueueHealth | null>(null);
   const [jobs, setJobs] = useState<PublicJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +87,7 @@ export function JobQueuePanel() {
               <div className="min-w-0">
                 <p className="truncate font-medium">{job.job_type.replaceAll("_", " ")}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {formatJobDetails(job)}
+                  {formatJobDetails(job, timeZone)}
                 </p>
               </div>
               <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs font-medium">{job.status}</span>
@@ -110,15 +110,15 @@ function Metric({ label, value }: { label: string; value: number }) {
   );
 }
 
-function formatJobDetails(job: PublicJob) {
-  const summary = formatJobSummary(job);
+function formatJobDetails(job: PublicJob, timeZone: string) {
+  const summary = formatJobSummary(job, timeZone);
   return job.error ? `${job.error} · ${summary}` : summary;
 }
 
-function formatJobSummary(job: PublicJob) {
+function formatJobSummary(job: PublicJob, timeZone: string) {
   const parts = [`${job.trigger.replaceAll("_", " ")} · attempt ${job.attempt}/${job.max_attempts}`];
   if (job.lease_owner) parts.push(`worker ${job.lease_owner}`);
-  const lease = formatUtcDateTime(job.lease_expires_at, { withYear: false });
+  const lease = formatOrgDateTime(job.lease_expires_at, timeZone, { withYear: false });
   if (lease) parts.push(`lease ${lease}`);
   parts.push(job.idempotency_key || job.id);
   return parts.join(" · ");

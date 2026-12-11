@@ -15,7 +15,9 @@ import type {
   CommandTrackRow,
   FilterOption,
 } from "../../server/analytics-command-center-core";
-import { analyticsGrowthClass, formatAnalyticsPercent } from "./utils";
+import { analyticsGrowthClass, formatAnalyticsLongDate, formatAnalyticsPercent } from "./utils";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
+import { formatUtcDate } from "../../lib/utc-format";
 import { Select as AppSelect } from "../ui/select";
 import {
   ANALYTICS_IMPORT_STALE_AFTER_HOURS,
@@ -37,6 +39,7 @@ interface Props {
   command: AnalyticsCommandCenter;
   section: CommandCenterSection;
   search?: string;
+  timeZone?: string;
 }
 
 interface ReportingMeta {
@@ -51,7 +54,7 @@ const sectionCopy = {
   discovery: { title: "Discovery", description: "Streaming sources, playlists, and discovery opportunities." },
 } as const;
 
-export default function AnalyticsCommandCenterView({ command, section, search = "" }: Props) {
+export default function AnalyticsCommandCenterView({ command, section, search = "", timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const params = new URLSearchParams(search);
   const currentUrl = new URL(`/analytics?${params}`, "https://analytics.invalid");
   const dataHealthHref = analyticsSectionHref("data-health", currentUrl);
@@ -112,14 +115,14 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
     : "Source dates unavailable";
 
   const dailySourceMeta = buildReportingMeta({
-    command, syncRunsHref,
+    command, syncRunsHref, timeZone,
     sourceWidgetKeys: ["csv-daily-source-mix", "spotify-streams-source", "apple-streams-source"],
     sourceLabel: "Sisense daily source mix",
     reportingLabel: reportingWindow,
     scopeLabel: command.providerIntegrity ? `Scope: selected recording ${command.providerIntegrity.track ?? "unknown"}` : "Scope: selected-period trend",
   });
   const trackTotalsMeta = buildReportingMeta({
-    command, syncRunsHref,
+    command, syncRunsHref, timeZone,
     sourceWidgetKeys: ["csv-track-totals", "tracks-by-growth-rate"],
     sourceLabel: "Sisense track totals",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
@@ -128,21 +131,21 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
       : "Scope: catalogue-wide",
   });
   const geoMeta = buildReportingMeta({
-    command, syncRunsHref,
+    command, syncRunsHref, timeZone,
     sourceWidgetKeys: ["csv-geo-superfans", "spotify-superfans-active-streams-city"],
     sourceLabel: "Sisense geo superfans",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
     scopeLabel: "Scope: reported rows only; completeness is unverified",
   });
   const playlistMeta = buildReportingMeta({
-    command, syncRunsHref,
+    command, syncRunsHref, timeZone,
     sourceWidgetKeys: ["csv-playlists", "spotify-playlist-listings"],
     sourceLabel: "Sisense playlists",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
     scopeLabel: "Scope: reported rows only; completeness is unverified",
   });
   const shazamMeta = buildReportingMeta({
-    command, syncRunsHref,
+    command, syncRunsHref, timeZone,
     sourceWidgetKeys: ["csv-shazams-city", "shazams-city"],
     sourceLabel: "Sisense shazams by city",
     reportingLabel: command.providerIntegrity ? `Provider export: ${command.providerIntegrity.dateRange ?? "unknown period"}` : allHistoryReportingLabel,
@@ -216,6 +219,7 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
           <DataFreshnessBanner
             command={command}
             syncRunsHref={syncRunsHref}
+            timeZone={timeZone}
             dataHealthHref={command.providerIntegrity ? undefined : dataHealthHref}
           />
         )}
@@ -327,9 +331,10 @@ export default function AnalyticsCommandCenterView({ command, section, search = 
   );
 }
 
-function DataFreshnessBanner({ command, syncRunsHref, dataHealthHref }: {
+function DataFreshnessBanner({ command, syncRunsHref, timeZone, dataHealthHref }: {
   command: AnalyticsCommandCenter;
   syncRunsHref: string;
+  timeZone: string;
   /** Omitted when another overview notice already links to Data Health. */
   dataHealthHref?: string;
 }) {
@@ -344,7 +349,7 @@ function DataFreshnessBanner({ command, syncRunsHref, dataHealthHref }: {
   const lastSeenAt = command.dataHealth.lastSeenAt;
   const latestRun = command.dataHealth.latestRunStatus;
   const stale = isStale(lastSeenAt);
-  const label = lastSeenAt ? formatLongDate(lastSeenAt) : "No imported rows yet";
+  const label = lastSeenAt ? formatAnalyticsLongDate(lastSeenAt, timeZone) : "No imported rows yet";
   const staleRows = sourceRows.filter((row) => row.stale);
   const staleSource = staleRows[0]?.label ?? "source rows";
   const status = !lastSeenAt ? "No import timestamp" : stale ? "Stale import" : "Current import";
@@ -394,6 +399,7 @@ function isStale(lastSeenAt: string | Date | null): boolean {
 function buildReportingMeta({
   command,
   syncRunsHref,
+  timeZone,
   sourceWidgetKeys,
   sourceLabel,
   reportingLabel,
@@ -401,6 +407,7 @@ function buildReportingMeta({
 }: {
   command: AnalyticsCommandCenter;
   syncRunsHref: string;
+  timeZone: string;
   sourceWidgetKeys: string[];
   sourceLabel: string;
   reportingLabel: string;
@@ -436,7 +443,7 @@ function buildReportingMeta({
         )
         : null}
     </span>,
-    `Last seen: ${formatLongDate(sourceLastSeenAt)}`,
+    `Last seen: ${formatAnalyticsLongDate(sourceLastSeenAt, timeZone)}`,
     `Stale threshold: ${ANALYTICS_IMPORT_STALE_AFTER_HOURS} hours`,
   ];
   return { caption: `${reportingLabel} · Import ${freshness === "unknown" ? "freshness unknown" : freshness}`, notes };
@@ -673,16 +680,16 @@ function TrendChart({ period }: { period: AnalyticsCommandPeriodSummary }) {
           <div
             key={point.date}
             role="img"
-            aria-label={`${point.date}: ${formatNumber(point.total)} streams`}
+            aria-label={`${formatUtcDate(point.date) ?? point.date}: ${formatNumber(point.total)} streams`}
             className="group relative flex h-full min-w-0 flex-1 items-end justify-center"
           >
             <div
               className="w-full rounded-t bg-[var(--foreground)]/75 transition group-hover:bg-[var(--foreground)]"
               style={{ height: `${Math.max((point.total / max) * 100, 2)}%` }}
-              title={`${point.date}: ${formatNumber(point.total)} streams`}
+              title={`${formatUtcDate(point.date) ?? point.date}: ${formatNumber(point.total)} streams`}
             />
             <div className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded-lg border border-[var(--border)] bg-[var(--popover,var(--card))] px-2 py-1 text-xs shadow group-hover:block whitespace-nowrap">
-              {point.date}: {formatNumber(point.total)} streams
+              {formatUtcDate(point.date) ?? point.date}: {formatNumber(point.total)} streams
             </div>
           </div>
         ))}
@@ -817,12 +824,6 @@ function shortDate(value: string): string {
   return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
-function formatLongDate(value: string | null): string {
-  const date = parseIsoDate(value);
-  if (!date) return "Waiting for import";
-  return `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())} UTC`;
-}
-
 function maxLastSeenAt(values: Array<string | Date | null>): string | null {
   const timestamps = values
     .map((value) => parseIsoDate(typeof value === "string" ? value : value?.toISOString() ?? null))
@@ -842,10 +843,6 @@ function parseIsoDate(value: string | null): Date | null {
   if (!value) return null;
   const parsed = new Date(value.length <= 10 ? `${value}T00:00:00Z` : value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
 }
 
 function titleCase(value: string): string {

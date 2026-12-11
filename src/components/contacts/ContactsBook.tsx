@@ -8,6 +8,7 @@ import type { ContactOrganizationLink } from "./ContactForm";
 import type { CompletenessFilter, DirectoryContact, EnrichmentScanState, EnrichmentSuggestion, GmailConnection, GroupMode, Organization, SelectedEntity, SortMode, ViewMode } from "./contact-types";
 import { apiWrite, completenessLabels, ContactAvatar, ControlSelect, emptyFallback, GroupHeader, normalizeValue, OrganizationAvatar, primaryOrganization } from "./ContactControls";
 import { ContactDetail, OrganizationDetail } from "./ContactDetails";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ export function ContactsBook({
   gmailConnection = null,
   canMutate = true,
   canEnrichContacts = false,
+  timeZone = DEFAULT_ORG_TIME_ZONE,
 }: {
   contacts: DirectoryContact[];
   initialContactId?: string | null;
@@ -29,6 +31,7 @@ export function ContactsBook({
   gmailConnection?: GmailConnection | null;
   canMutate?: boolean;
   canEnrichContacts?: boolean;
+  timeZone?: string;
 }) {
   const [people, setPeople] = useState<DirectoryContact[]>(contacts);
   const [orgs, setOrgs] = useState<Organization[]>(organizations);
@@ -523,6 +526,7 @@ export function ContactsBook({
               onResolveSuggestion={resolveSuggestion}
               canMutate={canMutate}
               canEnrichContacts={canEnrichContacts}
+              timeZone={timeZone}
             />
           ) : selectedOrganization ? (
             <OrganizationDetail
@@ -532,6 +536,7 @@ export function ContactsBook({
               onPatchOrganization={patchOrganization}
               onSelectPerson={(id) => setSelected({ kind: "person", id })}
               canMutate={canMutate}
+              timeZone={timeZone}
             />
           ) : (
             <div className="px-4 py-12 text-center text-sm text-muted-foreground">

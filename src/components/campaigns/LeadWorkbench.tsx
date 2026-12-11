@@ -24,6 +24,7 @@ type Props = {
   onUpdatePreparation: (changes: { contact_route?: string | null; contact_route_verified?: boolean; readiness_task_waiver_reason?: string | null }) => void;
   onRecordSent: (draftId: string, channel: string, sentAt: string, destination: string, followUpAt?: string | null) => void;
   onAiDecisionPending?: (pending: boolean) => void;
+  timeZone?: string;
 };
 
 const STEPS = ["Research", "Review facts", "Draft", "Approve", "Record sent"];
@@ -38,7 +39,7 @@ const BLOCKER_LABELS: Record<string, string> = {
   task_or_reason: "Link a task or add a no-task reason",
 };
 
-export default function LeadWorkbench({ lead, prompt, canMutate, busyAction, aiUnavailable, onSavePrompt, onSuggestionDecision, onGenerateDraft, onSaveDraft, onApproveDraft, onUpdatePreparation, onRecordSent, onAiDecisionPending }: Props) {
+export default function LeadWorkbench({ lead, prompt, canMutate, busyAction, aiUnavailable, onSavePrompt, onSuggestionDecision, onGenerateDraft, onSaveDraft, onApproveDraft, onUpdatePreparation, onRecordSent, onAiDecisionPending, timeZone }: Props) {
   const [contactRoute, setContactRoute] = useState(lead.contact_route ?? "");
   const [waiverReason, setWaiverReason] = useState(lead.readiness_task_waiver_reason ?? "");
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function LeadWorkbench({ lead, prompt, canMutate, busyAction, aiU
         </div>
       </section>
 
-      <div id="lead-research" className="scroll-mt-24"><EnrichmentReview leadId={lead.id} suggestions={lead.latest_suggestions} canMutate={canMutate} busy={busyAction === "suggestion"} onDecision={onSuggestionDecision} /></div>
+      <div id="lead-research" className="scroll-mt-24"><EnrichmentReview leadId={lead.id} suggestions={lead.latest_suggestions} canMutate={canMutate} busy={busyAction === "suggestion"} onDecision={onSuggestionDecision} timeZone={timeZone} /></div>
       <div id="lead-drafting" className="scroll-mt-24"><div id="lead-follow-up" className="scroll-mt-24"><CommunicatorEditor key={lead.id} lead={lead} prompt={prompt} canMutate={canMutate} busy={Boolean(busyAction)} aiUnavailable={aiUnavailable} onSavePrompt={onSavePrompt} onGenerateDraft={onGenerateDraft} onSaveDraft={onSaveDraft} onApproveDraft={onApproveDraft} onRecordSent={onRecordSent} onAiDecisionPending={onAiDecisionPending} /></div></div>
     </section>
   );

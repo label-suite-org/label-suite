@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { AnalyticsDataQualityReport, AnalyticsDuplicateDisposition, AnalyticsDuplicateReason } from "../../server/analytics-data-quality";
 
 import { Button } from "@/components/ui/button";
-import { formatUtcDate, formatUtcDateTime } from "../../lib/utc-format";
+import { formatUtcDate } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 import { formatNumber } from "../../lib/numbers";
 const duplicateReasonLabels: Record<AnalyticsDuplicateReason, string> = {
   same_source_identity: "Same source identity",
@@ -10,7 +11,8 @@ const duplicateReasonLabels: Record<AnalyticsDuplicateReason, string> = {
   same_artist_title: "Same artist and title",
 };
 
-export default function AnalyticsDataQuality({ report }: { report: AnalyticsDataQualityReport }) {
+export default function AnalyticsDataQuality({ report, timeZone = DEFAULT_ORG_TIME_ZONE }: { report: AnalyticsDataQualityReport; timeZone?: string }) {
+  const formatDateTime = (value: Date | string | null) => formatOrgDateTime(value, timeZone) ?? "None";
   const [candidates, setCandidates] = useState(report.candidates);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export default function AnalyticsDataQuality({ report }: { report: AnalyticsData
     </div>}
     {!report.currentRun && <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">No current import evidence.</p>}
 
-    <div className="space-y-3"><h4 className="font-medium">Source coverage</h4>{report.sources.length === 0 ? <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">No source coverage rows.</p> : <div className="overflow-x-auto border border-[var(--border)]" role="region" tabIndex={0} aria-label="Analytics source coverage"><table className="w-full text-left text-sm"><thead><tr className="border-b border-[var(--border)] text-muted-foreground"><th className="p-3">Source / widget</th><th>Requested grain / range</th><th>Imported</th><th>Raw</th><th>Linked</th><th>Unmatched</th><th>Last seen</th></tr></thead><tbody>{report.sources.map((source) => <tr key={`${source.source}:${source.widgetKey}:${source.requestedAggregation ?? ""}:${source.requestedDateRange ?? ""}`} className="border-b border-[var(--border)]"><td className="p-3">{source.source} · {source.widgetKey}</td><td>{source.requestedAggregation ?? "Unknown"} · {source.requestedDateRange ?? "Unknown"}</td><td>{source.imported}</td><td>{source.raw}</td><td>{source.linked}</td><td>{source.unmatched}</td><td>{formatUtcDateTime(source.lastSeenAt) ?? "—"}</td></tr>)}</tbody></table></div>}</div>
+    <div className="space-y-3"><h4 className="font-medium">Source coverage</h4>{report.sources.length === 0 ? <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">No source coverage rows.</p> : <div className="overflow-x-auto border border-[var(--border)]" role="region" tabIndex={0} aria-label="Analytics source coverage"><table className="w-full text-left text-sm"><thead><tr className="border-b border-[var(--border)] text-muted-foreground"><th className="p-3">Source / widget</th><th>Requested grain / range</th><th>Imported</th><th>Raw</th><th>Linked</th><th>Unmatched</th><th>Last seen</th></tr></thead><tbody>{report.sources.map((source) => <tr key={`${source.source}:${source.widgetKey}:${source.requestedAggregation ?? ""}:${source.requestedDateRange ?? ""}`} className="border-b border-[var(--border)]"><td className="p-3">{source.source} · {source.widgetKey}</td><td>{source.requestedAggregation ?? "Unknown"} · {source.requestedDateRange ?? "Unknown"}</td><td>{source.imported}</td><td>{source.raw}</td><td>{source.linked}</td><td>{source.unmatched}</td><td>{formatOrgDateTime(source.lastSeenAt, timeZone) ?? "—"}</td></tr>)}</tbody></table></div>}</div>
 
     <div className="space-y-4"><h4 className="font-medium">Duplicate candidates</h4><p className="text-sm text-muted-foreground" role="status">{report.evidence.complete ? `Complete batched evidence: ${report.evidence.returnedRows.toLocaleString("en-US")} rows reviewed.` : "Complete batched evidence unavailable."}</p>{candidateGroups.length === 0 ? <p className="text-sm text-muted-foreground">No duplicate candidates in the current evidence.</p> : candidateGroups.map((group) => <div key={group.reason} className="space-y-3"><h5 className="text-sm font-medium text-muted-foreground">{duplicateReasonLabels[group.reason]}</h5>{group.candidates.map((candidate) => <article key={candidate.key} className="border border-[var(--border)] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm text-muted-foreground">{candidate.artist ?? "Unknown artist"} · {candidate.title ?? candidate.isrc ?? "Unknown title"} · {candidate.rowIds.length} rows</p><p className="mt-1 break-all text-xs text-muted-foreground">Source keys: {candidate.sourceKeys.join(", ")}</p>{candidate.review && <p className="mt-1 text-xs text-muted-foreground">Reviewed by {candidate.review.reviewedBy} on {formatDateTime(candidate.review.reviewedAt)}{candidate.review.reason ? ` — ${candidate.review.reason}` : ""}</p>}</div><div className="flex flex-wrap gap-2"><span className="rounded-full border px-2 py-1 text-xs">{candidate.disposition.replaceAll("_", " ")}</span>{candidate.disposition === "unreviewed" && (["keep_separate", "link_same_record", "source_error"] as const).map((disposition) => <Button key={disposition} type="button" disabled={saving === candidate.key || !report.evidence.complete} onClick={() => setDisposition(candidate.key, disposition)} className="rounded border px-2 py-1 text-xs hover:bg-muted disabled:opacity-50">{disposition.replaceAll("_", " ")}</Button>)}</div></div></article>)}</div>)}</div>
   </section>;
@@ -99,7 +101,6 @@ export default function AnalyticsDataQuality({ report }: { report: AnalyticsData
 
 function Health({ label, value }: { label: string; value: string }) { return <div className="border border-[var(--border)] p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-medium">{value}</p></div>; }
 function Fact({ label, value }: { label: string; value: string }) { return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-all">{value}</dd></div>; }
-function formatDateTime(value: Date | string | null) { return formatUtcDateTime(value) ?? "None"; }
 function formatBytes(value: number) { return `${(value / 1024).toLocaleString("en-US", { maximumFractionDigits: 1 })} KB`; }
 
 function degradedHealthMessage(reasons: string[]): string {

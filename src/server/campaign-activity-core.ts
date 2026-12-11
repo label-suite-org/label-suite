@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { formatCampaignDate } from "../lib/campaign-next-step";
 
 export type CampaignActivityCategory = "research" | "outreach" | "task" | "reply" | "outcome";
 
@@ -440,7 +441,7 @@ function taskSummary(task: ActivityTaskRow) {
   const nextAction = normalizedText(task.nextAction);
   const parts = [
     task.status ? `Status: ${task.status}` : null,
-    task.dueDate ? `Due: ${task.dueDate}` : null,
+    task.dueDate ? `Due: ${formatCampaignDate(task.dueDate)}` : null,
     nextAction ? `Next action: ${nextAction}` : null,
   ].filter((part): part is string => part !== null);
   return parts.length ? parts.join(" · ") : null;

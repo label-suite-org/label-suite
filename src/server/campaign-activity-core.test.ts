@@ -117,6 +117,7 @@ describe("campaign relationship activity normalization", () => {
     });
 
     expect(task.task).toEqual({ status: "todo", dueDate: "2026-08-18", nextAction: "Send the approved follow-up" });
+    expect(task.summary).toBe("Status: todo · Due: Aug 18, 2026 · Next action: Send the approved follow-up");
   });
 
   test("prefers immutable review events over matching snapshot milestones", () => {

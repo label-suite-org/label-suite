@@ -381,7 +381,7 @@ export function SettingsShell({ user, org, role, capabilities, initialMembers, i
               onLoadSequence={() => loadWorkspaceSettings(workspaceSettings.sequence_year, { preserveDraft: true })}
             />
           )}
-          {activeSection === "members" && <MemberSettings user={user} role={role} initialMembers={initialMembers} initialInvitations={initialInvitations} />}
+          {activeSection === "members" && <MemberSettings user={user} role={role} initialMembers={initialMembers} initialInvitations={initialInvitations} timeZone={savedWorkspaceSettings.timezone} />}
           {activeSection === "preferences" && <PreferenceSettings />}
           {activeSection === "operations" && (
             <OperationsSettings
@@ -395,10 +395,11 @@ export function SettingsShell({ user, org, role, capabilities, initialMembers, i
               onChange={updateWorkspaceSetting}
               onSave={saveWorkspaceSettings}
               onDiscard={discardWorkspaceChanges}
+              timeZone={savedWorkspaceSettings.timezone}
             />
           )}
           {activeSection === "codex-tools" && canManageLocalToolTokens && (
-            <LocalToolTokenSettings tokens={localToolTokens} onTokensChange={setLocalToolTokens} canMutate />
+            <LocalToolTokenSettings tokens={localToolTokens} onTokensChange={setLocalToolTokens} canMutate timeZone={savedWorkspaceSettings.timezone} />
           )}
         </section>
       </div>

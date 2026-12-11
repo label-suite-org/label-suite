@@ -9,6 +9,7 @@ import type {
   ReleaseCockpitShazamRow,
 } from "../../server/analytics-command-center-core";
 import { analyticsGrowthClass, formatAnalyticsPercent } from "./utils";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { Button } from "@/components/ui/button";
 interface Props {
@@ -31,7 +32,7 @@ export default function ReleaseCockpitView({ cockpit }: Props) {
             <p className="text-xs font-medium text-[var(--muted-foreground)]">Release cockpit</p>
             <h1 className="mt-2 text-3xl md:text-5xl font-semibold tracking-tight">{cockpit.releaseTitle}</h1>
             <p className="mt-3 text-sm md:text-base text-[var(--muted-foreground)]">
-              {cockpit.artistName ?? "—"} · {cockpit.format ?? "—"} · {cockpit.releaseDate ?? "No date"} · {cockpit.trackCount} tracks
+              {cockpit.artistName ?? "—"} · {cockpit.format ?? "—"} · {formatUtcDate(cockpit.releaseDate) ?? "No date"} · {cockpit.trackCount} tracks
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -176,7 +177,7 @@ function TrendChart({ period }: { period: ReleaseCockpitPeriodSummary }) {
               style={{ height: `${Math.max((point.total / max) * 100, 2)}%` }}
             />
             <div className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 rounded-lg border border-[var(--border)] bg-[var(--popover,var(--card))] px-2 py-1 text-xs shadow group-hover:block whitespace-nowrap">
-              {point.date}: {formatNumber(point.total)} streams
+              {formatUtcDate(point.date) ?? point.date}: {formatNumber(point.total)} streams
             </div>
           </div>
         ))}

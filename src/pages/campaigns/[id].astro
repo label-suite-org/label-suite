@@ -31,6 +31,8 @@ import { listCampaignOpenTasks } from "../../server/campaign-next-steps";
 import { campaignIsClosed, campaignNextStep } from "../../lib/campaign-next-step";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
 import { formatNumber } from "../../lib/numbers";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
+import { formatUtcDate } from "../../lib/utc-format";
 import {
   getCampaignOutreachFeatureAvailability,
   getCampaignOutreachWorkspace,
@@ -42,6 +44,7 @@ const { id } = Astro.params;
 if (!id) return Astro.redirect("/campaigns");
 
 const orgId = Astro.locals.orgId!;
+const timeZone = Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE;
 const campaign = await getCampaignDetail(orgId, id);
 const campaignRows = campaign ? await listCampaigns(orgId) : [];
 const campaignRailItems = campaignRows.map((row) => ({
@@ -176,8 +179,8 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Release</dt><dd>{campaign.release_title ? <a href={`/releases/${campaign.linked_release_id}`} class="font-medium hover:underline">{campaign.release_title}</a> : "No linked release"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Artist</dt><dd>{campaign.artist_name ? <a href={`/artists/${campaign.linked_artist_id}`} class="font-medium hover:underline">{campaign.artist_name}</a> : "No linked artist"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Platform</dt><dd>{campaign.main_platform || "—"}</dd></div>
-          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Starts</dt><dd>{campaign.start_date || "—"}</dd></div>
-          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Ends</dt><dd>{campaign.end_date || "—"}</dd></div>
+          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Starts</dt><dd>{formatUtcDate(campaign.start_date) ?? "—"}</dd></div>
+          <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Ends</dt><dd>{formatUtcDate(campaign.end_date) ?? "—"}</dd></div>
           <div class="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]"><dt class="text-muted-foreground">Owner</dt><dd>{campaign.owner || "—"}</dd></div>
         </dl>
         {canMutate ? <div class="flex gap-2">
@@ -190,7 +193,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
         <section class="min-w-0">
           <h2 class="sr-only">Outreach</h2>
           {campaignOutreachSchemaAvailable && campaignOutreachData ? (
-            <CampaignOutreachWorkspace client:load initialData={campaignOutreachData} initialLeadId={Astro.url.searchParams.get("lead")} canMutate={canMutate} canPublish={canPublish} />
+            <CampaignOutreachWorkspace client:load initialData={campaignOutreachData} initialLeadId={Astro.url.searchParams.get("lead")} canMutate={canMutate} canPublish={canPublish} timeZone={timeZone} />
           ) : (
             <div class="py-8 text-center">
               <h3 class="text-lg font-semibold">Outreach workspace is not available yet</h3>
@@ -230,7 +233,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
 
       {(["creators", "posts", "cost", "report"] as const).includes(activeTab as "creators" | "posts" | "cost" | "report") && <section class="min-w-0">
         <h2 class="sr-only">{campaignTabs.find((tab) => tab.key === activeTab)?.label}</h2>
-        <CampaignOsWorkspace client:load campaignId={id} section={activeTab as "creators" | "posts" | "cost" | "report"} canMutate={canMutate} canLinkBudget={canLinkBudget} contacts={contactRowsForCampaignOs} />
+        <CampaignOsWorkspace client:load campaignId={id} section={activeTab as "creators" | "posts" | "cost" | "report"} canMutate={canMutate} canLinkBudget={canLinkBudget} contacts={contactRowsForCampaignOs} timeZone={timeZone} />
       </section>}
 
       {activeTab === "content" && <>
@@ -290,7 +293,7 @@ if (campaign && activeTab === "outreach" && campaignOutreachSchemaAvailable) {
                 {emailLogs.map((log) => (
                   <tr class="hover:bg-muted/30 transition-colors">
                     <td class="px-4 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                      {(log.sent_at ? new Date(log.sent_at).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—")}
+                      {formatOrgDateTime(log.sent_at, timeZone) ?? "—"}
                     </td>
                     <td class="px-4 py-2">
                       <span class="font-medium">{log.station_name || "—"}</span>

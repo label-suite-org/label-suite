@@ -5,6 +5,8 @@ import { getPayeePortalData } from "../../server/payee-portal";
 import { auditPayeeRead } from "../../server/payee-portal-audit";
 import { HttpError } from "../../server/errors";
 import { requirePayeePortal } from "../../server/tenant";
+import { formatUtcDate } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDate } from "../../lib/org-date-time";
 
 let identity: ReturnType<typeof requirePayeePortal> | null = null;
 try {
@@ -39,7 +41,7 @@ const formatMoney = (value: string | number, currency: string) => new Intl.Numbe
   currency,
   maximumFractionDigits: 2,
 }).format(Number(value));
-const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value)) : "—";
+const timeZone = Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE;
 ---
 
 <AppLayout title={title}>
@@ -85,8 +87,8 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
             <article class="rounded-xl border border-border bg-card p-5 shadow-sm">
               <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h3 class="font-semibold">{formatDate(statement.periodStart)} – {formatDate(statement.periodEnd)}</h3>
-                  <p class="mt-1 text-sm text-muted-foreground">Issued {formatDate(statement.issuedAt)} · {statement.status}</p>
+                  <h3 class="font-semibold">{formatUtcDate(statement.periodStart) ?? "—"} – {formatUtcDate(statement.periodEnd) ?? "—"}</h3>
+                  <p class="mt-1 text-sm text-muted-foreground">Issued {formatOrgDate(statement.issuedAt, timeZone) ?? "—"} · {statement.status}</p>
                 </div>
                 <div class="flex items-center gap-3">
                   <p class="text-lg font-semibold">{formatMoney(statement.closingBalance, statement.currency)}</p>
@@ -123,7 +125,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
         <div class="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
           <table class="w-full min-w-[32rem] text-left text-sm">
             <thead class="bg-muted/40 text-xs text-muted-foreground"><tr><th scope="col" class="px-4 py-3">Release</th><th scope="col" class="px-4 py-3">Statement period</th><th scope="col" class="px-4 py-3 text-right">Your earnings</th></tr></thead>
-            <tbody>{portal.reports.map((report) => <tr class="border-t border-border"><th scope="row" class="px-4 py-3 text-left font-medium">{report.releaseTitle ?? "Release not linked"}</th><td class="px-4 py-3">{formatDate(report.periodStart)} – {formatDate(report.periodEnd)}</td><td class="px-4 py-3 text-right">{formatMoney(report.amount, report.currency)} <span class="text-muted-foreground">{report.currency}</span></td></tr>)}</tbody>
+            <tbody>{portal.reports.map((report) => <tr class="border-t border-border"><th scope="row" class="px-4 py-3 text-left font-medium">{report.releaseTitle ?? "Release not linked"}</th><td class="px-4 py-3">{formatUtcDate(report.periodStart) ?? "—"} – {formatUtcDate(report.periodEnd) ?? "—"}</td><td class="px-4 py-3 text-right">{formatMoney(report.amount, report.currency)} <span class="text-muted-foreground">{report.currency}</span></td></tr>)}</tbody>
           </table>
         </div>
       ) : (
@@ -140,7 +142,7 @@ const formatDate = (value: Date | string | null) => value ? new Intl.DateTimeFor
         <div class="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
           <table class="w-full min-w-[40rem] text-left text-sm">
             <thead class="bg-muted/40 text-xs text-muted-foreground"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
-            <tbody>{portal.payouts.map((payout) => <tr class="border-t border-border"><td class="px-4 py-3">{formatDate(payout.paidAt ?? payout.scheduledFor)}</td><td class="px-4 py-3">{payout.reference ?? "—"}</td><td class="px-4 py-3 capitalize">{payout.status}</td><td class="px-4 py-3 text-right font-medium">{formatMoney(payout.amount, payout.currency)}</td></tr>)}</tbody>
+            <tbody>{portal.payouts.map((payout) => <tr class="border-t border-border"><td class="px-4 py-3">{(payout.paidAt ? formatOrgDate(payout.paidAt, timeZone) : formatUtcDate(payout.scheduledFor)) ?? "—"}</td><td class="px-4 py-3">{payout.reference ?? "—"}</td><td class="px-4 py-3 capitalize">{payout.status}</td><td class="px-4 py-3 text-right font-medium">{formatMoney(payout.amount, payout.currency)}</td></tr>)}</tbody>
           </table>
         </div>
       ) : (

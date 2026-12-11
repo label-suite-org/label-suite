@@ -1,6 +1,7 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import { ArrowUpRight, Check, FileText, Plus, X } from "lucide-react";
 import { contributorRoles, type ArtistPortalData, type ArtistSubmission, type PortalSubmission } from "../../lib/artist-portal";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDate } from "../../lib/org-date-time";
 
 const inputClass = "mt-2 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-ring";
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-sm font-medium text-background disabled:opacity-50";
@@ -10,7 +11,7 @@ export function SubmissionDetails({ submission }: { submission: PortalSubmission
   const data = submission.details;
   return <details className="group border-t border-border py-5">
     <summary className="cursor-pointer list-none"><div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="font-medium">{data.track_title}{data.version && ` · ${data.version}`}</p><p className="mt-1 text-sm text-muted-foreground">{data.release_title || "Release not specified"} · {new Date(submission.created_at).toLocaleDateString("en-GB", { dateStyle: "medium" })}</p></div>
+      <div><p className="font-medium">{data.track_title}{data.version && ` · ${data.version}`}</p><p className="mt-1 text-sm text-muted-foreground">{data.release_title || "Release not specified"} · {formatOrgDate(submission.created_at, DEFAULT_ORG_TIME_ZONE)}</p></div>
       <span className="rounded-full border border-border px-3 py-1 text-xs">{submission.reviewed_at ? "Reviewed" : "Received"}</span>
     </div><span className="mt-2 inline-block text-xs underline underline-offset-4">View submitted details</span></summary>
     <div className="mt-5 space-y-4 text-sm">

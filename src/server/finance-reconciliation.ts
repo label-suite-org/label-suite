@@ -10,6 +10,7 @@ import {
   finance_transactions,
 } from "../db/schema";
 import { db } from "../lib/db";
+import { formatUtcDate } from "../lib/utc-format";
 import { ConflictError, NotFoundError } from "./errors";
 import {
   compareDecimalStrings,
@@ -263,7 +264,7 @@ export async function getFinanceReconciliationView(orgId: string, input: z.infer
         sql`not exists(select 1 from ${royalty_ledger_entries} where ${royalty_ledger_entries.org_id}=${orgId} and ${royalty_ledger_entries.transaction_id}=${royalty_ledger_transactions.id} and ${royalty_ledger_entries.entry_type}<>'payout')`,
         or(ilike(royalty_ledger_transactions.evidence_reference,search),ilike(royalty_ledger_transactions.id,search))))
       .orderBy(desc(royalty_ledger_transactions.created_at),royalty_ledger_transactions.id).limit(25);
-    for (const row of batches) candidates.push({id:row.id,type:"payout_batch",label:`${row.reference ?? row.id} · ${row.date}`,currency:transaction.currency,amount:row.amount});
+    for (const row of batches) candidates.push({id:row.id,type:"payout_batch",label:`${row.reference ?? row.id} · ${formatUtcDate(row.date) ?? row.date}`,currency:transaction.currency,amount:row.amount});
     const lines = await db.select({id:budget_line_items.id,name:budget_line_items.name,project:budget_projects.name,amount:sql<string>`${budget_line_items.amount}::text`})
       .from(budget_line_items).innerJoin(budget_projects,and(eq(budget_projects.id,budget_line_items.project_id),eq(budget_projects.org_id,orgId)))
       .where(and(eq(budget_line_items.org_id,orgId),eq(budget_projects.currency,transaction.currency),or(ilike(budget_line_items.name,search),ilike(budget_projects.name,search))))

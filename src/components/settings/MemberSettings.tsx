@@ -9,6 +9,7 @@ import { Input } from "../ui/input";
 import { useConfirm } from "../ConfirmDialog";
 import { SectionIntro, SettingsStatus } from "./SettingsControls";
 import type { SettingsInvitation, SettingsMember, SettingsUser } from "./settings-types";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDate } from "../../lib/org-date-time";
 
 import { NativeSelect } from "@/components/ui/native-select";
 const assignableRoles = ["operator", "fundraiser", "member", "payee"] as const;
@@ -72,11 +73,13 @@ export function MemberSettings({
   role,
   initialMembers,
   initialInvitations,
+  timeZone = DEFAULT_ORG_TIME_ZONE,
 }: {
   user: SettingsUser;
   role: MembershipRole;
   initialMembers: SettingsMember[];
   initialInvitations: SettingsInvitation[];
+  timeZone?: string;
 }) {
   const canManage = role === "owner";
   const [members, setMembers] = useState(initialMembers);
@@ -255,7 +258,7 @@ export function MemberSettings({
                     <Badge variant={expired ? "outline" : "secondary"}>{expired ? "Expired" : "Pending"}</Badge>
                     <Badge variant="outline" className="capitalize">{invitation.role}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">Expires {formatAccessDate(invitation.expiresAt)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Expires {formatOrgDate(invitation.expiresAt, timeZone) ?? "unknown"}</p>
                 </div>
                 {canManage && (
                   <div className="flex gap-2">
@@ -271,10 +274,4 @@ export function MemberSettings({
       </Card>
     </div>
   );
-}
-
-function formatAccessDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "unknown";
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date);
 }
