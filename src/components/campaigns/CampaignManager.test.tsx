@@ -47,11 +47,11 @@ describe("campaign board legacy statuses", () => {
     const card = (name: string) => container.querySelector(`a[href="/campaigns/${name}"]`)!.closest("article")!;
 
     expect(card("new").textContent).toContain("Planning");
-    expect(card("new").textContent).toContain("Start 1 Mar 2027");
+    expect(card("new").textContent).toContain("Start Mar 1, 2027");
     expect(card("new").textContent).toContain("Next: Set a campaign goal");
     // An open task outranks the missing goal, and an overdue one reads as a blocker.
-    expect(card("late").textContent).toContain("End 15 Jan 2027");
-    expect(card("late").textContent).toContain("Overdue: Send radio follow-up · due 30 Nov 2026");
+    expect(card("late").textContent).toContain("End Jan 15, 2027");
+    expect(card("late").textContent).toContain("Overdue: Send radio follow-up · due Nov 30, 2026");
     expect(card("late").textContent).not.toContain("Set a campaign goal");
     expect(card("late").querySelector('button[aria-label="Actions for Radio push"]')).not.toBeNull();
     expect([...card("late").querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Delete");

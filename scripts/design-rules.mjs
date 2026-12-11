@@ -10,6 +10,9 @@ export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
 // A file that binds its own `confirm` (useConfirm's `const [confirm, dialog]`, a local function) calls that, not the native one.
 const LOCAL_CONFIRM = /\b(?:function\s+confirm\b|(?:const|let|var)\s+(?:confirm\b|\[\s*confirm\b|\{[^}]*\bconfirm\s*[,}]))/;
 
+// UI rules scan these roots; a rule with `roots` scans those instead.
+const UI_ROOTS = ["src/components", "src/pages", "src/layouts"];
+
 /** Rules give a global `pattern`, or `count(source)` when a match depends on the rest of the file. */
 export const RULES = {
   "off-brand-hue": {
@@ -35,7 +38,9 @@ export const RULES = {
   },
   "locale-default-format": {
     // No locale, `undefined` or `[]` falls back to the runtime default, as do Intl formatters given only options.
+    // Server and shared modules produce strings the UI renders, so they are scanned too.
     pattern: /\.toLocale(?:Date|Time)?String\(\s*(?:\)|undefined\b|\[\s*\])|\bIntl\.(?:NumberFormat|DateTimeFormat)\(\s*(?:\)|undefined\b|\[\s*\]|\{)/g,
+    roots: [...UI_ROOTS, "src/server", "src/lib"],
     fix: "Format with the shared helpers; the server and the browser use different default locales.",
   },
   "arbitrary-text-size": {
@@ -44,11 +49,11 @@ export const RULES = {
   },
 };
 
-const SCAN_ROOTS = ["src/components", "src/pages", "src/layouts"];
 const EXCLUDED = [/\.test\.[cm]?[jt]sx?$/, /\.stories\.[jt]sx?$/, /^src\/components\/press\//, /^src\/pages\/api\//];
 
-function uiFiles() {
-  return SCAN_ROOTS.flatMap((dir) =>
+function sourceFiles() {
+  const roots = new Set(Object.values(RULES).flatMap(({ roots = UI_ROOTS }) => roots));
+  return [...roots].flatMap((dir) =>
     readdirSync(`${root}${dir}`, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && /\.(?:tsx?|astro)$/.test(entry.name))
       .map((entry) => `${entry.parentPath.slice(root.length)}/${entry.name}`)
@@ -56,18 +61,22 @@ function uiFiles() {
   ).sort();
 }
 
-/** `{ rule: count }` for one source text. */
-export function countViolations(source) {
+/** `{ rule: count }` for one source text, over every rule or the given rule names. */
+export function countViolations(source, rules = Object.keys(RULES)) {
   return Object.fromEntries(
-    Object.entries(RULES).map(([rule, { pattern, count }]) => [rule, count ? count(source) : source.match(pattern)?.length ?? 0]),
+    rules.map((rule) => {
+      const { pattern, count } = RULES[rule];
+      return [rule, count ? count(source) : source.match(pattern)?.length ?? 0];
+    }),
   );
 }
 
 /** `{ rule: { file: count } }` for every rule, files sorted. */
 export function scanViolations() {
   const result = Object.fromEntries(Object.keys(RULES).map((rule) => [rule, {}]));
-  for (const file of uiFiles()) {
-    for (const [rule, count] of Object.entries(countViolations(readFileSync(`${root}${file}`, "utf8")))) {
+  for (const file of sourceFiles()) {
+    const rules = Object.keys(RULES).filter((rule) => (RULES[rule].roots ?? UI_ROOTS).some((dir) => file.startsWith(`${dir}/`)));
+    for (const [rule, count] of Object.entries(countViolations(readFileSync(`${root}${file}`, "utf8"), rules))) {
       if (count) result[rule][file] = count;
     }
   }

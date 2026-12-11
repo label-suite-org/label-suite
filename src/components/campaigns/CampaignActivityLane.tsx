@@ -8,6 +8,7 @@ import type {
   CampaignActivitySnapshot,
 } from "../../server/campaign-activity-core";
 import type { CampaignActivityDecision } from "./CampaignActivityInteraction";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 import { Button } from "@/components/ui/button";
 type ActivityFilter = "all" | CampaignActivityCategory;
@@ -19,6 +20,7 @@ export type CampaignActivityLaneProps = {
   decisionPending?: boolean;
   feedback?: string | null;
   onDecision: (input: CampaignActivityDecision) => Promise<CampaignActivityDecisionResult>;
+  timeZone?: string;
 };
 
 export type CampaignActivityDecisionResult = "stale" | void;
@@ -40,7 +42,7 @@ const SOURCE_LABELS: Record<string, string> = {
   review_state: "Review state",
 };
 
-export function CampaignActivityLane({ snapshot, canMutate, disabled = false, decisionPending = false, feedback = null, onDecision }: CampaignActivityLaneProps) {
+export function CampaignActivityLane({ snapshot, canMutate, disabled = false, decisionPending = false, feedback = null, onDecision, timeZone = DEFAULT_ORG_TIME_ZONE }: CampaignActivityLaneProps) {
   const [filter, setFilter] = useState<ActivityFilter>("all");
 
   const pendingProposals = useMemo(
@@ -133,7 +135,7 @@ export function CampaignActivityLane({ snapshot, canMutate, disabled = false, de
           </p>
         ) : (
           <ol aria-label="Activity chronology" className="divide-y divide-border border-y border-border">
-            {visibleItems.map((item) => <ActivityRow key={item.key} item={item} />)}
+            {visibleItems.map((item) => <ActivityRow key={item.key} item={item} timeZone={timeZone} />)}
           </ol>
         )}
       </section>
@@ -221,14 +223,14 @@ function ProposalCard({
   );
 }
 
-function ActivityRow({ item }: { item: CampaignActivityItem }) {
+function ActivityRow({ item, timeZone }: { item: CampaignActivityItem; timeZone: string }) {
   const timestamp = validDate(item.occurredAt);
   const actor = item.actor.label ?? item.actor.id ?? (item.actor.kind === "system" ? "System" : null);
 
   return (
     <li className="grid gap-2 px-4 py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <div className="text-sm text-muted-foreground">
-        {timestamp ? <time dateTime={timestamp.toISOString()}>{formatTime(timestamp)}</time> : "Time unknown"}
+        {timestamp ? <time dateTime={timestamp.toISOString()}>{formatOrgDateTime(timestamp, timeZone)}</time> : "Time unknown"}
       </div>
       <div className="min-w-0">
         <p className="font-medium">{item.title}</p>
@@ -253,10 +255,6 @@ function validDate(value: Date | null): Date | null {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function formatTime(value: Date) {
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Copenhagen" }).format(value);
 }
 
 function sourceLabel(source: string) {

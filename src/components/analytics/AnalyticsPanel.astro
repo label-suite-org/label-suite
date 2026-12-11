@@ -2,6 +2,7 @@
 import type { AnalyticsSummaryResult } from "../../server/analytics";
 import { widgetTitle } from "../../server/analytics";
 import { formatAnalyticsDate, formatAnalyticsLongDate, formatAnalyticsNumber } from "./utils";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
 
 interface Props {
   analytics: AnalyticsSummaryResult;
@@ -16,19 +17,20 @@ const {
   emptyHref,
   emptyActionLabel = "Open analytics",
 } = Astro.props;
+const timeZone = Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE;
 
 const summaryCards = [
   { label: "Rows", value: formatAnalyticsNumber(analytics.totalRows), meta: "Imported metric rows" },
   { label: "Widgets", value: formatAnalyticsNumber(analytics.totalWidgets), meta: "Linked CSV exports" },
   { label: "Tracks", value: formatAnalyticsNumber(analytics.totalLinkedTracks), meta: "Matched app tracks" },
-  { label: "Last Sync", value: formatAnalyticsDate(analytics.lastSeenAt), meta: formatAnalyticsLongDate(analytics.lastSeenAt) },
+  { label: "Last Sync", value: formatAnalyticsDate(analytics.lastSeenAt), meta: formatAnalyticsLongDate(analytics.lastSeenAt, timeZone) },
 ];
 const tracksByGrowth = analytics.tracksByGrowth;
 const trackGrowthMeta = tracksByGrowth
   ? [
       tracksByGrowth.aggregationLabel,
       tracksByGrowth.rangeLabel,
-      tracksByGrowth.lastSeenAt ? `Synced ${formatAnalyticsLongDate(tracksByGrowth.lastSeenAt)}` : null,
+      tracksByGrowth.lastSeenAt ? `Synced ${formatAnalyticsLongDate(tracksByGrowth.lastSeenAt, timeZone)}` : null,
     ].filter(Boolean)
   : [];
 const trackGrowthRangeCards = tracksByGrowth?.availableRanges ?? [];

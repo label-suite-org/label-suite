@@ -3,6 +3,7 @@ import type { CampaignOutreachWorkspaceData } from "../../server/campaign-outrea
 import { CAMPAIGN_PIPELINE_STAGES } from "../../server/campaign-outreach-core";
 import { campaignTypeLabel } from "../../lib/campaign-labels";
 import type { CampaignActivityItem, CampaignActivityProposal } from "../../server/campaign-activity-core";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,9 +20,10 @@ type Props = {
   busy: boolean;
   onOverrideStage: (stage: string, reason: string) => void;
   onLogFinding: (title: string, details: string, links: { draftId: string | null; researchRunId: string | null }) => void;
+  timeZone?: string;
 };
 
-export default function LeadContextInspector({ lead, source, activityItems, pendingProposals, canMutate, busy, onOverrideStage, onLogFinding }: Props) {
+export default function LeadContextInspector({ lead, source, activityItems, pendingProposals, canMutate, busy, onOverrideStage, onLogFinding, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideStage, setOverrideStage] = useState(lead.pipeline_stage);
   const [overrideReason, setOverrideReason] = useState("");
@@ -62,7 +64,7 @@ export default function LeadContextInspector({ lead, source, activityItems, pend
       </section>
       <section className="border-t border-border py-4">
         <p className="text-xs font-semibold text-muted-foreground">Recent activity</p>
-        <ol className="mt-2 space-y-2">{leadActivityItems.slice(0, 6).map((item) => <li key={item.key} className="text-xs"><span className="font-medium">{item.title}</span>{item.occurredAt ? <time className="block text-muted-foreground" dateTime={new Date(item.occurredAt).toISOString()}>{formatDate(item.occurredAt)}</time> : <span className="block text-muted-foreground">Time unknown</span>}</li>)}{leadActivityItems.length === 0 && <li className="text-xs text-muted-foreground">No activity yet.</li>}</ol>
+        <ol className="mt-2 space-y-2">{leadActivityItems.slice(0, 6).map((item) => <li key={item.key} className="text-xs"><span className="font-medium">{item.title}</span>{item.occurredAt ? <time className="block text-muted-foreground" dateTime={new Date(item.occurredAt).toISOString()}>{formatOrgDateTime(item.occurredAt, timeZone, { withYear: false })}</time> : <span className="block text-muted-foreground">Time unknown</span>}</li>)}{leadActivityItems.length === 0 && <li className="text-xs text-muted-foreground">No activity yet.</li>}</ol>
       </section>
       {leadPendingProposals.length > 0 && <section className="border-t border-border py-4"><p className="text-xs font-semibold text-muted-foreground">Pending recommendations</p><ul className="mt-2 space-y-2">{leadPendingProposals.map((proposal) => <li key={proposal.key} className="text-xs"><a href={proposal.href} className="font-medium underline underline-offset-2">{proposal.title}</a>{proposal.summary && <p className="mt-0.5 text-muted-foreground">{proposal.summary}</p>}</li>)}</ul></section>}
       <section className="border-t border-border py-4">
@@ -85,8 +87,4 @@ function activeContextLinks(lead: Lead) {
   const draft = [...lead.draft_versions].sort((left, right) => right.version - left.version)[0] ?? null;
   const suggestion = [...lead.latest_suggestions].sort((left, right) => new Date(right.created_at).getTime() - new Date(left.created_at).getTime())[0] ?? null;
   return { draftId: draft?.id ?? null, researchRunId: suggestion?.enrichment_run_id ?? null };
-}
-
-function formatDate(value: string | Date) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" }).format(new Date(value));
 }

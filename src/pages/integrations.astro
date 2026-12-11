@@ -9,6 +9,7 @@ import {
 } from "../server/integrations";
 import { spotifyIdentityEnrichmentEnabled } from "../server/spotify-identity";
 import { requireCapability } from "../server/tenant";
+import { DEFAULT_ORG_TIME_ZONE } from "../lib/org-date-time";
 
 const orgId = requireCapability(Astro.locals, "integrations.manage");
 const [providers, connections, syncJobs, errors] = await Promise.all([
@@ -41,5 +42,5 @@ const initialData: IntegrationsWorkspaceData = {
 ---
 
 <AppLayout title="Integrations">
-  <IntegrationsWorkspace client:load initialData={initialData} spotifyIdentityEnabled={spotifyIdentityEnrichmentEnabled()} />
+  <IntegrationsWorkspace client:load initialData={initialData} spotifyIdentityEnabled={spotifyIdentityEnrichmentEnabled()} timeZone={Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE} />
 </AppLayout>

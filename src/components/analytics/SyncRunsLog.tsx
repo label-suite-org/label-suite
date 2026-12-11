@@ -2,12 +2,13 @@ import { useState, useMemo } from "react";
 import type { AnalyticsRunRow } from "../../server/analytics";
 
 import { Button } from "@/components/ui/button";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 interface Props {
   runs: AnalyticsRunRow[];
+  timeZone?: string;
 }
 
-export default function SyncRunsLog({ runs }: Props) {
+export default function SyncRunsLog({ runs, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [showAll, setShowAll] = useState(false);
   const displayRuns = useMemo(
     () => (showAll ? runs : runs.slice(0, 10)),
@@ -68,10 +69,10 @@ export default function SyncRunsLog({ runs }: Props) {
                 <td className="py-2 pr-3 text-right tabular-nums">{run.rowsUpdated}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{run.filesDownloaded}</td>
                 <td className="py-2 pl-3 text-[var(--muted-foreground)] whitespace-nowrap text-xs">
-                  {formatShortDateTime(run.startedAt)}
+                  {formatOrgDateTime(run.startedAt, timeZone, { withYear: false }) ?? "—"}
                 </td>
                 <td className="py-2 pl-3 text-[var(--muted-foreground)] whitespace-nowrap text-xs">
-                  {formatShortDateTime(run.completedAt)}
+                  {formatOrgDateTime(run.completedAt, timeZone, { withYear: false }) ?? "—"}
                 </td>
               </tr>
             ))}
@@ -99,8 +100,4 @@ function StatusIndicator({ status, error }: { status: string; error: string | nu
       {status}
     </span>
   );
-}
-
-function formatShortDateTime(value: Date | null): string {
-  return formatUtcDateTime(value, { withYear: false }) ?? "—";
 }

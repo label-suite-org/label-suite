@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Building2, Globe2, Image as ImageIcon, Link2, Mail, MapPin, MessageSquareText, Pencil, Phone, Save, X, type LucideIcon } from "lucide-react";
 import type { CompletenessFilter, DirectoryContact, Organization } from "./contact-types";
+import { formatOrgDate } from "../../lib/org-date-time";
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,13 +64,6 @@ export function OrganizationAvatar({ organization, size = "md" }: { organization
       <Building2 className={size === "lg" ? "size-9" : "size-4"} />
     </div>
   );
-}
-
-export function formatDate(value?: string | Date | null) {
-  if (!value) return "Not updated yet";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not updated yet";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Copenhagen", month: "short", day: "numeric", year: "numeric" }).format(date);
 }
 
 export function emptyFallback(value?: string | null) {
@@ -275,13 +269,13 @@ export function HealthRow({ complete, icon: Icon, label }: { complete: boolean; 
   );
 }
 
-export function RecordPanel({ createdAt, updatedAt, source }: { createdAt?: string | Date | null; updatedAt?: string | Date | null; source: string }) {
+export function RecordPanel({ createdAt, updatedAt, source, timeZone }: { createdAt?: string | Date | null; updatedAt?: string | Date | null; source: string; timeZone: string }) {
   return (
     <div className="rounded-lg border border-border p-4">
       <h3 className="text-sm font-semibold">Record</h3>
       <div className="mt-3 space-y-3 text-sm text-muted-foreground">
         <div>{source}</div>
-        <div>Updated {formatDate(updatedAt ?? createdAt)}</div>
+        <div>Updated {formatOrgDate(updatedAt ?? createdAt, timeZone) ?? "Not updated yet"}</div>
       </div>
     </div>
   );

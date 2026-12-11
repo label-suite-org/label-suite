@@ -1,4 +1,5 @@
 import type { CampaignOutreachWorkspaceData } from "../../server/campaign-outreach";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDate } from "../../lib/org-date-time";
 
 import { Button } from "@/components/ui/button";
 type Suggestion = CampaignOutreachWorkspaceData["leads"][number]["latest_suggestions"][number];
@@ -9,9 +10,10 @@ type Props = {
   canMutate: boolean;
   busy: boolean;
   onDecision: (suggestionId: string, decision: "accepted" | "rejected") => void;
+  timeZone?: string;
 };
 
-export default function EnrichmentReview({ leadId, suggestions, canMutate, busy, onDecision }: Props) {
+export default function EnrichmentReview({ leadId, suggestions, canMutate, busy, onDecision, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   return (
     <section aria-labelledby="research-title" className="border-t border-border pt-5">
       <div>
@@ -46,7 +48,7 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
                   ? `Submitted by ${boundedText(suggestion.provenance.submitting_operator.name, 120)}`
                   : "Submitting operator unavailable"}</p>
                 {validTimestamp(suggestion.provenance?.created_at) ? (
-                  <p><time dateTime={toIso(suggestion.provenance!.created_at!)}>Created {formatDate(suggestion.provenance!.created_at!)}</time></p>
+                  <p><time dateTime={toIso(suggestion.provenance!.created_at!)}>Created {formatOrgDate(suggestion.provenance!.created_at!, timeZone)}</time></p>
                 ) : <p>Creation time unavailable</p>}
                 <p className="break-all">{validLeadRevision(suggestion.provenance?.lead_revision)
                   ? <>Lead revision <code>{suggestion.provenance!.lead_revision}</code></>
@@ -70,7 +72,7 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
                     Source: {boundedText(citation.title, 300)}
                   </a>
                   <span className="ml-2 text-muted-foreground">{validTimestamp(citation.retrieved_at)
-                    ? <>retrieved <time dateTime={toIso(citation.retrieved_at)}>{formatDate(citation.retrieved_at)}</time></>
+                    ? <>retrieved <time dateTime={toIso(citation.retrieved_at)}>{formatOrgDate(citation.retrieved_at, timeZone)}</time></>
                     : "retrieval time unavailable"}</span>
                   {citation.citation_text && <p className="mt-0.5 text-muted-foreground">{boundedText(citation.citation_text, 1_000)}</p>}
                 </li>
@@ -104,8 +106,4 @@ function validTimestamp(value: unknown): value is string | Date {
 
 function toIso(value: string | Date) {
   return new Date(value).toISOString();
-}
-
-function formatDate(value: string | Date) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Copenhagen" }).format(new Date(value));
 }

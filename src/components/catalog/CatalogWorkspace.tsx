@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { SubmitEvent } from "react";
 import type { CatalogEntryRow } from "../../server/catalog";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -181,7 +182,7 @@ export function CatalogWorkspace({
               <p className="truncate text-xs text-muted-foreground">{entry.release_title ? `Linked release: ${entry.release_title}` : entry.notes || "Standalone catalog item"}</p>
             </div>
             <div><span className="rounded-full border border-border px-2 py-1 text-xs font-medium text-muted-foreground">{KIND_LABELS[entry.entry_type as CatalogEntryKind] ?? entry.entry_type}</span></div>
-            <div className="text-sm text-muted-foreground">{entry.release_date || "No date"}</div>
+            <div className="text-sm text-muted-foreground">{formatUtcDate(entry.release_date) ?? "No date"}</div>
             <div className="text-sm capitalize text-muted-foreground">{entry.status}</div>
             <div className="flex items-center justify-between gap-2 md:justify-end">
               <span className={`text-xs font-medium ${entry.catalog_number_locked ? "text-emerald-700" : "text-amber-700"}`}>{entry.catalog_number_locked ? "Locked" : "Moves"}</span>

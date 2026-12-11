@@ -3,6 +3,8 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { resolveFileUrl } from "../../lib/storage-client";
 import { openExternalUrl } from "../../lib/external-url";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
+import { formatUtcDate } from "../../lib/utc-format";
 import {
   syncDraft,
   syncFee,
@@ -246,11 +248,13 @@ export function SyncEditor({
   options: initialOptions,
   artistId = "",
   releaseId = "",
+  timeZone = DEFAULT_ORG_TIME_ZONE,
 }: {
   initial: RecordData | null;
   options: Options;
   artistId?: string;
   releaseId?: string;
+  timeZone?: string;
 }) {
   const [record, setRecord] = useState(initial);
   const [options, setOptions] = useState(initialOptions);
@@ -659,7 +663,7 @@ export function SyncEditor({
           </p>
           {record.receipts.map((r) => (
             <p key={r.id} className="text-sm">
-              {r.received_date} · {r.amount} {r.currency} · {r.reference}
+              {formatUtcDate(r.received_date) ?? r.received_date} · {r.amount} {r.currency} · {r.reference}
             </p>
           ))}
           <form
@@ -719,7 +723,7 @@ export function SyncEditor({
           {record.revisions.map((r) => (
             <details key={r.id} className="border-t py-3">
               <summary className="cursor-pointer">
-                Revision {r.version} · {new Date(r.created_at).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC")}{" "}
+                Revision {r.version} · {formatOrgDateTime(r.created_at, timeZone) ?? "Unknown time"}{" "}
                 · {syncLabel(r.snapshot.details.contract_status)}
               </summary>
               <p className="mt-2 text-sm">

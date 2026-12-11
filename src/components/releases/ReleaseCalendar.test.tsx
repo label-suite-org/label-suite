@@ -17,8 +17,8 @@ it("shows both conflict dates and submits the reviewed versions to resolve", asy
   vi.stubGlobal("fetch", fetch);
   await render(true);
   expect(container.textContent).toContain("True Nature");
-  expect(container.textContent).toContain("Suite: 2026-11-01");
-  expect(container.textContent).toContain("Google: 2026-11-02");
+  expect(container.textContent).toContain("Suite: Nov 1, 2026");
+  expect(container.textContent).toContain("Google: Nov 2, 2026");
   const button = [...container.querySelectorAll("button")].find((button) => button.textContent === "Use Google date")!;
   await act(async () => button.click());
   expect(JSON.parse(String(fetch.mock.calls.find((call) => call[1]?.method === "POST")?.[1]?.body))).toEqual({ action: "resolve", releaseId: "release", id: "link", choice: "google", localDate: "2026-11-01", etag: "v1" });

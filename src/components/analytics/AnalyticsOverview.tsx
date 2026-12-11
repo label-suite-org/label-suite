@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { AnalyticsWidgetSummary } from "../../server/analytics";
 import { formatAnalyticsNumber, formatAnalyticsLongDate } from "./utils";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
 
 interface Props {
   totalRows: number;
@@ -8,6 +9,7 @@ interface Props {
   totalLinkedTracks: number;
   lastSeenAt: Date | null;
   widgets: AnalyticsWidgetSummary[];
+  timeZone?: string;
 }
 
 export default function AnalyticsOverview({
@@ -16,6 +18,7 @@ export default function AnalyticsOverview({
   totalLinkedTracks,
   lastSeenAt,
   widgets,
+  timeZone = DEFAULT_ORG_TIME_ZONE,
 }: Props) {
   const maxRowCount = useMemo(
     () => Math.max(...widgets.map((w) => w.rowCount), 1),
@@ -31,7 +34,7 @@ export default function AnalyticsOverview({
         <KpiCard label="Linked tracks" value={formatAnalyticsNumber(totalLinkedTracks)} />
         <KpiCard
           label="Last synced"
-          value={lastSeenAt ? formatAnalyticsLongDate(lastSeenAt) : "—"}
+          value={lastSeenAt ? formatAnalyticsLongDate(lastSeenAt, timeZone) : "—"}
         />
       </div>
 

@@ -126,8 +126,8 @@ describe("focused lead workbench", () => {
     const server = renderToStaticMarkup(content);
     vi.stubEnv("TZ", "Europe/Copenhagen");
     expect(renderToStaticMarkup(content)).toBe(server);
-    expect(server).toContain("Created 28 Sept 2026");
-    expect(server).toContain('>28 Sept 2026</time>');
+    expect(server).toContain("Created Sep 28, 2026");
+    expect(server).toContain('>Sep 28, 2026</time>');
   });
 
   it("renders one evidence-led five-step operator flow without a send action", () => {
@@ -157,7 +157,7 @@ describe("focused lead workbench", () => {
     const codexHtml = renderToStaticMarkup(<CampaignOutreachWorkspace initialData={focusedWorkbenchData} canMutate={false} />);
     expect(codexHtml).toContain("Submitted through Codex MCP");
     expect(codexHtml).toContain("Submitted by Release Gate Operator");
-    expect(codexHtml).toContain("Created 4 Aug 2026");
+    expect(codexHtml).toContain("Created Aug 4, 2026");
     expect(codexHtml).toContain("Lead revision");
     expect(codexHtml).toContain("a".repeat(64));
     expect(codexHtml).toContain("Proposed value");
@@ -166,7 +166,7 @@ describe("focused lead workbench", () => {
     expect(codexHtml).toContain("Listed on the current show page.");
     expect(codexHtml).toContain("Source: Current show page");
     expect(codexHtml).toContain("retrieved");
-    expect(codexHtml).toContain("4 Aug 2026");
+    expect(codexHtml).toContain("Aug 4, 2026");
 
     const inAppProvider = structuredClone(focusedWorkbenchData);
     inAppProvider.leads[0]!.latest_suggestions[0]!.source_kind = "in_app_provider";

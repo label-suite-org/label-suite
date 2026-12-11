@@ -1,5 +1,7 @@
 "use client";
 
+import { formatUtcDate } from "../../lib/utc-format";
+
 interface ReleaseCard {
   id: string;
   title: string;
@@ -53,7 +55,7 @@ export function ReleasePipeline({ releases }: { releases: ReleaseCard[] }) {
                     </p>
                     <div className="flex items-center gap-2 mt-1.5">
                       {r.release_date && (
-                        <span className="text-xs text-muted-foreground">{r.release_date}</span>
+                        <span className="text-xs text-muted-foreground">{formatUtcDate(r.release_date) ?? r.release_date}</span>
                       )}
                       {r.release_ready !== null && r.release_ready !== undefined && (
                         <span

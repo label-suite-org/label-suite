@@ -16,6 +16,7 @@ import {
 import type { getNativeRoyaltyStatement } from "../../server/native-royalties";
 import type { PreparedRoyaltyStatements } from "../../server/royalty-statements";
 import { countLabel, formatExactMoney, formatMoney } from "./money";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import type { getPayoutBatch } from "../../server/royalty-payout-recording";
 
@@ -60,7 +61,7 @@ export function calculationBlocker(range: CalculationRange): string | null {
 }
 
 function reportMonth(date: string): string {
-  return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date.slice(0, 7)}-01T00:00:00Z`));
+  return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date.slice(0, 7)}-01T00:00:00Z`));
 }
 
 export function StatementReview({ canMutate, onChanged, currencies = [] }: { canMutate: boolean; onChanged?: () => Promise<void>; currencies?: string[] }) {
@@ -226,7 +227,7 @@ export function StatementReview({ canMutate, onChanged, currencies = [] }: { can
     </form>}
     {canMutate && batch && <div className="min-w-0 break-words border border-border rounded-lg p-4 space-y-3">
       <h3 className="font-semibold">Recorded batch · {batch.batch.status}</h3>
-      <p>{batch.batch.reference} · {batch.batch.effective_date}</p>
+      <p>{batch.batch.reference} · {formatUtcDate(batch.batch.effective_date) ?? batch.batch.effective_date}</p>
       <ul>{batch.lines.map(line=><li key={line.id}>{line.contact_name || "Unnamed payee"} · <span className="tabular-nums">{formatExactMoney(line.amount, line.currency)}</span> · Statement {line.statement_id}</li>)}</ul>
       {batch.batch.status==="posted" && <form className="space-y-3" onSubmit={event=>{
         event.preventDefault(); const data=new FormData(event.currentTarget); const id=batch.batch.id;

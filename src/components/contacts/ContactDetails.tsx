@@ -26,6 +26,7 @@ export function ContactDetail({
   onResolveSuggestion,
   canMutate,
   canEnrichContacts,
+  timeZone,
 }: {
   contact: DirectoryContact;
   organizations: Organization[];
@@ -44,6 +45,7 @@ export function ContactDetail({
   onResolveSuggestion: (suggestion: EnrichmentSuggestion, action: "apply" | "ignore") => Promise<void>;
   canMutate: boolean;
   canEnrichContacts: boolean;
+  timeZone: string;
 }) {
   const primary = primaryOrganization(contact);
 
@@ -182,9 +184,10 @@ export function ContactDetail({
             onConnect={onConnectGmail}
             onScan={onScanContact}
             onResolve={onResolveSuggestion}
+            timeZone={timeZone}
           />}
           <HealthPanel contact={contact} />
-          <RecordPanel createdAt={contact.created_at} updatedAt={contact.updated_at} source="Person" />
+          <RecordPanel createdAt={contact.created_at} updatedAt={contact.updated_at} source="Person" timeZone={timeZone} />
         </aside>
       </div>
     </article>
@@ -197,12 +200,14 @@ export function OrganizationDetail({
   onPatchOrganization,
   onSelectPerson,
   canMutate,
+  timeZone,
 }: {
   organization: Organization;
   people: DirectoryContact[];
   onPatchOrganization: (organizationId: string, patch: Partial<Organization>) => void;
   onSelectPerson: (id: string) => void;
   canMutate: boolean;
+  timeZone: string;
 }) {
   const linkedPeople = people.filter((contact) => contact.organization_links.some((link) => link.organization_id === organization.id));
 
@@ -298,7 +303,7 @@ export function OrganizationDetail({
               <HealthRow complete={linkedPeople.length > 0} icon={UsersRound} label="People" />
             </div>
           </div>
-          <RecordPanel createdAt={organization.created_at} updatedAt={organization.updated_at} source={organization.source || "Organization"} />
+          <RecordPanel createdAt={organization.created_at} updatedAt={organization.updated_at} source={organization.source || "Organization"} timeZone={timeZone} />
         </aside>
       </div>
     </article>

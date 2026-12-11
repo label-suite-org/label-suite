@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { users } from "../db/auth-schema";
 import { org_memberships, orgs } from "../db/schema";
 import { db, runWithDatabaseContext } from "../lib/db";
+import { DEFAULT_ORG_TIME_ZONE } from "../lib/org-date-time";
 import { HttpError } from "./errors";
 import {
   hasCapability,
@@ -36,6 +37,8 @@ export interface ActiveOrg {
     name: string;
     slug: string;
     plan: string | null;
+    /** IANA zone that date-times render in: `orgs.timezone` or the default. */
+    timezone: string;
   };
   role: MembershipRole;
 }
@@ -114,6 +117,7 @@ export async function listUserMemberships(userId: string): Promise<ActiveOrg[]> 
       orgName: orgs.name,
       orgSlug: orgs.slug,
       orgPlan: orgs.plan,
+      orgTimezone: orgs.timezone,
       createdAt: org_memberships.created_at,
     })
     .from(org_memberships)
@@ -127,6 +131,7 @@ export async function listUserMemberships(userId: string): Promise<ActiveOrg[]> 
       name: row.orgName,
       slug: row.orgSlug,
       plan: row.orgPlan,
+      timezone: row.orgTimezone ?? DEFAULT_ORG_TIME_ZONE,
     },
     role: normalizeRole(row.role),
   }));
@@ -221,6 +226,7 @@ async function createPersonalOrgForUser(user: AuthUser): Promise<ActiveOrg> {
       name,
       slug,
       plan: "trial",
+      timezone: DEFAULT_ORG_TIME_ZONE,
     },
     role: "owner",
   };

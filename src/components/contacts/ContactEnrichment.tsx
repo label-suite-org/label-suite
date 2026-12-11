@@ -5,6 +5,7 @@ import { Check, Plus, Sparkles, X } from "lucide-react";
 import type { ContactOrganizationLink } from "./ContactForm";
 import type { DirectoryContact, EnrichmentScanState, EnrichmentSuggestion, GmailConnection, Organization } from "./contact-types";
 import { apiWrite } from "./ContactControls";
+import { formatOrgDateTime } from "../../lib/org-date-time";
 
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -140,6 +141,7 @@ export function ContactEnrichmentPanel({
   onConnect,
   onScan,
   onResolve,
+  timeZone,
 }: {
   connected: boolean;
   connection?: GmailConnection | null;
@@ -148,6 +150,7 @@ export function ContactEnrichmentPanel({
   onConnect: () => Promise<void>;
   onScan: () => Promise<unknown>;
   onResolve: (suggestion: EnrichmentSuggestion, action: "apply" | "ignore") => Promise<void>;
+  timeZone: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -180,7 +183,7 @@ export function ContactEnrichmentPanel({
       {connection?.email && (
         <p className="mt-2 text-xs text-muted-foreground">
           Source: Gmail · {connection.email}
-          {connection.last_scan_at ? ` · Last successful scan ${formatDate(connection.last_scan_at)}` : " · No successful scan yet"}
+          {connection.last_scan_at ? ` · Last successful scan ${formatOrgDateTime(connection.last_scan_at, timeZone) ?? "unknown time"}` : " · No successful scan yet"}
         </p>
       )}
       <Button
@@ -221,7 +224,7 @@ export function ContactEnrichmentPanel({
               <EvidenceLine evidence={suggestion.evidence} />
               <p className="mt-2 text-xs leading-4 text-muted-foreground">
                 Provenance: {suggestion.source_type || "unknown source"}{suggestion.source_email ? ` · ${suggestion.source_email}` : ""}
-                {suggestion.created_at ? ` · observed ${formatDate(suggestion.created_at)}` : ""}
+                {suggestion.created_at ? ` · observed ${formatOrgDateTime(suggestion.created_at, timeZone) ?? "unknown time"}` : ""}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button
@@ -270,12 +273,6 @@ function EvidenceLine({ evidence }: { evidence?: Record<string, unknown> | null 
   const text = [from, subject || snippet].filter(Boolean).join(" · ");
   if (!text) return null;
   return <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{text}</p>;
-}
-
-function formatDate(value: string | Date) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "unknown time";
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Copenhagen", dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 function suggestionLabel(field: string) {

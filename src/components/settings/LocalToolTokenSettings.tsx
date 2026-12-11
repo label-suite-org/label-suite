@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Check, Clipboard, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
 import { LOCAL_TOOL_SCOPES, type LocalToolScope } from "../../lib/campaign-enrichment-local-tool-contract";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
@@ -27,6 +28,7 @@ type Props = {
   tokens: LocalToolTokenClientRecord[];
   onTokensChange: Dispatch<SetStateAction<LocalToolTokenClientRecord[]>>;
   canMutate: boolean;
+  timeZone?: string;
 };
 
 type CreateTokenResponse = {
@@ -34,7 +36,7 @@ type CreateTokenResponse = {
   record: unknown;
 };
 
-export function LocalToolTokenSettings({ tokens, onTokensChange, canMutate }: Props) {
+export function LocalToolTokenSettings({ tokens, onTokensChange, canMutate, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [hydrated, setHydrated] = useState(false);
   const [name, setName] = useState("");
   const [oneTimeSecret, setOneTimeSecret] = useState<string | null>(null);
@@ -214,9 +216,9 @@ export function LocalToolTokenSettings({ tokens, onTokensChange, canMutate }: Pr
                   </div>
                   <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                     <div><dt className="inline text-muted-foreground">Creator </dt><dd className="inline">{token.user_id}</dd></div>
-                    <div><dt className="inline text-muted-foreground">Expires </dt><dd className="inline">{formatDateTime(token.expires_at)}</dd></div>
-                    <div><dt className="inline text-muted-foreground">Last used </dt><dd className="inline">{token.last_used_at ? formatDateTime(token.last_used_at) : "Never"}</dd></div>
-                    <div><dt className="inline text-muted-foreground">Created </dt><dd className="inline">{formatDateTime(token.created_at)}</dd></div>
+                    <div><dt className="inline text-muted-foreground">Expires </dt><dd className="inline">{formatOrgDateTime(token.expires_at, timeZone)}</dd></div>
+                    <div><dt className="inline text-muted-foreground">Last used </dt><dd className="inline">{formatOrgDateTime(token.last_used_at, timeZone) ?? "Never"}</dd></div>
+                    <div><dt className="inline text-muted-foreground">Created </dt><dd className="inline">{formatOrgDateTime(token.created_at, timeZone)}</dd></div>
                   </dl>
                   {status === "Active" && (
                     <Button type="button" variant="destructive" size="sm" disabled={!canMutate || busyTokenId === token.id} aria-label={`Revoke ${token.name}`} onClick={() => void revokeToken(token)}>
@@ -262,10 +264,6 @@ function tokenStatus(token: LocalToolTokenClientRecord) {
   if (token.revoked_at) return "Revoked";
   if (new Date(token.expires_at).getTime() <= Date.now()) return "Expired";
   return "Active";
-}
-
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function isLocalToolScope(value: unknown): value is LocalToolScope {

@@ -4,7 +4,7 @@ import { serializeClientCapabilities } from "./native-capabilities";
 import type { ActiveOrg } from "./tenant";
 
 const workspace = (id: string, name: string, role: ActiveOrg["role"]): ActiveOrg => ({
-  org: { id, name, slug: id, plan: null },
+  org: { id, name, slug: id, plan: null, timezone: "Europe/Copenhagen" },
   role,
 });
 
@@ -20,7 +20,9 @@ describe("native workspace projection boundary", () => {
   it("lists only the workspaces belonging to the requesting user", async () => {
     await expect(projection.list("user-a")).resolves.toEqual([
       {
-        ...workspace("org-a", "A", "operator"),
+        // The native session API keeps its org shape: the workspace time zone stays server-side.
+        org: { id: "org-a", name: "A", slug: "org-a", plan: null },
+        role: "operator",
         capabilities: { ...serializeClientCapabilities("operator"), "budgets.read": true, "royalties.read": true, "analytics.read": true, "resources.read": true, "radio.read": true, "publicPages.read": true, "publicPages.publish": false },
       },
     ]);

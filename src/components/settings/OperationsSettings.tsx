@@ -18,6 +18,7 @@ export function OperationsSettings({
   onChange,
   onSave,
   onDiscard,
+  timeZone,
 }: {
   canEdit: boolean;
   settings: WorkspaceSettingsState;
@@ -29,6 +30,8 @@ export function OperationsSettings({
   onChange: <K extends keyof WorkspaceSettingsState>(key: K, value: WorkspaceSettingsState[K]) => void;
   onSave: () => Promise<void>;
   onDiscard: () => void;
+  /** Saved workspace zone for job date-times. */
+  timeZone: string;
 }) {
   return (
     <div className="space-y-4">
@@ -106,7 +109,7 @@ export function OperationsSettings({
           )}
         </CardContent>
       </Card>
-      {canEdit && <JobQueuePanel />}
+      {canEdit && <JobQueuePanel timeZone={timeZone} />}
     </div>
   );
 }

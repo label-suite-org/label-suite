@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AlertCircle, CheckCircle2, CircleDot, Pause, Play, PlugZap, RefreshCw } from "lucide-react";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 import SpotifyIdentityReview from "./SpotifyIdentityReview";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,8 @@ export type IntegrationsWorkspaceData = {
   errors: IntegrationError[];
 };
 
-export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnabled = false }: { initialData: IntegrationsWorkspaceData; spotifyIdentityEnabled?: boolean }) {
+export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnabled = false, timeZone = DEFAULT_ORG_TIME_ZONE }: { initialData: IntegrationsWorkspaceData; spotifyIdentityEnabled?: boolean; timeZone?: string }) {
+  const formatDate = (value: string | Date | null) => formatOrgDateTime(value, timeZone) ?? "Never";
   const [data, setData] = useState(initialData);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -225,5 +227,4 @@ function Summary({ label, value, icon }: { label: string; value: string; icon: R
 function Empty({ message }: { message: string }) { return <p className="border border-border p-4 text-sm text-muted-foreground" role="status">{message}</p>; }
 function Fact({ label, value }: { label: string; value: string }) { return <div><dt>{label}</dt><dd className="mt-0.5 text-foreground">{value}</dd></div>; }
 function StatusBadge({ value }: { value: string }) { return <span className="rounded-full border border-border px-2 py-1 text-xs capitalize">{value.replaceAll("_", " ")}</span>; }
-function formatDate(value: string | Date | null) { return value ? new Date(value).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC") : "Never"; }
 async function readError(response: Response, fallback: string) { return (await response.json().catch(() => ({})) as { error?: string }).error ?? fallback; }

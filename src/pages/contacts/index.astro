@@ -4,6 +4,7 @@ import { listContactDirectory } from "../../server/contacts";
 import { listContactEnrichmentSuggestions, listGmailConnections } from "../../server/gmail-enrichment";
 import { ContactsBook } from "../../components/contacts/ContactsBook";
 import { serializeClientCapabilities } from "../../server/tenant";
+import { DEFAULT_ORG_TIME_ZONE } from "../../lib/org-date-time";
 
 const orgId = Astro.locals.orgId!;
 const user = Astro.locals.user!;
@@ -70,5 +71,6 @@ const activeGmailConnection = gmailConnections.find((connection) => connection.s
     } : null}
     canMutate={capabilities["contacts.mutate"]}
     canEnrichContacts={capabilities["operations.mutate"]}
+    timeZone={Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE}
   />
 </AppLayout>

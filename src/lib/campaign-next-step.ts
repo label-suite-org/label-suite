@@ -1,3 +1,5 @@
+import { formatUtcDate } from "./utc-format";
+
 /** An open task linked to a campaign. The board and Overview list them in the same order, so both agree on what is next. */
 export type CampaignOpenTask = {
   id: string;
@@ -30,5 +32,5 @@ export function campaignNextStep(status: string | null | undefined, goalPlainTex
 /** Stored campaign and task dates are ISO days; anything else is shown as entered. */
 export function formatCampaignDate(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return formatUtcDate(value) ?? value;
 }

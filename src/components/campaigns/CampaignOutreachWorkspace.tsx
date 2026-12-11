@@ -21,13 +21,15 @@ type Props = {
   initialLeadId?: string | null;
   canMutate: boolean;
   canPublish?: boolean;
+  /** Workspace zone for discovery date-times; the discovery lane defaults it. */
+  timeZone?: string;
 };
 
 type Lead = CampaignOutreachWorkspaceData["leads"][number];
 type LeadContext = Pick<Lead, "draft_versions" | "ready_blockers" | "activity"> & { suggestions: Lead["latest_suggestions"] };
 type CommunicatorContextResponse = { prompt: CampaignOutreachWorkspaceData["prompt"]; leads: Record<string, LeadContext> };
 
-export default function CampaignOutreachWorkspace({ initialData, initialLeadId = null, canMutate, canPublish = false }: Props) {
+export default function CampaignOutreachWorkspace({ initialData, initialLeadId = null, canMutate, canPublish = false, timeZone }: Props) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [prompt, setPrompt] = useState(initialData.prompt);
@@ -304,7 +306,7 @@ export default function CampaignOutreachWorkspace({ initialData, initialLeadId =
   const selectedActivityProposals = selectedLead ? activity.proposals.filter((proposal) => proposal.leadId === selectedLead.id && proposal.state === "pending") : [];
 
   if (activeLane === "discovery") {
-    return <fieldset disabled={!hydrated} className="min-w-0"><div role="tablist" aria-label="Outreach lanes" className="mb-6 flex gap-4 border-b border-border">{tabs.map((tab) => <Button variant="ghost" id={`outreach-tab-${tab.id === "radio_update" ? "radio" : tab.id}`} key={tab.id} type="button" role="tab" aria-selected={activeLane === tab.id} aria-controls={`outreach-panel-${tab.id === "radio_update" ? "radio" : tab.id}`} onClick={() => selectLane(tab.id)} className={`border-b-2 px-1 py-2 text-xs font-semibold ${activeLane === tab.id ? "border-foreground" : "border-transparent text-muted-foreground"}`}>{tab.label}</Button>)}</div><div id="outreach-panel-discovery" role="tabpanel" aria-labelledby="outreach-tab-discovery"><CampaignDiscoveryWorkspace campaignId={initialData.campaign.id} canMutate={canMutate} /></div></fieldset>;
+    return <fieldset disabled={!hydrated} className="min-w-0"><div role="tablist" aria-label="Outreach lanes" className="mb-6 flex gap-4 border-b border-border">{tabs.map((tab) => <Button variant="ghost" id={`outreach-tab-${tab.id === "radio_update" ? "radio" : tab.id}`} key={tab.id} type="button" role="tab" aria-selected={activeLane === tab.id} aria-controls={`outreach-panel-${tab.id === "radio_update" ? "radio" : tab.id}`} onClick={() => selectLane(tab.id)} className={`border-b-2 px-1 py-2 text-xs font-semibold ${activeLane === tab.id ? "border-foreground" : "border-transparent text-muted-foreground"}`}>{tab.label}</Button>)}</div><div id="outreach-panel-discovery" role="tabpanel" aria-labelledby="outreach-tab-discovery"><CampaignDiscoveryWorkspace campaignId={initialData.campaign.id} canMutate={canMutate} timeZone={timeZone} /></div></fieldset>;
   }
 
   if (activeLane === "radio_update") {
@@ -329,20 +331,20 @@ export default function CampaignOutreachWorkspace({ initialData, initialLeadId =
           <Button variant="ghost" size="icon-sm" aria-label={queueOpen ? "Collapse lead queue" : "Expand lead queue"} aria-expanded={queueOpen} aria-controls="focused-lead-queue" onClick={() => setQueueOpen(!queueOpen)} className="mb-2"><PanelLeftClose className={queueOpen ? "" : "hidden"} /><PanelLeftOpen className={queueOpen ? "hidden" : ""} /></Button>
           <div id="focused-lead-queue">{queueOpen && <FocusedLeadQueue idPrefix="desktop" queue={queue} selectedLeadId={selectedLead.id} onSelectLead={setSelectedLeadId} disabled={focusedAiDecisionPending} />}</div>
         </div>
-        <LeadWorkbench lead={selectedLead} prompt={prompt} canMutate={canMutate} busyAction={focusedAiDecisionPending ? "ai-decision" : busyAction} aiUnavailable={aiUnavailable} onSavePrompt={savePrompt} onSuggestionDecision={decideSuggestion} onGenerateDraft={generateDraft} onSaveDraft={saveDraft} onApproveDraft={approveDraft} onUpdatePreparation={updatePreparation} onRecordSent={recordSent} onAiDecisionPending={setFocusedAiDecisionPending} />
+        <LeadWorkbench lead={selectedLead} prompt={prompt} canMutate={canMutate} busyAction={focusedAiDecisionPending ? "ai-decision" : busyAction} aiUnavailable={aiUnavailable} onSavePrompt={savePrompt} onSuggestionDecision={decideSuggestion} onGenerateDraft={generateDraft} onSaveDraft={saveDraft} onApproveDraft={approveDraft} onUpdatePreparation={updatePreparation} onRecordSent={recordSent} onAiDecisionPending={setFocusedAiDecisionPending} timeZone={timeZone} />
         <div className="hidden min-w-0 overflow-hidden border-l border-border pl-2 xl:block">
           <Button variant="ghost" size="icon-sm" aria-label={contextOpen ? "Collapse lead context" : "Expand lead context"} aria-expanded={contextOpen} aria-controls="focused-lead-context" onClick={() => setContextOpen(!contextOpen)} className="mb-2"><PanelRightClose className={contextOpen ? "" : "hidden"} /><PanelRightOpen className={contextOpen ? "hidden" : ""} /></Button>
-          <div id="focused-lead-context">{contextOpen && <LeadContextInspector lead={selectedLead} source={source} activityItems={selectedActivityItems} pendingProposals={selectedActivityProposals} canMutate={canMutate} busy={Boolean(busyAction) || focusedAiDecisionPending} onOverrideStage={overrideStage} onLogFinding={logFinding} />}</div>
+          <div id="focused-lead-context">{contextOpen && <LeadContextInspector lead={selectedLead} source={source} activityItems={selectedActivityItems} pendingProposals={selectedActivityProposals} canMutate={canMutate} busy={Boolean(busyAction) || focusedAiDecisionPending} onOverrideStage={overrideStage} onLogFinding={logFinding} timeZone={timeZone} />}</div>
         </div>
       </div>
 
       <details className="mt-4 border-y border-border xl:hidden">
         <summary className="cursor-pointer py-3 text-sm font-semibold">Lead context</summary>
-        <LeadContextInspector lead={selectedLead} source={source} activityItems={selectedActivityItems} pendingProposals={selectedActivityProposals} canMutate={canMutate} busy={Boolean(busyAction) || focusedAiDecisionPending} onOverrideStage={overrideStage} onLogFinding={logFinding} />
+        <LeadContextInspector lead={selectedLead} source={source} activityItems={selectedActivityItems} pendingProposals={selectedActivityProposals} canMutate={canMutate} busy={Boolean(busyAction) || focusedAiDecisionPending} onOverrideStage={overrideStage} onLogFinding={logFinding} timeZone={timeZone} />
       </details>
 
       <section className="mt-8 border-t border-border pt-8" aria-label="Campaign activity">
-        <CampaignActivityLane snapshot={activity} canMutate={canMutate} disabled={Boolean(busyAction) || focusedAiDecisionPending} decisionPending={busyAction === "activity-decision"} feedback={activityState.feedback} onDecision={decideActivityProposal} />
+        <CampaignActivityLane snapshot={activity} canMutate={canMutate} disabled={Boolean(busyAction) || focusedAiDecisionPending} decisionPending={busyAction === "activity-decision"} feedback={activityState.feedback} onDecision={decideActivityProposal} timeZone={timeZone} />
       </section>
 
       <details className="mt-8 border-y border-border">

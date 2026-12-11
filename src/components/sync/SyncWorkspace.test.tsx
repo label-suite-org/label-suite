@@ -39,7 +39,7 @@ it("renders the same explicit revision timestamp across server and browser time 
     process.env.TZ = "America/New_York";
     const browser = renderToString(<SyncEditor initial={initial} options={options} />);
     expect(browser).toBe(server);
-    expect(server).toContain("2026-11-01 01:54:01 UTC");
+    expect(server).toContain("Nov 1, 2026, 02:54 CET");
   } finally {
     if (previousTimezone === undefined) delete process.env.TZ;
     else process.env.TZ = previousTimezone;

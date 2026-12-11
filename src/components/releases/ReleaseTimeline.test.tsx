@@ -34,7 +34,7 @@ describe("release workback UI", () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => latest });
     vi.stubGlobal("fetch", fetch);
     await render();
-    expect(container.textContent).toContain("2026-12-04");
+    expect(container.textContent).toContain("Dec 4, 2026");
     expect(container.textContent).toContain("Newly saved task");
     expect(container.textContent).not.toContain("Find artwork");
     await act(async () => root.render(null));

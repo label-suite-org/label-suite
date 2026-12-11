@@ -4,6 +4,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
 import { HttpError } from "../../server/errors";
 import { requireMutateRole } from "../../server/tenant";
 import { listPitches, pitchOptions } from "../../server/pitches";
+import { formatUtcDate } from "../../lib/utc-format";
 
 async function loadPitches() {
   try {
@@ -49,7 +50,7 @@ const title = result.status === 200 ? "Pitches"
         </div>
         <a class="rounded-md bg-primary px-4 py-2 text-primary-foreground" href={`/pitches/new?${result.query}`}>New pitch</a>
       </header>
-      {result.rows.length ? <ul class="divide-y rounded-md border">{result.rows.map(row => <li class="space-y-1 p-4"><a class="font-semibold underline" href={`/pitches/${row.id}`}>{row.title}</a><p>{row.recipient} · {row.status} · Link: {row.link_state}</p>{row.sent_date && <p class="text-sm">Sent {row.sent_date}</p>}{row.next_action && <p class="text-sm text-muted-foreground">{row.next_action}{row.due_date ? ` · ${row.due_date}` : ""} · {row.task_status}</p>}</li>)}</ul> : <p class="rounded-md border p-6 text-muted-foreground">No pitches yet. Choose exact recordings and prepare the first listening page.</p>}
+      {result.rows.length ? <ul class="divide-y rounded-md border">{result.rows.map(row => <li class="space-y-1 p-4"><a class="font-semibold underline" href={`/pitches/${row.id}`}>{row.title}</a><p>{row.recipient} · {row.status} · Link: {row.link_state}</p>{row.sent_date && <p class="text-sm">Sent {formatUtcDate(row.sent_date) ?? row.sent_date}</p>}{row.next_action && <p class="text-sm text-muted-foreground">{row.next_action}{row.due_date ? ` · ${formatUtcDate(row.due_date) ?? row.due_date}` : ""} · {row.task_status}</p>}</li>)}</ul> : <p class="rounded-md border p-6 text-muted-foreground">No pitches yet. Choose exact recordings and prepare the first listening page.</p>}
     </div>
   ) : (
     <PageRecovery

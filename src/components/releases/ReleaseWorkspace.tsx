@@ -24,6 +24,7 @@ import ReleaseSisensePanel from "../analytics/ReleaseSisensePanel";
 import type { ReleaseSisenseSection } from "../../server/analytics";
 import type { ReleaseCockpit } from "../../server/analytics-command-center-core";
 import { resolveFileUrl } from "../../lib/storage-client";
+import { formatUtcDate } from "../../lib/utc-format";
 import { BudgetBucketSummary, type BudgetItemWithCategory } from "../budget/BudgetBucketSummary";
 import { DspPitchForm } from "../pitches/DspPitchForm";
 import { TrackDeleteButton, TrackEditButton, type Track } from "../tracks/TrackActionButtons";
@@ -162,6 +163,8 @@ interface Props {
     file_link: string | null;
     date_uploaded: string | null;
   }>;
+  /** Workspace zone for date-times; the panels default it. */
+  timeZone?: string;
 }
 
 type FixKey = "cover" | "upc" | "date" | "format" | "tracks" | "track-readiness" | "pitch" | "analytics";
@@ -221,6 +224,7 @@ export function ReleaseWorkspace({
   campaigns,
   documents,
   mediaAssets,
+  timeZone,
 }: Props) {
   const [release, setRelease] = useState<ReleaseDetail>({ ...initialRelease, ...initialReadiness?.release,
     release_ready: initialReadiness?.readiness.isReady ?? initialRelease.release_ready });
@@ -610,7 +614,7 @@ export function ReleaseWorkspace({
         {activeSection === "details" && <div className="flex justify-end"><ReleaseDeleteButton release={release} /></div>}
 
         {activeSection === "timeline" && <div id="release-timeline" className="scroll-mt-4">
-          <ReleaseTimeline releaseId={release.id} canManage={canManage} timeline={timeline} initialTaskId={new URLSearchParams(routeSearch).get("task")} returnToToday={fromToday} onDirtyChange={onScheduleDirty} />
+          <ReleaseTimeline releaseId={release.id} canManage={canManage} timeline={timeline} initialTaskId={new URLSearchParams(routeSearch).get("task")} returnToToday={fromToday} onDirtyChange={onScheduleDirty} timeZone={timeZone} />
         </div>}
 
         {activeSection === "tracks" && <div id="release-tracks" className="scroll-mt-16"><Panel
@@ -670,7 +674,7 @@ export function ReleaseWorkspace({
           </div>
         </div>}
 
-        {activeSection === "assets" && <div id="release-assets" className="scroll-mt-16 space-y-5"><ReleaseDeliveryPanel releaseId={release.id} canManage={canManage} onOpen={()=>selectSection("assets")} onInspect={tracks=>tracks?selectSection("tracks"):selectSection("overview","upc")} /><ReleaseAssetsPanel documents={documents} mediaAssets={mediaAssets} /></div>}
+        {activeSection === "assets" && <div id="release-assets" className="scroll-mt-16 space-y-5"><ReleaseDeliveryPanel releaseId={release.id} canManage={canManage} onOpen={()=>selectSection("assets")} onInspect={tracks=>tracks?selectSection("tracks"):selectSection("overview","upc")} timeZone={timeZone} /><ReleaseAssetsPanel documents={documents} mediaAssets={mediaAssets} /></div>}
 
         {activeSection === "analytics" && <div id="performance-data" className="scroll-mt-4">
           <Panel title="Performance data" action={<span className="text-xs text-muted-foreground">{cockpit?.dataWindow.from ? `${formatDate(cockpit.dataWindow.from)} to ${cockpit.dataWindow.to ? formatDate(cockpit.dataWindow.to) : "now"}` : "No scoped window"}</span>}>
@@ -1763,7 +1767,7 @@ function ReleaseCampaignsPanel({
                 {[campaign.campaign_type, campaign.main_platform, campaign.artist_name].filter(Boolean).join(" · ") || "Campaign context"}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                {[campaign.start_date, campaign.end_date ? `→ ${campaign.end_date}` : null, campaign.owner].filter(Boolean).join(" ") || "No schedule or owner"}
+                {[campaign.start_date ? formatUtcDate(campaign.start_date) ?? campaign.start_date : null, campaign.end_date ? `→ ${formatUtcDate(campaign.end_date) ?? campaign.end_date}` : null, campaign.owner].filter(Boolean).join(" ") || "No schedule or owner"}
               </p>
             </a>
           ))}

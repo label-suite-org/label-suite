@@ -13,11 +13,13 @@ import { formatCoverageMoney } from "../components/funding/money";
 import { Badge } from "../components/ui/badge";
 import { buttonVariants } from "../components/ui/button";
 import { summarizeReleaseBlockers } from "../server/dashboard-presentation";
-import { formatUtcDate, formatUtcDateTime } from "../lib/utc-format";
+import { formatUtcDate } from "../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../lib/org-date-time";
 import { formatNumber } from "../lib/numbers";
 import { WORKLIST_KIND_LABELS } from "../server/grants-worklist-core";
 
 const orgId = Astro.locals.orgId!;
+const timeZone = Astro.locals.org?.timezone ?? DEFAULT_ORG_TIME_ZONE;
 const [{ callRows, taskRows, bugRows, blockedRows, reportingWeekRows, eventRows }, todayHubData, grantDeadlines, grantsWorklist, fundingCoverage, deliveryIssues] = await Promise.all([
   getTodayHubData(orgId),
   listTodayHub(orgId),
@@ -108,7 +110,7 @@ const blockedReleaseGroups = [
                           <a href={`/releases/${encodeURIComponent(release.id)}?section=details&returnTo=today#release-readiness`} class="block px-2 py-3 text-sm transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                             <h3 class="break-words font-medium">{release.title}</h3>
                             <p class="mt-1 break-words">{blocker.label}{blocker.detail ? ` · ${blocker.detail}` : ""}</p>
-                            <p class="mt-1 break-words text-xs text-muted-foreground">{release.artist_name ? `${release.artist_name} · ` : ""}{release.release_date?.trim() || "No date"}</p>
+                            <p class="mt-1 break-words text-xs text-muted-foreground">{release.artist_name ? `${release.artist_name} · ` : ""}{formatUtcDate(release.release_date?.trim()) ?? (release.release_date?.trim() || "No date")}</p>
                           </a>
                         </li>
                       );
@@ -290,7 +292,7 @@ const blockedReleaseGroups = [
                 {c.call_type && <span class="text-xs text-muted-foreground">{c.call_type}</span>}
               </div>
               <p class="text-xs text-muted-foreground mt-1">{[c.contact_name, c.release_title, c.project_name].filter(Boolean).join(" · ")}</p>
-              {c.start && <p class="text-xs text-muted-foreground mt-1">{formatUtcDateTime(c.start) ?? "—"}</p>}
+              {c.start && <p class="text-xs text-muted-foreground mt-1">{formatOrgDateTime(c.start, timeZone) ?? "—"}</p>}
             </div>
           ))}
         </div>

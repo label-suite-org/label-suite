@@ -13,5 +13,5 @@ it("renders the same clearly labelled timestamp in different runtime time zones"
   vi.stubEnv("TZ", "Europe/Copenhagen");
   const browser = renderToStaticMarkup(<IntegrationsWorkspace initialData={data} />);
   expect(browser).toBe(server);
-  expect(server).toContain("2026-09-28 05:24:41 UTC");
+  expect(server).toContain("Sep 28, 2026, 07:24 CEST");
 });

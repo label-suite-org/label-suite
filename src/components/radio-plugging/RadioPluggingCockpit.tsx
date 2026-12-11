@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import type { RadioStation } from "../radio-stations/RadioStationForm";
+import { formatUtcDate } from "../../lib/utc-format";
 
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -193,7 +194,7 @@ export function RadioPluggingCockpit({
               {[current.artist_name, current.release_title, current.main_platform || current.campaign_type].filter(Boolean).join(" · ")}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              {current.start_date || "No start date"}{current.end_date ? ` → ${current.end_date}` : ""} · {current.status || "planning"}
+              {current.start_date ? formatUtcDate(current.start_date) ?? current.start_date : "No start date"}{current.end_date ? ` → ${formatUtcDate(current.end_date) ?? current.end_date}` : ""} · {current.status || "planning"}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

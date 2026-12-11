@@ -1,5 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { eventTypeLabels } from "../../lib/projects-events-core";
+import { formatUtcDate } from "../../lib/utc-format";
 import type { ProjectEventRecord } from "./ProjectsEventsWorkspace";
 
 export function ProjectSchedule({ events = [] }: { events?: ProjectEventRecord[] }) {
@@ -11,7 +12,7 @@ export function ProjectSchedule({ events = [] }: { events?: ProjectEventRecord[]
           {events.map((event) => <a key={event.id} href={`/events/${event.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 no-underline hover:bg-muted/50">
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{event.title}</p><p className="text-xs capitalize text-muted-foreground">{eventTypeLabels[event.event_type as keyof typeof eventTypeLabels] || event.event_type.replaceAll("_", " ")}</p></div>
-            <time className="text-sm text-muted-foreground">{event.start_date}</time>
+            <time dateTime={event.start_date} className="text-sm text-muted-foreground">{formatUtcDate(event.start_date) ?? event.start_date}</time>
           </a>)}
         </div>
       )}

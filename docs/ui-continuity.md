@@ -70,7 +70,7 @@ Routes: `/dashboard`, `/today`, `/analytics` (all section query values),
   source freshness. Put imports, diagnostics and provenance in Data Health.
 - [x] Royalties first glance: period, reconciliation state and next action.
   Statements, allocations, payees and transaction evidence remain accessible.
-- [ ] Tasks first glance: actionable work and relevant blockers. Keep board/list
+- [x] Tasks first glance: actionable work and relevant blockers. Keep board/list
   options and editing available without showing every workflow simultaneously.
 - [ ] Check empty, stale, failed import and permission states as real screens.
 

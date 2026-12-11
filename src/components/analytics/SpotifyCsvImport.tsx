@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 import { formatNumber } from "../../lib/numbers";
 type Artist = { id: string; name: string };
 
@@ -36,6 +36,7 @@ type ApplyResponse =
 interface Props {
   artists: Artist[];
   latestImports: LatestSpotifyAudienceImport[];
+  timeZone?: string;
 }
 
 const metricLabels = [
@@ -49,7 +50,7 @@ const metricLabels = [
   "Followers",
 ];
 
-export default function SpotifyCsvImport({ artists, latestImports }: Props) {
+export default function SpotifyCsvImport({ artists, latestImports, timeZone = DEFAULT_ORG_TIME_ZONE }: Props) {
   const [artistId, setArtistId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<ImportState>({ kind: "idle" });
@@ -169,7 +170,7 @@ export default function SpotifyCsvImport({ artists, latestImports }: Props) {
       {evidence.length === 0 ? <p className="border border-[var(--border)] p-4 text-sm text-muted-foreground" role="status">No manual Spotify audience imports recorded yet.</p> : <div className="overflow-x-auto border border-[var(--border)]" role="region" tabIndex={0} aria-label="Latest manual Spotify audience imports">
         <table className="w-full text-left text-sm">
           <thead><tr className="border-b border-[var(--border)] text-muted-foreground"><th className="p-3">Artist</th><th>Reporting through</th><th>File</th><th>Rows</th><th>Imported</th><th>SHA-256</th></tr></thead>
-          <tbody>{evidence.map((item) => <tr key={item.artistId} className="border-b border-[var(--border)] align-top"><td className="p-3 font-medium">{item.artistName}</td><td>Reporting through: {item.reportingThrough}</td><td>{item.fileName}</td><td>{item.rowCount.toLocaleString("en-US")} rows</td><td>{formatUtcDateTime(item.importedAt) ?? item.importedAt}</td><td className="font-mono text-xs">{item.sha256.slice(0, 12)}</td></tr>)}</tbody>
+          <tbody>{evidence.map((item) => <tr key={item.artistId} className="border-b border-[var(--border)] align-top"><td className="p-3 font-medium">{item.artistName}</td><td>Reporting through: {item.reportingThrough}</td><td>{item.fileName}</td><td>{item.rowCount.toLocaleString("en-US")} rows</td><td>{formatOrgDateTime(item.importedAt, timeZone) ?? item.importedAt}</td><td className="font-mono text-xs">{item.sha256.slice(0, 12)}</td></tr>)}</tbody>
         </table>
       </div>}
     </div>

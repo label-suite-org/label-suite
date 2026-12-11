@@ -398,9 +398,10 @@ Do:
 - Mark one principal action per view with default `Button`.
 - Use rows and dividers for lists; keep cards for independent content.
 - Format dates, times and money with the shared helpers: `formatShortDate`
-  (`src/lib/dates.ts`), `formatUtcDate` and `formatUtcDateTime`
-  (`src/lib/utc-format.ts`), `formatMoney` and `formatExactMoney`
-  (`src/components/royalties/money.ts`).
+  (`src/lib/dates.ts`) and `formatUtcDate` (`src/lib/utc-format.ts`) for
+  date-only values, `formatOrgDateTime` (`src/lib/org-date-time.ts`) for
+  date-times in the workspace's time zone, `formatMoney` and
+  `formatExactMoney` (`src/components/royalties/money.ts`).
 - Show missing data as missing, never as zero.
 
 Don't:
@@ -415,7 +416,8 @@ Don't:
   (*checked*: `arbitrary-tracking`; `tracking-tight` headings are fine).
 - Call `toLocaleString()`, `toLocaleDateString()`, `toLocaleTimeString()`,
   `Intl.NumberFormat` or `Intl.DateTimeFormat` without an explicit locale in
-  rendered UI; server and browser defaults differ and break hydration
+  rendered UI or in the server and shared modules that build its strings;
+  server and browser defaults differ and break hydration
   (*checked*: `locale-default-format`).
 - Set arbitrary text sizes such as `text-[11px]`; use the type scale
   (*checked*: `arbitrary-text-size`).

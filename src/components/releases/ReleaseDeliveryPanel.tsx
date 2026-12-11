@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import type { listReleaseDeliveryAttempts } from "../../server/delivery-exports";
-import { formatUtcDateTime } from "../../lib/utc-format";
+import { DEFAULT_ORG_TIME_ZONE, formatOrgDateTime } from "../../lib/org-date-time";
 
 type Attempt = Awaited<ReturnType<typeof listReleaseDeliveryAttempts>>[number];
-const timestamp = (value: unknown) => (value ? formatUtcDateTime(String(value)) : null) ?? "Unknown time";
 const providerName = (key:string) => key === "manual_dsp" ? "Manual export" : key.replaceAll("_"," ");
 const statusLabel = (status: string) => status === "exported" ? "Exported for manual delivery" : status;
 
-export function ReleaseDeliveryPanel({releaseId,canManage,compact=false,onOpen,onInspect}:{releaseId:string;canManage:boolean;compact?:boolean;onOpen:()=>void;onInspect:(tracks:boolean)=>void}) {
+export function ReleaseDeliveryPanel({releaseId,canManage,compact=false,onOpen,onInspect,timeZone=DEFAULT_ORG_TIME_ZONE}:{releaseId:string;canManage:boolean;compact?:boolean;onOpen:()=>void;onInspect:(tracks:boolean)=>void;timeZone?:string}) {
   const [attempts,setAttempts]=useState<Attempt[]|null>(null);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -31,7 +30,7 @@ export function ReleaseDeliveryPanel({releaseId,canManage,compact=false,onOpen,o
     const warnings=Array.isArray(evidence.warnings)?evidence.warnings as Array<{code:string;message:string;track_id?:string}>:[];
     return <div className="space-y-2 py-3 text-sm">
       <p className="font-medium">{statusLabel(attempt.status)} · Version {attempt.payload_version}.{attempt.patch_version}</p>
-      <p className="text-xs text-muted-foreground">{timestamp(attempt.created_at)}</p>
+      <p className="text-xs text-muted-foreground">{formatOrgDateTime(attempt.created_at, timeZone) ?? "Unknown time"}</p>
       <a className="inline-block underline underline-offset-4" download={`${releaseId}-${attempt.provider_key}-v${attempt.payload_version}.${attempt.patch_version}.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(attempt.payload,null,2))}`}>Download JSON</a>
       {!!warnings.length&&<ul className="space-y-1">{warnings.map(warning=><li key={`${warning.code}:${warning.track_id??"release"}`}><span>{warning.message}. </span><button type="button" className="underline underline-offset-4" onClick={()=>onInspect(Boolean(warning.track_id))}>{warning.track_id?"Review tracks":"Review UPC/EAN"}</button></li>)}</ul>}
       {attempt.error_message&&<p className="text-destructive">{attempt.error_message}</p>}
