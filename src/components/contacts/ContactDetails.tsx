@@ -119,16 +119,18 @@ export function ContactDetail({
                 contact.organization_links.map((link) => (
                   <div key={link.id} className="rounded-lg border border-border p-3">
                     <div className="flex items-start justify-between gap-3">
-                      <Button type="button" onClick={() => onSelectOrganization(link.organization_id)} className="min-w-0 text-left">
-                        <span className="block truncate text-sm font-semibold">{link.organization_name}</span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      <Button variant="ghost" type="button" onClick={() => onSelectOrganization(link.organization_id)} className="h-auto min-w-0 flex-col items-start gap-0.5 whitespace-normal p-0 text-left hover:bg-transparent hover:text-primary">
+                        <span className="block max-w-full truncate text-sm font-semibold">{link.organization_name}</span>
+                        <span className="block max-w-full truncate text-xs font-normal text-muted-foreground">
                           {[link.organization_type, link.relationship_type || "linked organization"].filter(Boolean).join(" · ")}
                         </span>
                       </Button>
                       {canMutate && <Button
+                        variant="ghost"
+                        size="icon"
                         type="button"
                         onClick={() => unlink(link)}
-                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-red-50 hover:text-red-700"
+                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         aria-label={`Unlink ${link.organization_name}`}
                       >
                         <X className="size-4" />
@@ -141,12 +143,14 @@ export function ContactDetail({
                       <div className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                         <span>Primary</span>
                         {canMutate ? <Button
+                          variant={link.is_primary ? "default" : "outline"}
+                          size="xs"
                           type="button"
+                          aria-pressed={Boolean(link.is_primary)}
                           onClick={async () => {
                             await apiWrite("/api/contact-organizations", "PUT", { id: link.id, is_primary: !link.is_primary });
                             onPatchLink(link.id, { is_primary: !link.is_primary });
                           }}
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium ${link.is_primary ? "bg-foreground text-background" : "bg-background text-muted-foreground"}`}
                         >
                           {link.is_primary ? <Check className="size-3" /> : null}
                           {link.is_primary ? "Yes" : "No"}
@@ -263,10 +267,11 @@ export function OrganizationDetail({
                   const link = contact.organization_links.find((candidate) => candidate.organization_id === organization.id);
                   return (
                     <Button
+                      variant="ghost"
                       key={contact.id}
                       type="button"
                       onClick={() => onSelectPerson(contact.id)}
-                      className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 text-left transition hover:bg-muted/45"
+                      className="grid h-auto w-full grid-cols-[auto_minmax(0,1fr)] justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal"
                     >
                       <ContactAvatar contact={contact} size="sm" />
                       <span className="min-w-0">
