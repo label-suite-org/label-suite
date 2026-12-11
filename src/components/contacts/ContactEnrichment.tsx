@@ -124,7 +124,8 @@ export function AddOrganizationLink({
       <Button
         type="submit"
         disabled={saving}
-        className="mt-3 inline-flex h-9 items-center gap-2 rounded-md bg-foreground px-3 text-xs font-medium text-background transition hover:opacity-90 disabled:opacity-50"
+        size="lg"
+        className="mt-3 text-xs"
       >
         <Plus className="size-3.5" />
         {saving ? "Linking..." : "Link organization"}
@@ -190,7 +191,8 @@ export function ContactEnrichmentPanel({
         type="button"
         onClick={() => run(connected ? onScan : onConnect, connected ? "Scan complete" : "Opening Gmail")}
         disabled={busy}
-        className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-foreground px-3 text-xs font-medium text-background transition hover:opacity-90 disabled:opacity-50"
+        size="lg"
+        className="mt-3 w-full gap-2 text-xs"
       >
         <Sparkles className="size-3.5" />
         {busy ? "Working..." : connected ? "Scan this contact" : "Connect Gmail"}
@@ -230,7 +232,7 @@ export function ContactEnrichmentPanel({
                 <Button
                   type="button"
                   onClick={() => run(() => onResolve(suggestion, "apply"), "Suggestion applied")}
-                  className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md bg-foreground px-2 text-xs font-medium text-background"
+                  className="flex-1 text-xs"
                 >
                   <Check className="size-3.5" />
                   Accept
@@ -238,7 +240,8 @@ export function ContactEnrichmentPanel({
                 <Button
                   type="button"
                   onClick={() => run(() => onResolve(suggestion, "ignore"), "Suggestion ignored")}
-                  className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium text-muted-foreground"
+                  variant="outline"
+                  className="flex-1 text-xs"
                 >
                   <X className="size-3.5" />
                   Ignore

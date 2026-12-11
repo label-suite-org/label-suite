@@ -90,7 +90,7 @@ export function ContactDetail({
           {contact.phone && <IconLink href={`tel:${contact.phone}`} label={`Call ${contact.name}`} icon={Phone} />}
           {canMutate && <ContactDeleteButton
             contact={contact}
-            className="inline-flex size-10 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+            className="size-10 px-0"
           >
             <Trash2 className="size-4" />
           </ContactDeleteButton>}

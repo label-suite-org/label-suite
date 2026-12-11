@@ -69,4 +69,14 @@ describe("Do's and Don'ts checks", () => {
     expect(tracking(`className="text-xs tracking-[0.14em]"`)).toBe(1);
     expect(tracking(`className="tracking-[2px] tracking-tight tracking-[-0.02em]"`)).toBe(1);
   });
+
+  it("count Buttons restyled without a variant", () => {
+    const implicit = (source) => countViolations(source)["button-implicit-variant"];
+    expect(implicit(`<Button type="button" onClick={() => open(id)} className="grid w-full text-left hover:bg-muted/45">`)).toBe(1);
+    expect(implicit(`<Button className={\`h-9 \${active ? "bg-foreground" : "text-muted-foreground"}\`} onClick={() => a > b}>`)).toBe(1);
+    expect(implicit(`<Button className="border border-border px-3">`)).toBe(1);
+    expect(implicit(`<Button className="mt-4 w-full text-sm" onClick={() => go()}>`)).toBe(0);
+    expect(implicit(`<Button variant="ghost" className="text-muted-foreground hover:bg-muted">`)).toBe(0);
+    expect(implicit(`<Button {...buttonProps} className="text-muted-foreground">`)).toBe(0);
+  });
 });

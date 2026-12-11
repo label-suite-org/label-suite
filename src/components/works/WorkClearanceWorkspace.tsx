@@ -830,13 +830,10 @@ function InlineRoleRow({
       <div className="flex items-start justify-end gap-1 pt-1">
         <Button
           type="button"
+          variant={dirty ? "default" : "ghost"}
+          size="icon"
           onClick={() => onSave(role)}
           disabled={!dirty || saving}
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-            dirty
-              ? "bg-foreground text-background hover:bg-foreground/90"
-              : "text-muted-foreground hover:bg-muted"
-          } disabled:opacity-50`}
           aria-label="Save split"
           title={saveButtonTitle(dirty, role.isDraft, saveState)}
         >
@@ -844,9 +841,10 @@ function InlineRoleRow({
         </Button>
         <Button
           type="button"
+          variant="ghost"
           onClick={() => onDelete(role)}
           disabled={deleting}
-          className="inline-flex h-8 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+          className="h-8 w-6 px-0 hover:bg-destructive/10 hover:text-destructive"
           aria-label="Delete split"
           title={role.isDraft ? "Discard split" : "Delete split"}
         >

@@ -119,10 +119,10 @@ export function InlineText({ value, onSave, className, canEdit = true }: { value
           onChange={(event) => setDraft(event.target.value)}
           className={`min-w-0 rounded-md border border-border bg-background px-2 py-1 outline-none focus:ring-2 focus:ring-ring/30 ${className ?? ""}`}
         />
-        <Button type="button" onClick={save} disabled={saving} className="inline-flex size-8 items-center justify-center rounded-md bg-foreground text-background">
+        <Button type="button" onClick={save} disabled={saving} size="icon">
           <Save className="size-4" />
         </Button>
-        <Button type="button" onClick={() => { setDraft(value); setEditing(false); }} className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground">
+        <Button type="button" onClick={() => { setDraft(value); setEditing(false); }} variant="ghost" size="icon">
           <X className="size-4" />
         </Button>
       </span>
@@ -199,10 +199,10 @@ export function EditableBlock({ value, onSave, canEdit = true }: { value?: strin
           className="w-full resize-none bg-transparent text-sm leading-6 outline-none"
         />
         <div className="mt-3 flex justify-end gap-2">
-          <Button type="button" onClick={() => { setDraft(value || ""); setEditing(false); }} className="h-8 rounded-md px-3 text-xs text-muted-foreground hover:text-foreground">
+          <Button type="button" onClick={() => { setDraft(value || ""); setEditing(false); }} variant="ghost">
             Cancel
           </Button>
-          <Button type="button" onClick={save} disabled={saving} className="h-8 rounded-md bg-foreground px-3 text-xs font-medium text-background disabled:opacity-50">
+          <Button type="button" onClick={save} disabled={saving} size="sm">
             {saving ? "Saving..." : "Save"}
           </Button>
         </div>
@@ -216,7 +216,8 @@ export function EditableBlock({ value, onSave, canEdit = true }: { value?: strin
     <Button
       type="button"
       onClick={() => setEditing(true)}
-      className="block min-h-32 w-full rounded-lg border border-border bg-muted/25 p-4 text-left text-sm leading-6 text-muted-foreground transition hover:border-foreground/30"
+      variant="outline"
+      className="h-auto min-h-32 w-full flex-col items-start justify-start whitespace-normal bg-muted/25 p-4 text-left text-sm leading-6 font-normal text-muted-foreground"
     >
       {value ? value : "No notes yet."}
     </Button>

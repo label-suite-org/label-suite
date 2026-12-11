@@ -12,7 +12,9 @@ export function ContactEditButton({ contact, className, children }: { contact: C
     <>
       <Button
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
-        className={className ?? "px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted hover:bg-accent rounded-md transition-colors"}
+        variant="secondary"
+        size="sm"
+        className={className}
         aria-label={`Edit ${contact.name}`}
       >
         {children ?? "Edit"}
@@ -58,7 +60,9 @@ export function ContactDeleteButton({ contact, className, children }: { contact:
     return (
       <Button
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirming(true); }}
-        className={className ?? "px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors"}
+        variant="destructive"
+        size="sm"
+        className={className}
         aria-label={`Delete ${contact.name}`}
       >
         {children ?? "Delete"}
@@ -73,9 +77,8 @@ export function ContactDeleteButton({ contact, className, children }: { contact:
         <p className="text-sm text-muted-foreground mb-4">This will permanently remove the contact. This action cannot be undone.</p>
         {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
         <div className="flex gap-2 justify-end">
-          <Button onClick={() => setConfirming(false)} disabled={loading} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</Button>
-          <Button variant="ghost" onClick={onDelete} disabled={loading}
-            className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50">
+          <Button variant="ghost" onClick={() => setConfirming(false)} disabled={loading}>Cancel</Button>
+          <Button variant="destructive" onClick={onDelete} disabled={loading}>
             {loading ? "Deleting..." : "Delete"}
           </Button>
         </div>

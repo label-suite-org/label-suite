@@ -83,10 +83,10 @@ export default function NewFundingSourceModal({ projectId, onClose, onCreated, o
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">Add funding source</h3>
-          <Button variant="ghost" onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">×</Button>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} className="text-xl">×</Button>
         </div>
 
-        {type === "grant" && onTrackAsApplication && <Button variant="outline" type="button" onClick={onTrackAsApplication} className="mb-4 w-full border border-dashed border-border px-3 py-2 text-left text-sm hover:bg-muted"><span className="font-medium">Track as application instead</span><span className="mt-1 block text-xs text-muted-foreground">Use the Grants application drawer for stage, owner, deadline, award, and reporting lifecycle.</span></Button>}
+        {type === "grant" && onTrackAsApplication && <Button variant="outline" type="button" onClick={onTrackAsApplication} className="mb-4 h-auto w-full flex-col items-start justify-start whitespace-normal border-dashed px-3 py-2 text-left"><span className="font-medium">Track as application instead</span><span className="mt-1 block text-xs text-muted-foreground">Use the Grants application drawer for stage, owner, deadline, award, and reporting lifecycle.</span></Button>}
 
         <div className="space-y-3">
           <Field label="Name" required>
@@ -175,16 +175,12 @@ export default function NewFundingSourceModal({ projectId, onClose, onCreated, o
         </div>
 
         <div className="flex justify-end gap-2 mt-6">
-          <Button variant="outline"
-            onClick={onClose}
-            className="px-4 py-2 text-sm border border-border rounded-md hover:bg-muted"
-          >
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button
             onClick={submit}
             disabled={submitting}
-            className="px-4 py-2 text-sm bg-foreground text-background rounded-md font-medium disabled:opacity-50"
           >
             {submitting ? "Adding…" : "Add funding source"}
           </Button>

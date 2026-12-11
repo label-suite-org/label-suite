@@ -80,8 +80,8 @@ export default function EnrichmentReview({ leadId, suggestions, canMutate, busy,
             </ul>
             {suggestion.status === "pending" && canMutate && (
               <div className="mt-3 flex gap-2">
-                <Button type="button" disabled={busy} onClick={() => onDecision(suggestion.id, "accepted")} className="h-7 bg-[#4f6f9f] px-2.5 text-xs font-medium text-white disabled:opacity-50">Accept fact</Button>
-                <Button type="button" disabled={busy} onClick={() => onDecision(suggestion.id, "rejected")} className="h-7 border border-border px-2.5 text-xs disabled:opacity-50">Reject fact</Button>
+                <Button type="button" disabled={busy} onClick={() => onDecision(suggestion.id, "accepted")} size="sm">Accept fact</Button>
+                <Button type="button" disabled={busy} onClick={() => onDecision(suggestion.id, "rejected")} variant="outline" size="sm">Reject fact</Button>
               </div>
             )}
           </article>

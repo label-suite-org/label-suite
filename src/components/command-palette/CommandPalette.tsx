@@ -52,7 +52,6 @@ import {
   writeCommandUsage,
   type CommandUsageMap,
 } from "@/lib/commands/usage";
-import { cn } from "@/lib/utils";
 import { APP_NAV_ITEM_BY_ID, navItemHref } from "@/lib/navigation";
 import { fetchRecordSearchResults } from "./record-search";
 
@@ -325,7 +324,8 @@ export function CommandPalette() {
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/10 px-3 pt-[12vh] backdrop-blur-xs">
       <Button
         type="button"
-        className="absolute inset-0 cursor-default"
+        variant="ghost"
+        className="absolute inset-0 h-auto cursor-default rounded-none"
         aria-label="Close command palette"
         onClick={closePalette}
       />
@@ -386,12 +386,10 @@ export function CommandPalette() {
                     type="button"
                     role="option"
                     aria-selected={selected}
+                    variant={selected ? "secondary" : "ghost"}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => activateCommand(result)}
-                    className={cn(
-                      "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors",
-                      selected ? "bg-accent text-accent-foreground" : "text-foreground hover:bg-muted",
-                    )}
+                    className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground">
                       <Icon className="size-4" />

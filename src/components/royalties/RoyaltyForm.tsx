@@ -292,14 +292,12 @@ export function RoyaltyForm({
         <Button variant="ghost"
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={loading}
-          className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 disabled:opacity-50"
         >
           {loading ? "Saving..." : isEdit ? "Save Changes" : "Create Royalty Record"}
         </Button>

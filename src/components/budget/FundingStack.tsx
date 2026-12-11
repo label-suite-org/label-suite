@@ -18,7 +18,7 @@ export default function FundingStack({ sources, onAdd, onChanged, currency = "DK
   const grantPlans = sources.filter(source => source.type === "grant" && !["rejected", "cancelled"].includes(source.status) && ((source.amount_planned ?? 0) > 0 || (source.amount_confirmed ?? 0) > 0));
   const other = sources.filter(source => !income.includes(source) && !grantPlans.includes(source));
   return <section className="min-w-0 rounded-lg border border-border bg-card p-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Income and grant applications</h2><p className="mt-1 text-sm text-muted-foreground">Amounts planned for this project in {currency}. Receipt is not verified here.</p></div>{onAdd && <Button variant="outline" onClick={onAdd} className="rounded-md border border-border px-3 py-2 text-sm">Add source</Button>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Income and grant applications</h2><p className="mt-1 text-sm text-muted-foreground">Amounts planned for this project in {currency}. Receipt is not verified here.</p></div>{onAdd && <Button variant="outline" onClick={onAdd}>Add source</Button>}</div>
     <h3 className="mt-4 text-sm font-medium">Expected income</h3>
     {income.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No income forecast recorded.</p>}
     <ul className="divide-y divide-border">{income.map(source => <SourceCard key={source.id} source={source} currency={currency} onChanged={onChanged} />)}</ul>
@@ -49,7 +49,7 @@ function SourceCard({ source, currency, onChanged }: { source: Source; currency:
     <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{source.name}</span><span className="tabular-nums">{formatCoverageMoney(confirmed ? source.amount_confirmed ?? source.amount_planned ?? 0 : source.amount_planned ?? 0, currency)} <span className="text-xs text-muted-foreground">{["rejected", "cancelled"].includes(source.status) ? source.status : source.type === "grant" ? confirmed ? "award / receipt unverified" : source.status === "applied" ? "applied" : "not awarded" : "forecast"}</span></span></div>
     {(source.restricted_to || source.type === "grant") && <p className="mt-2 text-sm">{source.restricted_to || "Grant scope needs checking."}</p>}
     {source.notes && <details className="mt-2 text-sm"><summary className="cursor-pointer text-muted-foreground">Source notes</summary><p className="mt-2 whitespace-pre-line break-words">{source.notes}</p></details>}
-    {onChanged && source.type === "grant" && <Button onClick={() => setOpen(true)} className="mt-2 text-sm underline">Status and history</Button>}
+    {onChanged && source.type === "grant" && <Button variant="link" onClick={() => setOpen(true)} className="mt-2 h-auto p-0">Status and history</Button>}
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     {open && <StatusTransitionModal source={source} grantSteps={["research", "pending", "applied", "granted"]} onTransition={transition} onClose={() => setOpen(false)} saving={saving} />}
   </li>;
@@ -144,15 +144,14 @@ function StatusTransitionModal({
             <Button
               onClick={() => onTransition(selectedStatus, note)}
               disabled={!selectedStatus || saving}
-              className="px-4 py-2 bg-foreground text-background rounded-md text-sm font-medium disabled:opacity-40"
             >
               {saving ? "Saving…" : "Save"}
             </Button>
-            <Button variant="outline" onClick={onClose} className="px-3 py-2 text-sm border border-border rounded-md hover:bg-muted">
+            <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
           </div>
-          <Button variant="ghost" onClick={loadHistory} className="text-xs text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="xs" onClick={loadHistory}>
             {loadingHistory ? "…" : "History"}
           </Button>
         </div>

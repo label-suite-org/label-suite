@@ -228,7 +228,7 @@ export default function CampaignChannelsManager({
                   type="button"
                   onClick={() => void handleGeneratePreview()}
                   disabled={isPreviewing || previewableStationIds.length === 0}
-                  className="rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground hover:opacity-90 disabled:opacity-50"
+                  variant="secondary"
                 >
                   {isPreviewing ? "Reviewing…" : "Generate no-send delivery preview"}
                 </Button>

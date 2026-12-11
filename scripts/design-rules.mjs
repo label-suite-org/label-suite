@@ -10,6 +10,33 @@ export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
 // A file that binds its own `confirm` (useConfirm's `const [confirm, dialog]`, a local function) calls that, not the native one.
 const LOCAL_CONFIRM = /\b(?:function\s+confirm\b|(?:const|let|var)\s+(?:confirm\b|\[\s*confirm\b|\{[^}]*\bconfirm\s*[,}]))/;
 
+/** The attribute text of each `<Button …>` opening tag; braces, strings and template literals are skipped whole. */
+function buttonTags(source) {
+  const tags = [];
+  for (const { index } of source.matchAll(/<Button\b/g)) {
+    let depth = 0;
+    let quote = "";
+    for (let i = index + 7; i < source.length; i++) {
+      const char = source[i];
+      if (quote) {
+        if (char === "\\") i++;
+        else if (char === quote) quote = "";
+      } else if (char === '"' || char === "'" || char === "`") quote = char;
+      else if (char === "{") depth++;
+      else if (char === "}") depth--;
+      else if (char === ">" && depth === 0) {
+        tags.push(source.slice(index + 7, i));
+        break;
+      }
+    }
+  }
+  return tags;
+}
+
+// Background, text colour, border and underline classes, at any state prefix.
+const COLOUR_CLASS =
+  /(?<![\w-])(?:[\w-]+:)*(?:bg-(?!transparent\b|none\b|clip-)|text-(?!(?:xs|sm|base|lg|[2-9]?xl|left|right|center|start|end|justify|balance|pretty|wrap|nowrap|ellipsis|clip)\b)[a-z]|border(?![\w-])|border-(?!0\b|none\b|transparent\b|[xytrbl]\b|[xytrbl]-[02]\b|\d)|underline\b)/;
+
 // UI rules scan these roots; a rule with `roots` scans those instead.
 const UI_ROOTS = ["src/components", "src/pages", "src/layouts"];
 
@@ -46,6 +73,12 @@ export const RULES = {
   "arbitrary-text-size": {
     pattern: /\btext-\[\d+(?:\.\d+)?(?:px|rem)\]/g,
     fix: "Use a type-scale class (text-xs, text-sm, ...) instead of an arbitrary size.",
+  },
+  "button-implicit-variant": {
+    // The default variant is the filled primary action at a fixed compact height; colour classes on top of it
+    // leak bg-primary wherever they do not replace it (a quiet row turns into a blue bar).
+    count: (source) => buttonTags(source).filter((tag) => !/\bvariant=|\{\s*\.\.\./.test(tag) && COLOUR_CLASS.test(tag)).length,
+    fix: "Give the Button the variant it looks like (outline, secondary, ghost, destructive, link) instead of restyling the default one.",
   },
 };
 

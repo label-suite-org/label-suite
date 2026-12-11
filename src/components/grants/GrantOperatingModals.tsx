@@ -46,7 +46,7 @@ function ModalShell({ title, eyebrow, saving, error, onClose, onSubmit, children
           <Button variant="outline" type="button" onClick={onClose} disabled={saving} className="inline-flex size-9 items-center justify-center border border-border text-muted-foreground hover:bg-muted" aria-label={`Close ${title}`}><X className="size-4" /></Button>
         </div>
         <div className="max-h-[72vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-7">{children}{error && <p role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}</div>
-        <div className="flex justify-end gap-3 border-t border-border px-5 py-4 sm:px-7"><Button variant="outline" type="button" onClick={onClose} disabled={saving} className="h-10 border border-border px-4 text-sm font-medium hover:bg-muted">Cancel</Button><Button type="submit" disabled={saving} className="inline-flex h-10 items-center gap-2 bg-foreground px-4 text-sm font-medium text-background disabled:opacity-60">{saving && <LoaderCircle className="size-4 animate-spin" />}{saving ? "Saving…" : "Save"}</Button></div>
+        <div className="flex justify-end gap-3 border-t border-border px-5 py-4 sm:px-7"><Button variant="outline" type="button" onClick={onClose} disabled={saving} className="h-10 border border-border px-4 text-sm font-medium hover:bg-muted">Cancel</Button><Button type="submit" disabled={saving} className="h-10 gap-2 px-4">{saving && <LoaderCircle className="size-4 animate-spin" />}{saving ? "Saving…" : "Save"}</Button></div>
       </form>
     </div>
   );

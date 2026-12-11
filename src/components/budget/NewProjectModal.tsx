@@ -82,7 +82,7 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">New budget project</h3>
-          <Button variant="ghost" onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">×</Button>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} className="text-xl">×</Button>
         </div>
 
         <div className="space-y-3">
@@ -177,16 +177,12 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
         </div>
 
         <div className="flex justify-end gap-2 mt-6">
-          <Button variant="outline"
-            onClick={onClose}
-            className="px-4 py-2 text-sm border border-border rounded-md hover:bg-muted"
-          >
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button
             onClick={submit}
             disabled={submitting}
-            className="px-4 py-2 text-sm bg-foreground text-background rounded-md font-medium disabled:opacity-50"
           >
             {submitting ? "Creating…" : "Create project"}
           </Button>
