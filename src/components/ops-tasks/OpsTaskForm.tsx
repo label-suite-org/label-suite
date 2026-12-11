@@ -241,9 +241,8 @@ export function OpsTaskForm({
       {conflict && <div role="alert" className="space-y-2 text-sm"><p>This task changed elsewhere. Your edits are still here and have not been saved. Reload the latest task to review it before editing again.</p><Button type="button" variant="outline" onClick={async () => { if (await confirm({ title: "Reload the latest task?", description: "Your unsaved edits will be discarded.", confirmLabel: "Reload task", cancelLabel: "Keep editing", destructive: true })) window.location.reload(); }}>Reload latest task</Button></div>}
       {error && !conflict && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2 justify-end">
-        <Button variant="ghost" type="button" onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</Button>
-        <Button type="submit" disabled={loading || conflict}
-          className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 disabled:opacity-50">
+        <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={loading || conflict}>
           {loading ? "Saving..." : isEdit ? "Save Changes" : "Create Task"}
         </Button>
       </div>

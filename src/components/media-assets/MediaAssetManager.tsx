@@ -201,7 +201,7 @@ export function MediaAssetManager({
         </NativeSelect>
         {canMutate && <Button
           onClick={() => setCreating(true)}
-          className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 shrink-0"
+          className="shrink-0"
         >
           + Add asset
         </Button>}
@@ -251,14 +251,14 @@ export function MediaAssetManager({
                     </div>
                     <div className="flex items-center gap-2 pt-1 flex-wrap">
                       {asset.file_link && (
-                        <Button variant="secondary" onClick={() => openFile(asset.file_link)} className="text-xs px-2.5 py-1 rounded-md bg-muted hover:bg-muted/80">
+                        <Button variant="secondary" onClick={() => openFile(asset.file_link)} size="sm">
                           Open file
                         </Button>
                       )}
-                      {canMutate && <Button variant="secondary" onClick={() => setEditingId(asset.id)} className="text-xs px-2.5 py-1 rounded-md bg-muted hover:bg-muted/80">
+                      {canMutate && <Button variant="secondary" onClick={() => setEditingId(asset.id)} size="sm">
                         {attentionFor(asset).orphaned ? "Repair ownership" : "Edit"}
                       </Button>}
-                      {canMutate && <Button variant="secondary" onClick={() => deleteAsset(asset.id)} className="text-xs px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400">
+                      {canMutate && <Button variant="destructive" size="sm" onClick={() => deleteAsset(asset.id)}>
                         Delete
                       </Button>}
                     </div>
@@ -306,7 +306,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
       <div className="bg-card rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-6 pb-4 border-b border-border sticky top-0 bg-card">
           <h2 className="text-xl font-bold">{title}</h2>
-          <Button variant="ghost" onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-md hover:bg-muted">
+          <Button variant="ghost" onClick={onClose} aria-label="Close" size="icon" className="text-2xl leading-none">
             ×
           </Button>
         </div>

@@ -138,7 +138,7 @@ export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnab
             Inspect connected providers, queue a bounded sync, and pause a connection without exposing credentials or raw payloads.
           </p>
         </div>
-        <Button type="button" onClick={() => void refreshConsole()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent" disabled={busy !== null}>
+        <Button type="button" onClick={() => void refreshConsole()} variant="outline" size="lg" className="gap-2 px-3" disabled={busy !== null}>
           <RefreshCw className="size-4" /> Refresh
         </Button>
       </header>
@@ -191,11 +191,11 @@ export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnab
                     </dl>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="button" onClick={() => void syncNow(connection.id)} disabled={busy !== null || connection.status === "paused" || connection.status === "revoked"} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"><RefreshCw className="size-4" /> Sync now</Button>
+                    <Button type="button" onClick={() => void syncNow(connection.id)} disabled={busy !== null || connection.status === "paused" || connection.status === "revoked"} variant="outline" size="lg" className="gap-2 px-3"><RefreshCw className="size-4" /> Sync now</Button>
                     {connection.status === "paused" ? (
-                      <Button type="button" onClick={() => void setConnectionStatus(connection, "connected")} disabled={busy !== null} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"><Play className="size-4" /> Resume</Button>
+                      <Button type="button" onClick={() => void setConnectionStatus(connection, "connected")} disabled={busy !== null} variant="outline" size="lg" className="gap-2 px-3"><Play className="size-4" /> Resume</Button>
                     ) : (
-                      <Button type="button" onClick={() => void setConnectionStatus(connection, "paused")} disabled={busy !== null || connection.status === "revoked"} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent disabled:opacity-50"><Pause className="size-4" /> Pause</Button>
+                      <Button type="button" onClick={() => void setConnectionStatus(connection, "paused")} disabled={busy !== null || connection.status === "revoked"} variant="outline" size="lg" className="gap-2 px-3"><Pause className="size-4" /> Pause</Button>
                     )}
                   </div>
                 </div>

@@ -421,6 +421,10 @@ Don't:
   (*checked*: `locale-default-format`).
 - Set arbitrary text sizes such as `text-[11px]`; use the type scale
   (*checked*: `arbitrary-text-size`).
+- Restyle a `Button` with colour, border or underline classes without naming
+  its `variant`; the default variant's primary fill and compact height leak
+  through wherever the classes do not replace them
+  (*checked*: `button-implicit-variant`).
 - Nest cards in cards, or put a second hero or artwork above a record's tabs.
 
 ## Evidence and truth

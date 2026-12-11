@@ -448,11 +448,13 @@ function LineRow({
         {!isLocked && (
           <Button
             onClick={() => startEdit(field)}
-            className="ml-2 inline-flex text-muted-foreground hover:text-foreground"
+            variant="ghost"
+            size="icon-xs"
+            className="ml-2"
             title="Edit"
             aria-label={`Edit ${field} amount for ${l.name}`}
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <Pencil className="size-3.5" />
           </Button>
         )}
       </td>
@@ -472,17 +474,17 @@ function LineRow({
           <td className="px-4 py-3 text-muted-foreground group">
             {editing === "spend_month" ? (
               <Input type="month" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); if (event.key === "Escape") cancel(); }} onBlur={save} autoFocus disabled={saving} aria-label={`Edit spending month for ${l.name}`} className="rounded border border-border bg-background px-2 py-1 text-sm" />
-            ) : <><span>{l.spend_month ?? "—"}</span>{!isLocked && <Button variant="ghost" onClick={startEditMonth} className="ml-2 text-muted-foreground hover:text-foreground" title="Edit spending month" aria-label={`Edit spending month for ${l.name}`}><Pencil className="h-3.5 w-3.5" /></Button>}</>}
+            ) : <><span>{l.spend_month ?? "—"}</span>{!isLocked && <Button variant="ghost" size="icon-xs" onClick={startEditMonth} className="ml-2" title="Edit spending month" aria-label={`Edit spending month for ${l.name}`}><Pencil className="h-3.5 w-3.5" /></Button>}</>}
           </td>
           <td className="px-4 py-3 text-muted-foreground">{l.funding_source_name ?? "Not allocated"}</td>
           <td className="px-4 py-3">
-            <Button variant="link" onClick={openDocModal} className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Button variant="link" onClick={openDocModal} className="h-auto p-0 text-muted-foreground underline hover:text-foreground">
               {evidenceLabel}
             </Button>
           </td>
           <td className="px-4 py-3">
             {(needsVarianceComment || needsApproval) ? (
-              <Button onClick={() => setShowVarianceModal(true)} className="text-sm font-medium underline underline-offset-2">
+              <Button variant="link" onClick={() => setShowVarianceModal(true)} className="h-auto p-0">
                 {actionLabel}
               </Button>
             ) : (
@@ -569,21 +571,22 @@ function LineRow({
         </td>
         <td className="px-2 py-2.5 text-center">
           <Button
+            variant="ghost"
+            size="xs"
             onClick={openDocModal}
-            className={`inline-flex items-center gap-1 text-xs font-medium ${
-              docCount != null && docCount > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground hover:text-foreground"
-            }`}
+            className={docCount != null && docCount > 0 ? "text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" : undefined}
             title="Linked documents"
           >
-            <Paperclip className="h-3.5 w-3.5" />
+            <Paperclip className="size-3.5" />
             {docCount != null && docCount > 0 ? <span className="text-xs">{docCount}</span> : null}
           </Button>
         </td>
         <td className="px-2 py-2.5 text-center">
           {(needsVarianceComment || needsApproval) && (
             <Button
+              variant="ghost"
+              size="icon-xs"
               onClick={() => setShowVarianceModal(true)}
-              className="inline-flex items-center gap-1 text-xs font-medium"
               title={needsVarianceComment ? "Needs variance comment" : "Needs approval"}
             >
               <span className={`inline-block w-2 h-2 rounded-full ${needsVarianceComment ? "bg-red-500 animate-pulse" : "bg-amber-500"}`} />
@@ -616,8 +619,9 @@ function LineRow({
                 </span>
               )}
               <Button
+                size="xs"
                 onClick={() => setShowVarianceModal(true)}
-                className="ml-auto px-2 py-0.5 bg-foreground text-background rounded text-xs font-medium hover:opacity-80"
+                className="ml-auto"
               >
                 Request approval
               </Button>
@@ -719,13 +723,12 @@ function VarianceModal({
         {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
 
         <div className="flex gap-2 justify-end">
-          <Button variant="outline" onClick={onClose} className="px-3 py-2 text-sm border border-border rounded-md hover:bg-muted">
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button
             onClick={submit}
             disabled={saving}
-            className="px-4 py-2 bg-foreground text-background rounded-md text-sm font-medium disabled:opacity-40"
           >
             {saving ? "Saving…" : "Submit variance"}
           </Button>
@@ -787,7 +790,7 @@ function DocumentLinkModal({
       <div className="bg-card border border-border rounded-xl p-5 w-full max-w-lg mx-4 shadow-lg max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h4 className="font-semibold">Documents — {line.name}</h4>
-          <Button variant="ghost" onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="Close">
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -809,11 +812,13 @@ function DocumentLinkModal({
                   </p>
                 </div>
                 <Button
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => onUnlink(d.id)}
-                  className="ml-2 inline-flex text-red-600 hover:text-red-700"
+                  className="ml-2 text-destructive hover:text-destructive"
                   title="Remove link"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </Button>
               </div>
             ))}
@@ -850,7 +855,6 @@ function DocumentLinkModal({
             <Button
               onClick={handleLink}
               disabled={linking || !documentId}
-              className="px-4 py-2 bg-foreground text-background rounded-md text-sm font-medium disabled:opacity-40"
             >
               {linking ? "Linking…" : "Link"}
             </Button>
@@ -912,15 +916,16 @@ function ApprovalQueue({
             {canDecideVariance ? <div className="flex gap-2 shrink-0">
               <Button
                 onClick={() => handleApproval(v.id, true)}
+                size="sm"
                 disabled={processing === v.id}
-                className="px-3 py-1.5 text-xs bg-emerald-600 text-white rounded-md font-medium hover:bg-emerald-700 disabled:opacity-40"
               >
                 Approve
               </Button>
               <Button
                 onClick={() => handleApproval(v.id, false)}
+                variant="destructive"
+                size="sm"
                 disabled={processing === v.id}
-                className="px-3 py-1.5 text-xs bg-red-600 text-white rounded-md font-medium hover:bg-red-700 disabled:opacity-40"
               >
                 Reject
               </Button>

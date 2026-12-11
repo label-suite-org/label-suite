@@ -8,6 +8,6 @@ describe("operator PR 417 contracts", () => {
     const timeline = source("./releases/ReleaseTimeline.tsx");
     expect(timeline.match(/className="min-h-8 px-2 /g)).toHaveLength(2);
     expect(timeline).toContain("grid size-6 shrink-0 place-items-center");
-    expect(source("./grants/GrantsWorkspaceViews.tsx")).toContain("inline-flex size-8 shrink-0 items-center justify-center");
+    expect(source("./grants/GrantsWorkspaceViews.tsx")).toContain('variant="ghost" size="icon" className="shrink-0"');
   });
 });

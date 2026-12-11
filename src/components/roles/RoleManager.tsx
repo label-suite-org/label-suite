@@ -149,12 +149,10 @@ export function RoleManager({
               {r.clearance_status || "Unknown"}
             </span>
           )}
-          <Button onClick={() => setMode({ type: "edit", role: r })}
-            className="text-xs px-2 py-1 rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors">
+          <Button variant="ghost" size="xs" onClick={() => setMode({ type: "edit", role: r })}>
             Edit
           </Button>
-          <Button onClick={() => onDelete(r.id)} disabled={deletingId === r.id}
-            className="text-xs px-2 py-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-40 transition-colors">
+          <Button variant="destructive" size="xs" onClick={() => onDelete(r.id)} disabled={deletingId === r.id}>
             {deletingId === r.id ? "…" : "Del"}
           </Button>
         </div>
@@ -182,9 +180,8 @@ export function RoleManager({
             )}
           </div>
         </div>
-        <Button onClick={() => setMode({ type: "create" })}
-          className="inline-flex items-center px-3 py-1.5 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 transition-colors">
-          <Plus className="mr-1.5 h-4 w-4" />
+        <Button onClick={() => setMode({ type: "create" })}>
+          <Plus className="h-4 w-4" />
           Add role
         </Button>
       </div>

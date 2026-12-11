@@ -195,9 +195,8 @@ export function RadioStationManager({
         {/* Select all / Deselect all */}
         {canMutate && filtered.length > 0 && (
           <div className="flex items-center gap-1">
-            <Button variant="ghost"
+            <Button variant="secondary" size="sm"
               onClick={allSelected ? deselectAll : selectAll}
-              className="px-3 py-2 text-xs rounded-md bg-muted hover:bg-muted/80 text-foreground transition-colors"
             >
               {allSelected ? "Deselect all" : "Select all"}
             </Button>
@@ -208,7 +207,7 @@ export function RadioStationManager({
         {canMutate && selectedCount > 0 && (
           <Button
             onClick={() => setShowEmailComposer(true)}
-            className="inline-flex px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 shrink-0"
+            className="shrink-0"
           >
             Send Email ({selectedCount})
           </Button>
@@ -216,7 +215,7 @@ export function RadioStationManager({
 
         {canMutate && <Button
           onClick={() => setCreating(true)}
-          className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 shrink-0"
+          className="shrink-0"
         >
           + Add Station
         </Button>}
@@ -236,8 +235,9 @@ export function RadioStationManager({
         <div className="p-12 text-center text-muted-foreground border-2 border-dashed border-border rounded-xl">
           <p className="text-lg">No radio stations yet.</p>
           {canMutate && <Button
+            variant="link"
             onClick={() => setCreating(true)}
-            className="mt-3 text-sm text-primary hover:underline"
+            className="mt-3 h-auto p-0"
           >
             Add your first station
           </Button>}
@@ -352,14 +352,16 @@ export function RadioStationManager({
                       </div>
                       {canMutate && <div className="flex gap-1 shrink-0 pt-0.5">
                         <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setEditingId(s.id!)}
-                          className="px-2.5 py-1 text-xs rounded-md bg-muted hover:bg-muted/80 text-foreground transition-colors"
                         >
                           Edit
                         </Button>
                         <Button
+                          variant="destructive"
+                          size="sm"
                           onClick={() => deleteStation(s.id!)}
-                          className="px-2.5 py-1 text-xs rounded-md bg-red-50 hover:bg-red-100 text-red-700 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400 transition-colors"
                         >
                           Delete
                         </Button>

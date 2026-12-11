@@ -179,9 +179,8 @@ export function RadioStationForm({
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2 justify-end">
-        <Button variant="ghost" type="button" onClick={onClose} className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground">Cancel</Button>
-        <Button type="submit" disabled={loading}
-          className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:bg-primary/80 disabled:opacity-50">
+        <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={loading}>
           {loading ? "Saving..." : isEdit ? "Save Changes" : "Create Radio Station"}
         </Button>
       </div>

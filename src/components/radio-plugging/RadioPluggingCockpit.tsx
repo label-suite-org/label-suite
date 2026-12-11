@@ -262,7 +262,7 @@ export function RadioPluggingCockpit({
                 </option>
               ))}
             </NativeSelect>
-            <Button onClick={addStation} disabled={!stationId || adding} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+            <Button onClick={addStation} disabled={!stationId || adding}>
               Add
             </Button>
           </div>}
@@ -327,9 +327,10 @@ export function RadioPluggingCockpit({
                 />
 
                 <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => removeStation(station.id)}
                   disabled={savingId === station.id}
-                  className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
                   Remove
                 </Button></> : <span className="text-xs text-muted-foreground">Operator-only controls</span>}

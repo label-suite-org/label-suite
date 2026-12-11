@@ -140,7 +140,7 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
           <p className="text-sm mt-1">{canMutate ? "Create your first project to start planning." : "Read-only for your role"}</p>
           {canMutate && <Button
             onClick={() => setShowNewProject(true)}
-            className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-medium text-background"
+            className="mt-4 h-10 gap-2 px-4"
           >
             <Plus className="h-4 w-4" />
             New project
@@ -197,7 +197,7 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
             </NativeSelect>
           </div>
           <span className="py-3 text-sm text-muted-foreground">{activeCurrency} · {activeProjectTypeLabel} project</span>
-          {canMutate && <Button onClick={() => setShowNewProject(true)} className="h-11 rounded-md border border-border px-3 text-sm">New project</Button>}
+          {canMutate && <Button variant="outline" onClick={() => setShowNewProject(true)} className="h-11 px-3">New project</Button>}
           <a href={`/api/budget-projects/${activeProjectId}/export?format=xls`} className="py-3 text-sm underline">Export</a>
         </div>
       </header>

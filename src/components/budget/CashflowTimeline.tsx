@@ -96,7 +96,7 @@ export default function CashflowTimeline({ phases, calendarMonths, funding = [],
         <div className="flex items-center gap-4 text-sm">
           <span><span className="text-muted-foreground">Phase plan</span> <strong>{usd(grand)}</strong></span>
           {confirmedFunding > 0 && <span><span className="text-muted-foreground">Confirmed funding</span> <strong>{usd(confirmedFunding)}</strong></span>}
-          <Button onClick={() => setShowPhases(true)} className="px-3 py-1.5 text-sm border border-border rounded-md hover:bg-muted">
+          <Button variant="outline" onClick={() => setShowPhases(true)}>
             Show phase chart
           </Button>
         </div>
@@ -162,8 +162,8 @@ function ChartCard({
         <div className="flex items-center gap-2">
           {onToggle && (
             <Button variant="outline"
+              size="xs"
               onClick={onToggle}
-              className="px-2 py-1 text-xs rounded border border-border hover:bg-muted"
             >
               {variant === "calendar" ? "Phase view" : "Calendar view"}
             </Button>
@@ -172,30 +172,25 @@ function ChartCard({
           {(["incremental", "cumulative"] as const).map((opt) => (
             <Button
               key={opt}
+              size="xs"
+              variant="outline"
+              aria-pressed={viewMode === opt}
               onClick={() => setViewMode(opt)}
-              className={`px-2 py-1 text-xs rounded border ${
-                viewMode === opt
-                  ? "bg-foreground text-background border-foreground"
-                  : "bg-card border-border hover:bg-muted"
-              }`}
             >
               {opt === "incremental" ? "Monthly" : "Cumulative"}
             </Button>
           ))}
           <span className="text-muted-foreground mx-1">|</span>
           <Button
+            size="xs"
+            variant="outline"
             onClick={() => setShowTable(!showTable)}
-            className={`px-2 py-1 text-xs rounded border ${
-              showTable
-                ? "bg-foreground text-background border-foreground"
-                : "bg-card border-border hover:bg-muted"
-            }`}
           >
             {showTable ? "Chart" : "Table"}
           </Button>
           {onClose && (
-            <Button variant="outline" onClick={onClose} className="ml-2 px-2 py-1 text-xs rounded border border-border hover:bg-muted">
-              <X className="h-3.5 w-3.5" />
+            <Button variant="outline" size="icon-xs" onClick={onClose} className="ml-2">
+              <X className="size-3.5" />
             </Button>
           )}
         </div>

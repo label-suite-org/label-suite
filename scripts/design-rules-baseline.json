@@ -4,5 +4,6 @@
   "uppercase-label": {},
   "arbitrary-tracking": {},
   "locale-default-format": {},
-  "arbitrary-text-size": {}
+  "arbitrary-text-size": {},
+  "button-implicit-variant": {}
 }

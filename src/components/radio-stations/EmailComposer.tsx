@@ -247,7 +247,6 @@ export function EmailComposer({
             <div className="flex justify-end pt-2">
               <Button
                 onClick={onClose}
-                className="px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90"
               >
                 Done
               </Button>
@@ -301,7 +300,6 @@ export function EmailComposer({
                   type="button"
                   onClick={closeSendConfirmation}
                   autoFocus
-                  className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
                   Cancel
                 </Button>
@@ -309,7 +307,6 @@ export function EmailComposer({
                   type="button"
                   onClick={confirmSend}
                   disabled={sending}
-                  className="px-5 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 disabled:opacity-50"
                 >
                   {sending ? "Sending…" : `Confirm send to ${stationsWithEmail.length} station${stationsWithEmail.length === 1 ? "" : "s"}`}
                 </Button>
@@ -467,7 +464,6 @@ export function EmailComposer({
                 type="button"
                 onClick={onClose}
                 disabled={sending}
-                className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 Cancel
               </Button>
@@ -476,7 +472,6 @@ export function EmailComposer({
                 onClick={handleSend}
                 ref={reviewButtonRef}
                 disabled={sending || !subject.trim() || !body.trim()}
-                className="px-5 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:opacity-90 disabled:opacity-50"
               >
                 {sending ? (
                   <span className="flex items-center gap-2">
