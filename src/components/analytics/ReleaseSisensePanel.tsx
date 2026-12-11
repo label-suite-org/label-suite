@@ -31,25 +31,25 @@ interface Props {
 export default function ReleaseSisensePanel({ section }: Props) {
   const { weeklyStreams, topCountries, sourceMix, superfanReach } = section ?? { weeklyStreams: null, topCountries: null, sourceMix: null, superfanReach: null };
   return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">Sisense Streaming</h2>
+    <section aria-labelledby="release-imported-history-heading" className="space-y-3">
+      <div className="space-y-1">
+        <h3 id="release-imported-history-heading" className="text-base font-semibold">Imported reporting history</h3>
         <p className="text-xs text-muted-foreground">
-          Recording-level Sisense exports matched by ISRC. Every figure states its own data window — nothing here is an all-time total.
+          Recording-level Sisense exports matched by ISRC. Each chart states its own data window; historical figures do not establish current release totals.
         </p>
       </div>
 
-      {weeklyStreams ? <WeeklyStreamsCard data={weeklyStreams} /> : <p className="text-sm text-muted-foreground">Weekly streams history is unavailable.</p>}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {topCountries ? <TopCountriesCard data={topCountries} /> : <p className="text-sm text-muted-foreground">Country history is unavailable.</p>}
-        {superfanReach ? <SuperfanReachCard data={superfanReach} /> : <p className="text-sm text-muted-foreground">Superfan history is unavailable.</p>}
+      <div className="divide-y divide-border border-y border-border">
+        {weeklyStreams ? <WeeklyStreamsCard data={weeklyStreams} /> : <p className={UNAVAILABLE}>Weekly streams history is unavailable.</p>}
+        {topCountries ? <TopCountriesCard data={topCountries} /> : <p className={UNAVAILABLE}>Country history is unavailable.</p>}
+        {superfanReach ? <SuperfanReachCard data={superfanReach} /> : <p className={UNAVAILABLE}>Superfan history is unavailable.</p>}
+        {sourceMix ? <SourceMixCard data={sourceMix} /> : <p className={UNAVAILABLE}>Spotify and Apple source history is unavailable.</p>}
       </div>
-
-      {sourceMix ? <SourceMixCard data={sourceMix} /> : <p className="text-sm text-muted-foreground">Spotify and Apple source history is unavailable.</p>}
     </section>
   );
 }
+
+const UNAVAILABLE = "px-2 py-4 text-sm text-muted-foreground";
 
 function WeeklyStreamsCard({ data }: { data: NonNullable<ReleaseSisenseSection["weeklyStreams"]> }) {
   return (
@@ -162,7 +162,7 @@ function SuperfanReachCard({ data }: { data: NonNullable<ReleaseSisenseSection["
       windowLabel={`Reporting-period window total — not a daily snapshot · synced ${data.asOf ? formatAnalyticsDate(data.asOf) : "—"}`}
     >
       <div className="flex items-baseline gap-3">
-        <p className="text-4xl font-semibold tabular-nums">{formatAnalyticsNumber(data.superfans)}</p>
+        <p className="text-2xl font-semibold tabular-nums">{formatAnalyticsNumber(data.superfans)}</p>
         <p className="text-sm text-muted-foreground">
           Spotify superfans across {formatAnalyticsNumber(data.cityCount)} cities
         </p>
@@ -236,9 +236,9 @@ function SourceShareList({
 
 function Card({ title, windowLabel, children }: { title: string; windowLabel: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="mb-3">
-        <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="space-y-3 px-2 py-5">
+      <div>
+        <h4 className="text-sm font-semibold">{title}</h4>
         <p className="text-xs text-muted-foreground">{windowLabel}</p>
       </div>
       {children}

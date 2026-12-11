@@ -92,10 +92,10 @@ export function ReleaseFieldCorrection({ releaseId, field, inputId, initial, fal
   return <form onSubmit={save} className="space-y-3" onKeyDown={event => { if (event.key === "Escape" && !busy) { event.preventDefault(); onClose(); } }}>
     <h2 className="text-base font-semibold">Correct {labels[field]}</h2>
     <p className="text-sm text-muted-foreground">{base?.release.title ?? "Release"} · Only this field will be saved.</p>
-    {!base && <p role="status">Checks are unavailable. The displayed value has not been refreshed. Compare the latest record to continue.</p>}
-    {!canManage ? <div><p className="break-all">{labels[field]}: {value || "Not set"}</p><p>You have read-only access. A workspace operator can make this correction.</p></div> : <>
-      {field === "cover_art_url" && <div>
-        <label htmlFor={`${inputId}-file`}>Upload cover image</label>
+    {!base && <p role="status" className="text-sm text-muted-foreground">Checks are unavailable. The displayed value has not been refreshed. Compare the latest record to continue.</p>}
+    {!canManage ? <div className="space-y-1 text-sm"><p className="break-all">{labels[field]}: {value || "Not set"}</p><p className="text-muted-foreground">You have read-only access. A workspace operator can make this correction.</p></div> : <>
+      {field === "cover_art_url" && <div className="space-y-2">
+        <label htmlFor={`${inputId}-file`} className="block text-sm font-medium">Upload cover image</label>
         <Input id={`${inputId}-file`} type="file" accept="image/*" disabled={busy || !base} onChange={event => { setFile(event.target.files?.[0] ?? null); setStatus(""); }} />
       </div>}
       <label htmlFor={inputId} className="block text-sm font-medium">{field === "cover_art_url" ? "Cover URL or storage key" : labels[field]}</label>
@@ -107,7 +107,7 @@ export function ReleaseFieldCorrection({ releaseId, field, inputId, initial, fal
     </>}
     {error && <p id={`${inputId}-error`} role="alert" className="text-sm text-destructive">{error} Your correction is retained.</p>}
     {(!base || needsReview) && <Button type="button" variant="outline" disabled={busy} onClick={compareLatest}>Compare latest record</Button>}
-    {comparison && <div className="space-y-2 rounded border p-3">
+    {comparison && <div className="space-y-2 border-t border-border pt-3">
       <p className="break-all text-sm">Current {labels[field]}: {comparison.release[field] || "Not set"}</p>
       <p className="text-sm">Your correction remains above. Keeping it does not save until you choose Save.</p>
       <div className="flex flex-wrap gap-2">
