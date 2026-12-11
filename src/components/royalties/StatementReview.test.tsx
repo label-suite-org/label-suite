@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { StatementReview } from "./StatementReview";
+import { StatementReview, summarizeBlockers } from "./StatementReview";
 
 const statement = { id:"statement-a",contact_name:"Test payee",period_start:"2026-08-01",period_end:"2026-08-31",currency:"EUR",closing_balance:"1.00000000",status:"calculated",updated_at:"2026-09-28T00:00:00.000Z" };
 const detail = { statement,lines:[],next_offset:null,reconciliation:{earnings_match:true,balance_match:true,missing_sources:0,changed_sources:0,unresolved_payees:0} };
@@ -116,4 +116,39 @@ it("shows the exact posted balance and fills the full payable amount the server 
     expect(amount).toBe("1.005");
     expect(amount.padEnd(row.posted_balance.length,"0")).toBe(row.posted_balance);
   } finally { await act(async()=>root.unmount()); }
+});
+
+it("counts each source row once and reports already-stated rows apart from rows needing attention", async () => {
+  // Break caught: one earning already stated to two payees counted as two
+  // "rows needing attention", and the note sent users to Data Quality for
+  // unmatched recordings when none were unmatched.
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT",true);
+  const blockers=[
+    {earningId:"earning-1",reason:"already_stated",detail:"Already stated to Payee A in 2026-01-01–2026-01-31 (issued)"},
+    {earningId:"earning-1",reason:"already_stated",detail:"Already stated to Payee B in 2026-01-01–2026-01-31 (issued)"},
+    {earningId:"earning-2",reason:"already_stated",detail:"Already stated to Payee A in 2026-01-01–2026-01-31 (closed)"},
+    {earningId:"earning-3",reason:"mechanical_income",detail:"Mechanical income (1.00000000 USD) is excluded from Master statements"},
+  ];
+  const fetch=vi.fn(async(url:string,options?:RequestInit)=>new Response(JSON.stringify(
+    options?.method==="POST" ? {calculationRunId:"run-1",plans:[],protectedStatements:[],blockers}
+      : url.startsWith("/api/royalties/statements/prepare?") ? {rowCount:3,workMatchedCount:3} : {rows:[],next_offset:null},
+  )));
+  vi.stubGlobal("fetch",fetch);
+  const element=document.createElement("div");document.body.append(element);const root=createRoot(element);
+  const input=(name:string,value:string)=>{const field=element.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field,value);field.dispatchEvent(new Event("input",{bubbles:true}));};
+  const calculateButtons=()=>[...document.body.querySelectorAll("button")].filter(button=>button.textContent==="Calculate statements");
+  try {
+    await act(async()=>root.render(<StatementReview canMutate />));
+    await act(async()=>{input("period_start","2026-03-01");input("period_end","2026-03-31");input("currency","USD");});
+    await act(async()=>calculateButtons()[0]!.click());
+    await act(async()=>calculateButtons().at(-1)!.click());
+    expect(element.textContent).toContain("Source rows needing attention: 1.");
+    expect(element.textContent).toContain("Source rows already stated to a payee in an issued or closed statement: 2.");
+    expect(element.textContent).not.toContain("Data Quality");
+  } finally { await act(async()=>root.unmount()); }
+});
+
+it("points to Data Quality only when a source row has no work match", () => {
+  expect(summarizeBlockers([{earningId:"earning-1",reason:"missing_work",detail:"Earning has no canonical work match"}])).toEqual({attentionRows:1,alreadyStatedRows:0,unmatchedRecordings:true});
+  expect(summarizeBlockers([{earningId:"earning-1",reason:"missing_master_splits",detail:"No Master rights split lines are available"}]).unmatchedRecordings).toBe(false);
 });

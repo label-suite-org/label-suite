@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { lint } from "@google/design.md/linter";
+import { contrastRatio, lint } from "@google/design.md/linter";
 import { describe, expect, it } from "vitest";
-import { compareWithBaseline, readBaseline, scanViolations } from "./design-rules.mjs";
+import { compareWithBaseline, countViolations, readBaseline, scanViolations } from "./design-rules.mjs";
 import { CSS_PATH, DESIGN_PATH, generatedTokens, syncDesignMarkdown } from "./design-tokens.mjs";
 
 const design = readFileSync(DESIGN_PATH, "utf8");
@@ -22,6 +22,16 @@ describe("DESIGN.md tokens", () => {
     const { findings } = lint(design);
     expect(findings.filter((finding) => finding.severity !== "info")).toEqual([]);
   });
+
+  it("keep every chart series at 3:1 or more against the card in both themes", () => {
+    const { colors } = lint(design).designSystem;
+    for (const theme of ["", "dark."]) {
+      for (const series of [1, 2, 3, 4, 5]) {
+        const ratio = contrastRatio(colors.get(`${theme}chart-${series}`), colors.get(`${theme}card`));
+        expect(ratio, `${theme}chart-${series}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
 });
 
 describe("Do's and Don'ts checks", () => {
@@ -39,5 +49,24 @@ describe("Do's and Don'ts checks", () => {
       expect.stringMatching(/^native-confirm: a\.tsx has 2, baseline allows 1\./),
       expect.stringMatching(/^native-confirm: c\.tsx now has 0, below its baseline of 1\./),
     ]);
+  });
+
+  it("count native confirm calls but not useConfirm's object calls", () => {
+    const nativeConfirms = (source) => countViolations(source)["native-confirm"];
+    expect(nativeConfirms(`if (confirm("Delete?")) remove();`)).toBe(1);
+    expect(nativeConfirms("if (confirm(message)) remove();")).toBe(1);
+    expect(nativeConfirms("if (window.confirm(`Delete ${name}?`)) remove();")).toBe(1);
+    expect(nativeConfirms("const ok = globalThis.confirm(text);")).toBe(1);
+    expect(nativeConfirms(`const [confirm, dialog] = useConfirm();\nif (!(await confirm({ title: "Leave?" }))) return;`)).toBe(0);
+    expect(nativeConfirms(`const [confirm, dialog] = useConfirm();\nconst leave = () => confirm(dirty ? leaveDraft : leaveForm);`)).toBe(0);
+    expect(nativeConfirms("await confirm({\n  title: \"Archive?\",\n});")).toBe(0);
+    expect(nativeConfirms("async function confirm() {}\nonClick={() => void confirm()}")).toBe(0);
+    expect(nativeConfirms("onConfirm(id); dialog.confirm(id);")).toBe(0);
+  });
+
+  it("count wide arbitrary letter-spacing but allow tighter tracking", () => {
+    const tracking = (source) => countViolations(source)["arbitrary-tracking"];
+    expect(tracking(`className="text-xs tracking-[0.14em]"`)).toBe(1);
+    expect(tracking(`className="tracking-[2px] tracking-tight tracking-[-0.02em]"`)).toBe(1);
   });
 });

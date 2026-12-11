@@ -229,7 +229,7 @@ export function WorkspaceSettings({
 
           {generatedIsrc && (
             <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-3">
-              <p className="text-xs font-medium tracking-wide text-emerald-700 dark:text-emerald-300">Reserved ISRC</p>
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Reserved ISRC</p>
               <p className="mt-1 font-mono text-base font-semibold text-foreground">{generatedIsrc}</p>
             </div>
           )}

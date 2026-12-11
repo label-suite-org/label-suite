@@ -199,7 +199,7 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs tracking-wide text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         {label} {required && <span className="text-red-500">*</span>}
       </span>
       <div className="mt-1">{children}</div>

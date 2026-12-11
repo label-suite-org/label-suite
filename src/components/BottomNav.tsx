@@ -143,7 +143,7 @@ export function BottomNav() {
                   : undefined
               }
               className={cn(
-                "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "flex h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 active
                   ? "bg-accent text-accent-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -152,7 +152,7 @@ export function BottomNav() {
               {Icon ? (
                 <Icon className={cn("size-5", active && "stroke-[2.5]")} />
               ) : null}
-              <span>{item.title}</span>
+              <span className="max-w-full truncate">{item.title}</span>
             </a>
           );
         })}
@@ -166,14 +166,14 @@ export function BottomNav() {
                 variant="ghost"
                 aria-expanded={open}
                 className={cn(
-                  "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  "flex h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 rounded-none px-0 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   moreActive
                     ? "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <MoreHorizontal className="size-5" />
-                <span>More</span>
+                <span className="max-w-full truncate">More</span>
               </Button>
             }
           />

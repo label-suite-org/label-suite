@@ -61,6 +61,8 @@ export function ReleaseOperationsBrief({
   );
 }
 
+const SEVERITY_LABELS: Record<ReleaseBriefItem["severity"], string> = { blocker: "Blocker", attention: "Attention", watch: "Watch" };
+
 function BriefRow({ item, onAction }: { item: ReleaseBriefItem; onAction: (action: ReleaseBriefActionKey, evidenceHref: string) => void }) {
   const tone = item.severity === "blocker"
     ? "border-destructive/35 bg-destructive/10 text-destructive"
@@ -77,7 +79,7 @@ function BriefRow({ item, onAction }: { item: ReleaseBriefItem; onAction: (actio
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tracking-[0.08em] ${tone}`}>{item.severity}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${tone}`}>{SEVERITY_LABELS[item.severity]}</span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{item.detail}</p>
           <a

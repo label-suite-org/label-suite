@@ -130,7 +130,7 @@ export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnab
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium tracking-[0.16em] text-muted-foreground">Operations</p>
+          <p className="text-xs font-medium text-muted-foreground">Operations</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Integration console</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Inspect connected providers, queue a bounded sync, and pause a connection without exposing credentials or raw payloads.
@@ -219,7 +219,7 @@ export default function IntegrationsWorkspace({ initialData, spotifyIdentityEnab
 }
 
 function Summary({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
-  return <div className="border border-border p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-xs tracking-[0.14em]">{label}</span>{icon}</div><p className="mt-2 text-2xl font-semibold">{value}</p></div>;
+  return <div className="border border-border p-4"><div className="flex items-center justify-between text-muted-foreground"><span className="text-xs ">{label}</span>{icon}</div><p className="mt-2 text-2xl font-semibold">{value}</p></div>;
 }
 
 function Empty({ message }: { message: string }) { return <p className="border border-border p-4 text-sm text-muted-foreground" role="status">{message}</p>; }

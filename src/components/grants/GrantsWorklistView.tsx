@@ -2,7 +2,7 @@
 
 import { Check, ExternalLink, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
-import { buildGrantsWorklist, type GrantsWorklistItem } from "../../server/grants-worklist-core";
+import { buildGrantsWorklist, WORKLIST_KIND_LABELS, type GrantsWorklistItem } from "../../server/grants-worklist-core";
 import { formatCoverageMoney } from "../funding/money";
 import type { FundingProjectView, GrantApplicationView } from "./grants-workspace-ui";
 
@@ -79,7 +79,7 @@ function WorklistRow({ item, canMutate, today, completing, onEdit, onComplete }:
   const overdue = item.dueDate && item.dueDate < (today ?? new Date().toISOString().slice(0, 10));
   return (
     <article className="grid gap-3 px-4 py-4 md:grid-cols-[minmax(0,1fr)_150px_150px_auto] md:items-center">
-      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className={`inline-flex border px-2 py-1 text-xs font-medium ${overdue ? "border-red-200 bg-red-50 text-red-700" : item.kind === "materials" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-sky-200 bg-sky-50 text-sky-700"}`}>{overdue ? "Overdue" : item.kind}</span><p className="font-medium">{item.title}</p></div><p className="mt-1 text-sm text-muted-foreground">{item.detail} · {item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p></div>
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className={`inline-flex border px-2 py-1 text-xs font-medium ${overdue ? "border-red-200 bg-red-50 text-red-700" : item.kind === "materials" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-sky-200 bg-sky-50 text-sky-700"}`}>{overdue ? "Overdue" : WORKLIST_KIND_LABELS[item.kind]}</span><p className="font-medium">{item.title}</p></div><p className="mt-1 text-sm text-muted-foreground">{item.detail} · {item.projectName || "No project linked"}{item.ownerName ? ` · ${item.ownerName}` : " · Unassigned"}</p></div>
       <div><p className="text-xs text-muted-foreground">Due</p><p className={`mt-1 text-sm font-medium ${overdue ? "text-red-700" : ""}`}>{dueLabel}</p></div>
       <div className="md:text-right"><p className="text-xs text-muted-foreground">At stake</p><p className="mt-1 text-sm font-medium tabular-nums">{formatCoverageMoney(item.amountAtStake, item.currency)}</p></div>
       <div className="flex flex-wrap items-center gap-2 md:justify-end">

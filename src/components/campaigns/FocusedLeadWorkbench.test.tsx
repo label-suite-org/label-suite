@@ -461,7 +461,7 @@ describe("focused lead workbench", () => {
       method: "POST",
       body: JSON.stringify({ campaign_id: "campaign-1", pipeline_stage: "nurture", reason: "Relationship is warm, but there is no timely editorial fit." }),
     }));
-    expect(container.textContent).toContain("Focused outreach · nurture");
+    expect(container.textContent).toContain("Focused outreach · Nurture");
 
     await act(async () => root.unmount());
     container.remove();
@@ -544,7 +544,7 @@ describe("focused lead workbench", () => {
         follow_up_at: undefined,
       }),
     }));
-    expect(container.textContent).toContain("Focused outreach · sent");
+    expect(container.textContent).toContain("Focused outreach · Sent");
     expect(Array.from(container.querySelectorAll("button")).some((button) => /^send/i.test(button.textContent?.trim() ?? ""))).toBe(false);
 
     await act(async () => root.unmount());

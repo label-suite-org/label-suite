@@ -7,19 +7,31 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
 
+// A file that binds its own `confirm` (useConfirm's `const [confirm, dialog]`, a local function) calls that, not the native one.
+const LOCAL_CONFIRM = /\b(?:function\s+confirm\b|(?:const|let|var)\s+(?:confirm\b|\[\s*confirm\b|\{[^}]*\bconfirm\s*[,}]))/;
+
+/** Rules give a global `pattern`, or `count(source)` when a match depends on the rest of the file. */
 export const RULES = {
   "off-brand-hue": {
     pattern: /\b(?:violet|purple|indigo|fuchsia)-\d{2,3}\b/g,
     fix: "Use the semantic tokens (primary, accent) instead of violet/purple/indigo/fuchsia classes.",
   },
   "native-confirm": {
-    // Native confirm takes a string; useConfirm's confirm({...}) takes an object and is allowed.
-    pattern: /\bwindow\.confirm\(|(?<![.\w])confirm\(\s*["'`]/g,
+    // window.confirm(...) always; a bare confirm(...) unless the file binds its own confirm.
+    // useConfirm's confirm({ ... }) takes an object literal and never counts.
+    count: (source) =>
+      (source.match(/\b(?:window|globalThis)\.confirm\(/g)?.length ?? 0) +
+      (LOCAL_CONFIRM.test(source) ? 0 : source.match(/(?<![.\w])confirm\((?!\s*\{)/g)?.length ?? 0),
     fix: "Confirm with AlertDialog and return focus to the trigger.",
   },
   "uppercase-label": {
     pattern: /\buppercase\b/g,
     fix: "Use sentence-case headings and labels from the type scale.",
+  },
+  "arbitrary-tracking": {
+    // Wide letter-spacing was tuned for uppercase labels; sentence-case text uses the default.
+    pattern: /\btracking-\[(?!-)[^\]]*\]/g,
+    fix: "Drop the letter-spacing; tighter tracking-tight or tracking-[-…] headings are allowed.",
   },
   "locale-default-format": {
     // No locale, `undefined` or `[]` falls back to the runtime default, as do Intl formatters given only options.
@@ -44,13 +56,18 @@ function uiFiles() {
   ).sort();
 }
 
+/** `{ rule: count }` for one source text. */
+export function countViolations(source) {
+  return Object.fromEntries(
+    Object.entries(RULES).map(([rule, { pattern, count }]) => [rule, count ? count(source) : source.match(pattern)?.length ?? 0]),
+  );
+}
+
 /** `{ rule: { file: count } }` for every rule, files sorted. */
 export function scanViolations() {
   const result = Object.fromEntries(Object.keys(RULES).map((rule) => [rule, {}]));
   for (const file of uiFiles()) {
-    const source = readFileSync(`${root}${file}`, "utf8");
-    for (const [rule, { pattern }] of Object.entries(RULES)) {
-      const count = source.match(pattern)?.length ?? 0;
+    for (const [rule, count] of Object.entries(countViolations(readFileSync(`${root}${file}`, "utf8")))) {
       if (count) result[rule][file] = count;
     }
   }

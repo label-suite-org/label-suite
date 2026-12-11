@@ -76,6 +76,12 @@ const TAG_LABEL: Record<string, string> = {
   non_eligible: "Non-eligible",
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  paid: "Paid",
+};
+
 interface BudgetLineTableProps {
   lines: Line[];
   varianceRequests?: VarianceRequest[];
@@ -542,7 +548,7 @@ function LineRow({
         {renderAmountCell("committed")}
         {renderAmountCell("paid")}
         <td className="px-4 py-2.5">
-          <span className={`text-xs tracking-wide px-1.5 py-0.5 rounded ${
+          <span className={`text-xs px-1.5 py-0.5 rounded ${
             isLocked
               ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
               : l.status === "approved"
@@ -551,12 +557,12 @@ function LineRow({
                   ? "bg-accent text-accent-foreground"
                   : "bg-muted text-muted-foreground"
           }`}>
-            {isLocked ? "Locked" : l.status ?? "pending"}
+            {isLocked ? "Locked" : STATUS_LABEL[l.status ?? "pending"] ?? l.status}
           </span>
         </td>
         <td className="px-4 py-2.5">
           {l.eligibility_tag && (
-            <span className={`text-xs tracking-wide px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded ${TAG_STYLE[l.eligibility_tag] ?? "bg-muted"}`}>
               {TAG_LABEL[l.eligibility_tag] ?? l.eligibility_tag}
             </span>
           )}

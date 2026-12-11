@@ -139,8 +139,8 @@ describe("RoyaltyManager normalized pipeline display", () => {
     }
   });
 
-  it("shows Track Revenue as unavailable, not zero, when only the earnings ledger has rows", async () => {
-    // Break caught: Track Revenue rendered $0.00 totals beside a ledger
+  it("shows Reporting rows as unavailable, not zero, when only the earnings ledger has rows", async () => {
+    // Break caught: Reporting rows rendered $0.00 totals beside a ledger
     // holding thousands of rows, implying the label earned nothing.
     const pipeline = {
       earnings: { rowCount: 28096, matchedCount: 26263, unmatchedCount: 1833, netAmount: "5627.67" },

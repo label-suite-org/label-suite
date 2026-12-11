@@ -269,7 +269,7 @@ export function EmailComposer({
 
               <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
                 <div>
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground">Recipients</p>
+                  <p className="text-xs font-medium text-muted-foreground">Recipients</p>
                   <ul className="mt-1 space-y-1 text-sm text-foreground">
                     {stationsWithEmail.map((station) => (
                       <li key={station.id}>{station.name} &lt;{station.email}&gt;</li>
@@ -282,14 +282,14 @@ export function EmailComposer({
                   )}
                 </div>
                 <div>
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground">Campaign</p>
+                  <p className="text-xs font-medium text-muted-foreground">Campaign</p>
                   <p className="mt-1 text-sm text-foreground">{selectedCampaign?.campaign_name ?? "No campaign linked"}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground">Preview (for {previewStation?.name ?? "first station"})</p>
-                  <p className="mt-1 text-xs font-medium tracking-wide text-muted-foreground">Subject</p>
+                  <p className="text-xs font-medium text-muted-foreground">Preview (for {previewStation?.name ?? "first station"})</p>
+                  <p className="mt-1 text-xs font-medium text-muted-foreground">Subject</p>
                   <p className="text-sm text-foreground whitespace-pre-wrap">{previewSubject || subject.trim()}</p>
-                  <p className="mt-3 text-xs font-medium tracking-wide text-muted-foreground">Body</p>
+                  <p className="mt-3 text-xs font-medium text-muted-foreground">Body</p>
                   <div className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 text-sm text-foreground">
                     {previewBody || body.trim()}
                   </div>
@@ -379,7 +379,7 @@ export function EmailComposer({
                 </p>
                 {subject.includes("{{") && (
                   <div>
-                    <p className="text-xs text-muted-foreground tracking-wide">
+                    <p className="text-xs text-muted-foreground ">
                       Subject
                     </p>
                     <p className="text-sm">{previewSubject}</p>
@@ -387,7 +387,7 @@ export function EmailComposer({
                 )}
                 {body.includes("{{") && (
                   <div>
-                    <p className="text-xs text-muted-foreground tracking-wide mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       Body
                     </p>
                     <iframe
