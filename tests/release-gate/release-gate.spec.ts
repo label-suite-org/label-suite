@@ -1507,7 +1507,7 @@ test("campaign-radio-public-renderer-uses-an-isolated-fixture-and-unpublished-re
   await expect(page.getByRole("link", { name: "Listen to Fountain Edits — Published Fixture", exact: true })).toHaveAttribute("href", "https://example.test/fountain-listen");
   await expect(page.getByRole("heading", { name: "Focus edits", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Release Gate Track", exact: true })).toBeVisible();
-  await expect(page.getByText(/Published 05 Aug 2026/)).toBeVisible();
+  await expect(page.getByText(/Published Aug 5, 2026/)).toBeVisible();
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute("href", new RegExp(`/press/${RADIO_PUBLIC_SLUG}$`));
 
   await expect(introCopy.getByRole("heading", { name: "Fountain Edits", exact: true })).toBeVisible();
