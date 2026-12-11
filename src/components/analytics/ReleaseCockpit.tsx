@@ -41,11 +41,9 @@ export default function ReleaseCockpitView({ cockpit }: Props) {
                 key={period.key}
                 type="button"
                 onClick={() => setPeriodKey(period.key)}
-                className={`rounded-full border px-4 py-2 text-sm transition ${
-                  selectedPeriod.key === period.key
-                    ? "border-[var(--foreground)] bg-[var(--foreground)] text-[var(--background)]"
-                    : "border-[var(--border)] bg-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                }`}
+                variant="outline"
+                aria-pressed={selectedPeriod.key === period.key}
+                className="rounded-full px-4 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
               >
                 {period.key === "all" ? "All" : period.key.toUpperCase()}
               </Button>

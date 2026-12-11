@@ -88,8 +88,7 @@ export function BugInbox({ initialBugs }: { initialBugs: Bug[] }) {
           <Bug className="h-4 w-4" />
           Bugs ({bugs.length})
         </h3>
-        <Button variant="ghost" onClick={runSweep} disabled={sweeping}
-          className="px-3 py-1.5 bg-neutral-900 text-white text-xs font-medium rounded-md hover:bg-neutral-800 disabled:opacity-50">
+        <Button size="sm" onClick={runSweep} disabled={sweeping}>
           {sweeping ? "Sweeping..." : "Run Sweep"}
         </Button>
       </div>
@@ -116,7 +115,9 @@ export function BugInbox({ initialBugs }: { initialBugs: Bug[] }) {
                   onClick={() => updateStatus(b.id, option.value)}
                   disabled={savingBugId !== null}
                   aria-pressed={b.status === option.value}
-                  className={`min-h-6 px-2 text-xs font-medium transition-colors disabled:cursor-wait disabled:opacity-50 ${b.status === option.value ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                  variant="outline"
+                  size="xs"
+                  className="min-h-6 disabled:cursor-wait aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 >
                   {option.label}
                 </Button>

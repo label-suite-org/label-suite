@@ -134,13 +134,9 @@ export function SegmentedControl({
             <Button
               key={option.value}
               type="button"
+              variant="outline"
               onClick={() => onChange(option.value)}
-              className={cn(
-                "flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors",
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
+              className="h-10 gap-2 px-3 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
               aria-pressed={active}
             >
               <Icon className="size-4" />
