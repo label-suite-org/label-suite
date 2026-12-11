@@ -58,7 +58,7 @@ export function Select({
       value={value}
       disabled={disabled}
       onChange={onChange}
-      className="flex h-10 w-full"
+      className="h-10 w-full"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

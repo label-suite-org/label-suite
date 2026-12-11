@@ -22,6 +22,7 @@ const OWNERSHIP = ["Rights", "Credit"];
 
 const inputCls =
   "w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900";
+const selectCls = "w-full";
 
 export function RoleForm({
   workId,
@@ -98,7 +99,7 @@ export function RoleForm({
 
       <div>
         <label className="block text-sm font-medium text-neutral-700 mb-1">Contact{ownership === "Rights" ? " *" : ""}</label>
-        <NativeSelect required={ownership === "Rights"} value={contactId} onChange={(e) => setContactId(e.target.value)} className={inputCls}>
+        <NativeSelect required={ownership === "Rights"} value={contactId} onChange={(e) => setContactId(e.target.value)} className={selectCls}>
           <option value="">— Unassigned —</option>
           {contactOptions.currentOnly ? (
             <optgroup label="Current selection">
@@ -125,13 +126,13 @@ export function RoleForm({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-1">Scope</label>
-          <NativeSelect value={scope} onChange={(e) => setScope(e.target.value)} className={inputCls}>
+          <NativeSelect value={scope} onChange={(e) => setScope(e.target.value)} className={selectCls}>
             {SCOPES.map((s) => <option key={s} value={s}>{s}</option>)}
           </NativeSelect>
         </div>
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-1">Ownership</label>
-          <NativeSelect value={ownership} onChange={(e) => setOwnership(e.target.value)} className={inputCls}>
+          <NativeSelect value={ownership} onChange={(e) => setOwnership(e.target.value)} className={selectCls}>
             {OWNERSHIP.map((o) => <option key={o} value={o}>{o}</option>)}
           </NativeSelect>
           <p className="text-xs text-neutral-400 mt-1">
@@ -156,7 +157,7 @@ export function RoleForm({
         </div>
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-1">Clearance</label>
-          <NativeSelect value={clearance} onChange={(e) => setClearance(e.target.value)} className={inputCls}>
+          <NativeSelect value={clearance} onChange={(e) => setClearance(e.target.value)} className={selectCls}>
             {CLEARANCE.map((c) => <option key={c} value={c}>{c}</option>)}
           </NativeSelect>
         </div>

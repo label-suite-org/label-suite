@@ -5,7 +5,6 @@ import { type FormEvent } from "react";
 import { useUnsavedChangesWarning } from "../../lib/use-unsaved-changes-warning";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 type ContentSourceOption = {

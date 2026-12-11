@@ -7,7 +7,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
-const filterControl = "w-full bg-card [&>select]:min-h-11 sm:[&>select]:min-h-9";
+const filterControl = "min-h-11 w-full sm:min-h-9";
 export type DataQualityIssue = {
   id: string;
   connection_id: string | null;

@@ -17,10 +17,10 @@ function NativeSelect({
   return (
     <div
       className={cn(
-        "group/native-select relative w-fit has-[select:disabled]:opacity-50",
+        "group/native-select relative w-fit text-sm text-foreground has-[select:disabled]:opacity-50 has-[select:focus-visible]:rounded-md has-[select:focus-visible]:ring-3 has-[select:focus-visible]:ring-ring/50",
         bare
-          ? "h-8 bg-transparent text-sm"
-          : "h-8 rounded-lg border border-input bg-transparent text-sm transition-colors has-[select:focus-visible]:border-ring has-[select:focus-visible]:ring-3 has-[select:focus-visible]:ring-ring/50 has-[select:aria-invalid]:border-destructive has-[select:aria-invalid]:ring-3 has-[select:aria-invalid]:ring-destructive/20 data-[size=sm]:h-7 dark:bg-input/30 dark:hover:bg-input/50 dark:has-[select:aria-invalid]:border-destructive/50 dark:has-[select:aria-invalid]:ring-destructive/40",
+          ? "h-8 bg-transparent"
+          : "h-8 rounded-lg border border-input bg-transparent transition-colors has-[select:focus-visible]:border-ring has-[select:aria-invalid]:border-destructive has-[select:aria-invalid]:ring-3 has-[select:aria-invalid]:ring-destructive/20 data-[size=sm]:h-7 dark:bg-input/30 dark:hover:bg-input/50 dark:has-[select:aria-invalid]:border-destructive/50 dark:has-[select:aria-invalid]:ring-destructive/40",
         className,
       )}
       data-slot="native-select-wrapper"

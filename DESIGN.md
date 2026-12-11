@@ -428,9 +428,11 @@ Don't:
 - Build a checkbox from `Input type="checkbox"`; `Input` frames it with the
   text-field border and full width. Use `Checkbox`
   (*checked*: `input-checkbox`).
-- Frame or pad a `NativeSelect` from the call site: the component owns its
-  border, background, height and focus ring. Pass width and offset classes, or
-  `bare` for a chrome-free select in a row.
+- Frame or pad a `NativeSelect` from the call site. The component owns the
+  border, background, text colour and focus ring; pass width and offset
+  classes, `h-*` when the row needs a taller control, or `bare` for a
+  chrome-free select in a row. Never size it through `[&>select]`: that
+  fights the wrapper's own height (*checked*: `native-select-restyle`).
 - Nest cards in cards, or put a second hero or artwork above a record's tabs.
 
 ## Evidence and truth

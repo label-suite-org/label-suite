@@ -104,8 +104,11 @@ describe("Do's and Don'ts checks", () => {
     expect(selects(`<NativeSelect bare className="px-1 text-xs" />`)).toBe(0);
     expect(selects(`<NativeSelect bare className="max-w-40" />`)).toBe(0);
     expect(selects(`<NativeSelect className="mt-1 h-10 w-full" />`)).toBe(0);
-    expect(selects(`<NativeSelect className="[&>select]:min-h-11" />`)).toBe(0);
-    // A site may state that it draws no frame of its own; that is an explicit override, not a stray box.
-    expect(selects(`<NativeSelect className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-sm" />`)).toBe(0);
+    // A child-select height fights the wrapper's own height instead of asking it to grow.
+    expect(selects(`<NativeSelect className="[&>select]:min-h-11" />`)).toBe(1);
+    expect(selects(`<NativeSelect className="h-10 w-full" />`)).toBe(0);
+    // A shared constant is followed into the file, so a restyled select cannot hide behind one.
+    expect(selects(`const fieldClass = "mt-1 h-10 w-full border border-border px-3";\nconst F = () => <NativeSelect className={fieldClass} />;`)).toBe(1);
+    expect(selects(`const fieldClass = "mt-1 h-10 w-full";\nconst F = () => <NativeSelect className={fieldClass} />;`)).toBe(0);
   });
 });

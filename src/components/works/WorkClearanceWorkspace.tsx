@@ -800,7 +800,7 @@ function InlineRoleRow({
           value={role.clearance_status ?? "Unknown"}
           onChange={(event) => onPatch(role.id, { clearance_status: event.target.value })}
           bare
-          className={`px-1 text-xs ${statusSelectClass(role.clearance_status || "Unknown")}`}
+          className={`w-full min-w-0 px-1 text-xs ${statusSelectClass(role.clearance_status || "Unknown")}`}
           aria-label="Clearance status"
         >
           {["Signed", "Confirmed", "Pending", "Unknown"].map((status) => (

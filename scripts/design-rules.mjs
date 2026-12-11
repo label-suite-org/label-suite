@@ -65,6 +65,16 @@ const COLOUR_CLASS =
 // Multi-line row layout, which the default variant's fixed height and nowrap clamp.
 const ROW_LAYOUT = /(?<![\w-])(?:[\w-]+:)*(?:h-auto|whitespace-normal|text-left|flex-col|grid)(?![\w-])/;
 
+/** A literal class list, following a `className={constant}` to the constant declared in the same file. */
+function classText(source, className) {
+  const identifier = /^\{\s*([A-Za-z_$][\w$]*)\s*\}$/.exec(className);
+  if (!identifier) return className;
+  const declared = new RegExp(
+    "(?:const|let|var)\\s+" + identifier[1] + "\\s*=\\s*[\"'`]([^\"'`]*)[\"'`]",
+  ).exec(source);
+  return declared ? declared[1] : "";
+}
+
 // UI rules scan these roots; a rule with `roots` scans those instead.
 const UI_ROOTS = ["src/components", "src/pages", "src/layouts"];
 
@@ -108,7 +118,9 @@ export const RULES = {
     count: (source) =>
       jsxTags(source, "Button").filter(
         ({ attrs, className, spread }) =>
-          !spread && !/(?:^|\s)variant=/.test(attrs) && (COLOUR_CLASS.test(className) || ROW_LAYOUT.test(className)),
+          !spread &&
+          !/(?:^|\s)variant=/.test(attrs) &&
+          (COLOUR_CLASS.test(classText(source, className)) || ROW_LAYOUT.test(classText(source, className))),
       ).length,
     fix: "Give the Button the variant it looks like (outline, secondary, ghost, destructive, link) instead of restyling the default one.",
   },
@@ -120,12 +132,15 @@ export const RULES = {
   "native-select-restyle": {
     // The wrapper already draws the frame; colour, padding or size classes from the call site land on it as a second box.
     count: (source) =>
-      jsxTags(source, "NativeSelect").filter(
-        ({ attrs, className }) =>
-          !/(?:^|\s)bare(?:\s|$)/.test(attrs) &&
-          !/(?:^|\s)border-transparent\b/.test(className) &&
-          /(?:^|\s)(?:border|bg-|rounded|p[xytrbl]?-|text-sm\b|focus:|outline)/.test(className),
-      ).length,
+      jsxTags(source, "NativeSelect").filter(({ attrs, className }) => {
+        if (/(?:^|\s)bare(?:\s|$)/.test(attrs)) return false;
+        const classes = classText(source, className);
+        // A child-selector height hack fights the wrapper's own height; padding, colour and size restyle its box.
+        return (
+          /\[&>select\]|\[&_select\]/.test(classes) ||
+          /(?:^|\s)(?:border|bg-|rounded|p[xytrbl]?-|text-sm\b|focus:|outline)/.test(classes)
+        );
+      }).length,
     fix: "NativeSelect draws its own frame; pass width and offset classes, or bare for a select without chrome.",
   },
 };
