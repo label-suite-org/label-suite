@@ -1,20 +1,27 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
+type WorkMode = "auto" | "existing" | "new";
+
 export function TrackForm({ releaseId, works, onClose }: {
   releaseId: string;
   works: Array<{ id: string; title: string; isrc: string | null }>;
   onClose: () => void;
 }) {
+  const formId = useId();
   const [title, setTitle] = useState("");
   const [position, setPosition] = useState("");
   const [version, setVersion] = useState("Main");
   const [audioUrl, setAudioUrl] = useState("");
-  const [mode, setMode] = useState<"auto" | "existing" | "new">("auto");
+  const [mode, setMode] = useState<WorkMode>("auto");
   const [workId, setWorkId] = useState("");
   const [newWorkTitle, setNewWorkTitle] = useState("");
   const [autoIsrc, setAutoIsrc] = useState(true);
@@ -52,88 +59,78 @@ export function TrackForm({ releaseId, works, onClose }: {
         throw new Error(data.error || "Failed to create track");
       }
       window.location.reload();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create track");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-1">Track Title *</label>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} required
-          className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">Position</label>
-          <Input type="number" value={position} onChange={(e) => setPosition(e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+    <form onSubmit={onSubmit}>
+      <FieldGroup className="gap-4">
+        <Field>
+          <FieldLabel htmlFor={`${formId}-title`}>Track title *</FieldLabel>
+          <Input id={`${formId}-title`} value={title} onChange={(e) => setTitle(e.target.value)} required />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={`${formId}-position`}>Position</FieldLabel>
+            <Input id={`${formId}-position`} type="number" value={position} onChange={(e) => setPosition(e.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${formId}-version`}>Version</FieldLabel>
+            <Input id={`${formId}-version`} value={version} onChange={(e) => setVersion(e.target.value)} />
+          </Field>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">Version</label>
-          <Input value={version} onChange={(e) => setVersion(e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        <Field>
+          <FieldLabel htmlFor={`${formId}-audio`}>Audio URL</FieldLabel>
+          <Input id={`${formId}-audio`} value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} placeholder="https://..." />
+        </Field>
+
+        <FieldSet className="gap-3 border-t border-border pt-4">
+          <FieldLegend variant="label">Work</FieldLegend>
+          <FieldDescription>Leave on Auto to create a work from the track title.</FieldDescription>
+          <ToggleGroup aria-label="Work" value={[mode]} onValueChange={(values) => { if (values[0]) setMode(values[0] as WorkMode); }} size="sm" className="max-w-full flex-wrap">
+            <ToggleGroupItem value="auto">Auto (use title)</ToggleGroupItem>
+            <ToggleGroupItem value="existing">Link to existing</ToggleGroupItem>
+            <ToggleGroupItem value="new">Create new work</ToggleGroupItem>
+          </ToggleGroup>
+          {mode === "existing" && (
+            <Field>
+              <FieldLabel htmlFor={`${formId}-work`} className="sr-only">Existing work</FieldLabel>
+              <NativeSelect id={`${formId}-work`} value={workId} onChange={(e) => setWorkId(e.target.value)} className="w-full">
+                <option value="">Select work</option>
+                {works.map((w) => <option key={w.id} value={w.id}>{w.title} {w.isrc ? `(${w.isrc})` : ""}</option>)}
+              </NativeSelect>
+            </Field>
+          )}
+          {mode === "new" && (
+            <Field>
+              <FieldLabel htmlFor={`${formId}-new-work`} className="sr-only">New work title</FieldLabel>
+              <Input id={`${formId}-new-work`} value={newWorkTitle} onChange={(e) => setNewWorkTitle(e.target.value)} placeholder="New work title" />
+            </Field>
+          )}
+          {mode === "auto" && (
+            <p className="text-sm text-muted-foreground">
+              Work will be created as <span className="font-medium text-foreground">"{title || "(track title)"}"</span> when you save.
+            </p>
+          )}
+        </FieldSet>
+
+        <Field orientation="horizontal">
+          <Checkbox id={`${formId}-auto-isrc`} checked={autoIsrc} onCheckedChange={(checked) => setAutoIsrc(checked)} />
+          <FieldLabel htmlFor={`${formId}-auto-isrc`} className="font-normal">Auto-generate ISRC (applied to work, track inherits it)</FieldLabel>
+        </Field>
+
+        {error && <FieldError>{error}</FieldError>}
+        <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+          <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? "Creating..." : "Create track"}
+          </Button>
         </div>
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-neutral-700 mb-1">Audio URL</label>
-        <Input value={audioUrl} onChange={(e) => setAudioUrl(e.target.value)} placeholder="https://..."
-          className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
-      </div>
-
-      <div className="border-t border-neutral-200 pt-4">
-        <p className="text-xs text-neutral-400 mb-2">
-          Leave blank to auto-create a work from the track title.
-        </p>
-        <div className="flex gap-3 mb-3">
-          <Button type="button" onClick={() => setMode("auto")}
-            className={`text-sm px-3 py-1.5 rounded-md ${mode === "auto" ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600"}`}>
-            Auto (use title)
-          </Button>
-          <Button type="button" onClick={() => setMode("existing")}
-            className={`text-sm px-3 py-1.5 rounded-md ${mode === "existing" ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600"}`}>
-            Link to existing
-          </Button>
-          <Button type="button" onClick={() => setMode("new")}
-            className={`text-sm px-3 py-1.5 rounded-md ${mode === "new" ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600"}`}>
-            Create new work
-          </Button>
-        </div>
-        {mode === "existing" && (
-          <NativeSelect value={workId} onChange={(e) => setWorkId(e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900">
-            <option value="">— Select work —</option>
-            {works.map((w) => <option key={w.id} value={w.id}>{w.title} {w.isrc ? `(${w.isrc})` : ""}</option>)}
-          </NativeSelect>
-        )}
-        {mode === "new" && (
-          <Input value={newWorkTitle} onChange={(e) => setNewWorkTitle(e.target.value)} placeholder="New work title"
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
-        )}
-        {mode === "auto" && (
-          <p className="text-sm text-neutral-500 italic">
-            Work will be created as <strong>"{title || "(track title)"}"</strong> when you save.
-          </p>
-        )}
-      </div>
-
-      <label className="flex items-center gap-2 text-sm">
-        <Input type="checkbox" checked={autoIsrc} onChange={(e) => setAutoIsrc(e.target.checked)}
-          className="rounded border-neutral-300" />
-        Auto-generate ISRC (applied to work, track inherits it)
-      </label>
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="flex gap-2 justify-end">
-        <Button variant="ghost" type="button" onClick={onClose} className="px-4 py-2 text-sm text-neutral-600 hover:text-neutral-900">Cancel</Button>
-        <Button variant="ghost" type="submit" disabled={loading}
-          className="px-4 py-2 bg-neutral-900 text-white text-sm font-medium rounded-lg hover:bg-neutral-800 disabled:opacity-50">
-          {loading ? "Creating..." : "Create Track"}
-        </Button>
-      </div>
+      </FieldGroup>
     </form>
   );
 }
