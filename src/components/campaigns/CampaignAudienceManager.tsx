@@ -606,7 +606,7 @@ export default function CampaignAudienceManager({
                             ),
                           )
                         }
-                        className="mt-1 h-28 w-full px-2"
+                        className="mt-1 h-28 w-full"
                         disabled={isMutating}
                       >
                         {contactOptions.map((contact) => (
@@ -632,7 +632,7 @@ export default function CampaignAudienceManager({
                             ),
                           )
                         }
-                        className="mt-1 h-28 w-full px-2"
+                        className="mt-1 h-28 w-full"
                         disabled={isMutating}
                       >
                         {contactOptions.map((contact) => (
@@ -658,7 +658,7 @@ export default function CampaignAudienceManager({
                             ),
                           )
                         }
-                        className="mt-1 h-28 w-full px-2"
+                        className="mt-1 h-28 w-full"
                         disabled={isMutating}
                       >
                         {stationOptions.map((station) => (
@@ -684,7 +684,7 @@ export default function CampaignAudienceManager({
                             ),
                           )
                         }
-                        className="mt-1 h-28 w-full px-2"
+                        className="mt-1 h-28 w-full"
                         disabled={isMutating}
                       >
                         {stationOptions.map((station) => (

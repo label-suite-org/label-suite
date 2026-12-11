@@ -131,7 +131,7 @@ export function RoyaltyForm({
             id={`${formId}-source`}
             value={source}
             onChange={(e) => setSource(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— Select source —</option>
             {SOURCE_OPTIONS.map((s) => (
@@ -148,7 +148,7 @@ export function RoyaltyForm({
             id={`${formId}-artist`}
             value={artistId}
             onChange={(e) => setArtistId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— Select artist —</option>
             {artists.map((a) => (
@@ -162,7 +162,7 @@ export function RoyaltyForm({
             id={`${formId}-release`}
             value={releaseId}
             onChange={(e) => setReleaseId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— Select release —</option>
             {releases.map((r) => (
@@ -179,7 +179,7 @@ export function RoyaltyForm({
             id={`${formId}-revenue-type`}
             value={revenueType}
             onChange={(e) => setRevenueType(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— Select type —</option>
             {REVENUE_TYPE_OPTIONS.map((t) => (
@@ -245,7 +245,7 @@ export function RoyaltyForm({
             id={`${formId}-payment-status`}
             value={paidOut}
             onChange={(e) => setPaidOut(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             {PAID_OUT_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>{opt.charAt(0).toUpperCase() + opt.slice(1)}</option>

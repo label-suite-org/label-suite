@@ -103,7 +103,7 @@ export default function NewFundingSourceModal({ projectId, onClose, onCreated, o
               <NativeSelect
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm"
+                className="w-full"
               >
                 {TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
               </NativeSelect>
@@ -112,7 +112,7 @@ export default function NewFundingSourceModal({ projectId, onClose, onCreated, o
               <NativeSelect
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm"
+                className="w-full"
               >
                 {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </NativeSelect>

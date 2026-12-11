@@ -303,7 +303,7 @@ export function ControlSelect({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full min-w-0 bg-card [&>select]:min-h-11 lg:[&>select]:min-h-9"
+        className="w-full min-w-0 [&>select]:min-h-11 lg:[&>select]:min-h-9"
       >
         {options.map(([optionValue, optionLabel]) => (
           <option key={optionValue} value={optionValue}>

@@ -7,6 +7,7 @@ import type {
   SisenseTrackSnapshotApplyResult,
 } from "../../server/sisense-track-snapshot-import";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -406,19 +407,17 @@ function PreviewPanel({
       </div>
       {counts.unmatched > 0 && (
         <div className="mt-4 flex items-start gap-2 border border-amber-500/40 bg-amber-500/10 p-3">
-          <Input
-            id="sisense-track-import-unmatched"
-            type="checkbox"
-            checked={includeUnmatched}
-            disabled={disabled}
-            required
-            aria-required="true"
-            aria-describedby="sisense-track-import-unmatched-description"
-            onChange={(event) => onIncludeUnmatched(event.target.checked)}
-            className="mt-1"
-          />
-          <label htmlFor="sisense-track-import-unmatched" className="text-sm font-medium">
-            Include {plural(counts.unmatched, "unmatched source row")} in this snapshot
+          <label className="flex items-start gap-2 text-sm font-medium">
+            <Checkbox
+              checked={includeUnmatched}
+              disabled={disabled}
+              required
+              aria-required="true"
+              aria-describedby="sisense-track-import-unmatched-description"
+              onCheckedChange={(checked) => onIncludeUnmatched(checked === true)}
+              className="mt-1"
+            />
+            <span>Include {plural(counts.unmatched, "unmatched source row")} in this snapshot</span>
           </label>
           <p id="sisense-track-import-unmatched-description" className="text-sm text-muted-foreground">
             This acknowledgement is bound to the current preview hash and is cleared when the artist, dates, aggregation, or file changes.

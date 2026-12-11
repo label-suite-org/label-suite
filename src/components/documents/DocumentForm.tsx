@@ -118,7 +118,7 @@ export function DocumentForm({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`${formId}-document-type`} className="block text-sm font-medium text-foreground mb-1">Document type</label>
-          <NativeSelect id={`${formId}-document-type`} value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+          <NativeSelect id={`${formId}-document-type`} value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full">
             {DOC_TYPES.map((value) => (
               <option key={value} value={value}>{value.replace(/_/g, " ")}</option>
             ))}
@@ -126,7 +126,7 @@ export function DocumentForm({
         </div>
         <div>
           <label htmlFor={`${formId}-status`} className="block text-sm font-medium text-foreground mb-1">Status</label>
-          <NativeSelect id={`${formId}-status`} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+          <NativeSelect id={`${formId}-status`} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full">
             {STATUSES.map((value) => (
               <option key={value} value={value}>{value.replace(/_/g, " ")}</option>
             ))}
@@ -137,21 +137,21 @@ export function DocumentForm({
       <div className="grid grid-cols-3 gap-3">
         <div>
           <label htmlFor={`${formId}-artist`} className="block text-sm font-medium text-foreground mb-1">Artist</label>
-          <NativeSelect id={`${formId}-artist`} value={artistId} onChange={(e) => setArtistId(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+          <NativeSelect id={`${formId}-artist`} value={artistId} onChange={(e) => setArtistId(e.target.value)} className="w-full">
             <option value="">— None —</option>
             {artists.map((artist) => <option key={artist.id} value={artist.id}>{artist.name}</option>)}
           </NativeSelect>
         </div>
         <div>
           <label htmlFor={`${formId}-release`} className="block text-sm font-medium text-foreground mb-1">Release</label>
-          <NativeSelect id={`${formId}-release`} value={releaseId} onChange={(e) => setReleaseId(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+          <NativeSelect id={`${formId}-release`} value={releaseId} onChange={(e) => setReleaseId(e.target.value)} className="w-full">
             <option value="">— None —</option>
             {releases.map((release) => <option key={release.id} value={release.id}>{release.title}</option>)}
           </NativeSelect>
         </div>
         <div>
           <label htmlFor={`${formId}-contact`} className="block text-sm font-medium text-foreground mb-1">Contact</label>
-          <NativeSelect id={`${formId}-contact`} value={contactId} onChange={(e) => setContactId(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+          <NativeSelect id={`${formId}-contact`} value={contactId} onChange={(e) => setContactId(e.target.value)} className="w-full">
             <option value="">— None —</option>
             {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
           </NativeSelect>
@@ -160,7 +160,7 @@ export function DocumentForm({
 
       <div>
         <label htmlFor={`${formId}-project`} className="block text-sm font-medium text-foreground mb-1">Project</label>
-        <NativeSelect id={`${formId}-project`} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+        <NativeSelect id={`${formId}-project`} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full">
           <option value="">— None —</option>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </NativeSelect>

@@ -5,5 +5,7 @@
   "arbitrary-tracking": {},
   "locale-default-format": {},
   "arbitrary-text-size": {},
-  "button-implicit-variant": {}
+  "button-implicit-variant": {},
+  "input-checkbox": {},
+  "native-select-restyle": {}
 }

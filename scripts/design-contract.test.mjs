@@ -87,4 +87,25 @@ describe("Do's and Don'ts checks", () => {
     expect(implicit(`<Button variant="ghost" className="text-muted-foreground hover:bg-muted">`)).toBe(0);
     expect(implicit(`<Button {...buttonProps} className="text-muted-foreground">`)).toBe(0);
   });
+
+  it("count checkboxes built from Input", () => {
+    const boxes = (source) => countViolations(source)["input-checkbox"];
+    expect(boxes(`<Input type="checkbox" checked={on} onChange={toggle} />`)).toBe(1);
+    expect(boxes(`<Input\n  type="checkbox"\n  checked={on}\n  className="mt-1"\n/>`)).toBe(1);
+    expect(boxes(`<Checkbox checked={on} onCheckedChange={toggle} />`)).toBe(0);
+    expect(boxes(`<Input type="text" value={query} onChange={edit} />`)).toBe(0);
+    expect(boxes(`<Input aria-label="type='checkbox'" />`)).toBe(0);
+  });
+
+  it("count NativeSelects restyled from the call site", () => {
+    const selects = (source) => countViolations(source)["native-select-restyle"];
+    expect(selects(`<NativeSelect className="w-full border border-input bg-background p-2 text-sm" />`)).toBe(1);
+    expect(selects(`<NativeSelect className="max-w-40 bg-transparent" />`)).toBe(1);
+    expect(selects(`<NativeSelect bare className="px-1 text-xs" />`)).toBe(0);
+    expect(selects(`<NativeSelect bare className="max-w-40" />`)).toBe(0);
+    expect(selects(`<NativeSelect className="mt-1 h-10 w-full" />`)).toBe(0);
+    expect(selects(`<NativeSelect className="[&>select]:min-h-11" />`)).toBe(0);
+    // A site may state that it draws no frame of its own; that is an explicit override, not a stray box.
+    expect(selects(`<NativeSelect className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-sm" />`)).toBe(0);
+  });
 });

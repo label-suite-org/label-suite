@@ -122,7 +122,7 @@ function StatusTransitionModal({
         <NativeSelect
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm mb-3"
+          className="w-full mb-3"
         >
           <option value="">Select…</option>
           {availableTransitions.map((t) => (

@@ -185,14 +185,12 @@ export function MediaAssetManager({
         </div>
         <NativeSelect aria-label="Asset type"
           value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
-          className="px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
-        >
+          onChange={(e) => setFilterType(e.target.value)}>
           {types.map((type) => (
             <option key={type} value={type}>{type === "all" ? "All types" : type.replace(/_/g, " ")}</option>
           ))}
         </NativeSelect>
-        <NativeSelect value={filterAttention} onChange={(e) => setFilterAttention(e.target.value as ResourceAttentionFilter)} aria-label="Ownership and evidence state" className="px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+        <NativeSelect value={filterAttention} onChange={(e) => setFilterAttention(e.target.value as ResourceAttentionFilter)} aria-label="Ownership and evidence state">
           <option value="all">All ownership states</option>
           <option value="needs_attention">Needs attention</option>
           <option value="orphaned">No owner</option>

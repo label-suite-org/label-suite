@@ -118,7 +118,7 @@ export function CampaignAiAssist({ campaignId, surface, references, document, ha
   return <section className="min-w-0 space-y-2 rounded border border-border p-3" aria-label="AI assist">
     <div className="flex flex-wrap gap-2">
       <label className="text-xs font-medium">AI operation
-        <NativeSelect aria-label="AI operation" disabled={disabled || busy || Boolean(review)} value={operation} onChange={(event) => setOperation(event.target.value as Operation)} className="ml-2 border border-border bg-background p-1">
+        <NativeSelect aria-label="AI operation" disabled={disabled || busy || Boolean(review)} value={operation} onChange={(event) => setOperation(event.target.value as Operation)} className="ml-2">
           <option value="draft">Draft</option><option value="enrich">Enrich</option><option value="improve">Improve</option><option value="shorten">Shorten</option><option value="tone">Tone</option><option value="custom">Custom</option>
         </NativeSelect>
       </label>

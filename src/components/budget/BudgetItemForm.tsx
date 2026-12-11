@@ -60,7 +60,7 @@ export function BudgetItemForm({
         <div>
           <label htmlFor={`${formId}-category`} className="block text-sm font-medium text-neutral-700 mb-1">Category</label>
           <NativeSelect id={`${formId}-category`} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
-            className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900">
+            className="w-full">
             <option value="">No category</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name} {c.type ? `(${c.type})` : ""}</option>
@@ -76,7 +76,7 @@ export function BudgetItemForm({
       <div>
         <label htmlFor={`${formId}-status`} className="block text-sm font-medium text-neutral-700 mb-1">Status</label>
         <NativeSelect id={`${formId}-status`} value={status} onChange={(e) => setStatus(e.target.value)}
-          className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900">
+          className="w-full">
           <option value="pending">Pending</option><option value="approved">Approved</option><option value="paid">Paid</option>
         </NativeSelect>
       </div>

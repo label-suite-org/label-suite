@@ -4,6 +4,7 @@ import { eventTypeLabels } from "../../lib/projects-events-core";
 import type { ProjectEventRecord, ProjectRecord } from "./ProjectsEventsWorkspace";
 import type { ReleaseOption, SelectOption } from "./ProjectFormDialog";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -163,7 +164,7 @@ export function EventFormDrawer({ open, onOpenChange, projects, artists = [], re
           <label className="text-sm font-medium">Status<NativeSelect value={draft.status} onChange={(e) => update({ status: e.target.value })} className={fieldClass}><option value="planned">Planned</option><option value="tentative">Tentative</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></NativeSelect></label>
           <label className="text-sm font-medium">Start date<Input required type="date" value={draft.startDate} onChange={(e) => update({ startDate: e.target.value })} className={fieldClass} /></label>
           <label className="text-sm font-medium">End date<Input type="date" value={draft.endDate} onChange={(e) => update({ endDate: e.target.value })} className={fieldClass} /></label>
-          <label className="sm:col-span-2 flex min-h-11 items-center gap-2 text-sm font-medium"><Input type="checkbox" checked={draft.allDay} onChange={(e) => update({ allDay: e.target.checked })} />All day</label>
+          <label className="sm:col-span-2 flex min-h-11 items-center gap-2 text-sm font-medium"><Checkbox checked={draft.allDay} onCheckedChange={(checked) => update({ allDay: checked === true })} />All day</label>
           <label className="text-sm font-medium">Start time<Input type="time" disabled={draft.allDay} value={draft.startTime} onChange={(e) => update({ startTime: e.target.value })} className={fieldClass} /></label>
           <label className="text-sm font-medium">End time<Input type="time" disabled={draft.allDay} value={draft.endTime} onChange={(e) => update({ endTime: e.target.value })} className={fieldClass} /></label>
           <label className="sm:col-span-2 text-sm font-medium">Timezone<Input value={draft.timezone} onChange={(e) => update({ timezone: e.target.value })} placeholder="Europe/Copenhagen" className={fieldClass} /></label>
@@ -178,7 +179,7 @@ export function EventFormDrawer({ open, onOpenChange, projects, artists = [], re
           <label className="text-sm font-medium">Region<Input value={draft.region} onChange={(e) => update({ region: e.target.value })} className={fieldClass} /></label>
           <label className="text-sm font-medium">Country code<Input value={draft.countryCode} onChange={(e) => update({ countryCode: e.target.value.toUpperCase() })} maxLength={2} className={fieldClass} /></label>
           <label className="sm:col-span-2 text-sm font-medium">Notes<Textarea value={draft.notes} onChange={(e) => update({ notes: e.target.value })} rows={4} className={textAreaClass} /></label>
-          <label className="sm:col-span-2 flex min-h-11 items-center gap-2 text-sm font-medium"><Input type="checkbox" checked={draft.isConfirmed} onChange={(e) => update({ isConfirmed: e.target.checked })} />Confirmed</label>
+          <label className="sm:col-span-2 flex min-h-11 items-center gap-2 text-sm font-medium"><Checkbox checked={draft.isConfirmed} onCheckedChange={(checked) => update({ isConfirmed: checked === true })} />Confirmed</label>
           {error && <p role="alert" className="sm:col-span-2 text-sm text-red-600">{error}</p>}
         </form>
         <SheetFooter className="border-t border-border sm:flex-row sm:justify-end"><Button type="button" onClick={() => onOpenChange(false)} variant="outline" className="h-10 px-4">Cancel</Button><Button type="submit" form="event-form" disabled={submitting} className="h-10 px-4">{submitting ? (initialEvent ? "Saving…" : "Creating…") : initialEvent ? "Save event" : "Create event"}</Button></SheetFooter>

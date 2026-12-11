@@ -192,7 +192,7 @@ export default function BudgetDepartment({ workspaceId = "default", projects, ar
               } catch {
                 /* ignore — the selection still applies without URL sync */
               }
-            }} className="h-11 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm">
+            }} className="h-11 w-full min-w-0">
               {projectList.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
             </NativeSelect>
           </div>

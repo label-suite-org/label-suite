@@ -425,6 +425,12 @@ Don't:
   its `variant`; the default variant's primary fill and compact height leak
   through wherever the classes do not replace them
   (*checked*: `button-implicit-variant`).
+- Build a checkbox from `Input type="checkbox"`; `Input` frames it with the
+  text-field border and full width. Use `Checkbox`
+  (*checked*: `input-checkbox`).
+- Frame or pad a `NativeSelect` from the call site: the component owns its
+  border, background, height and focus ring. Pass width and offset classes, or
+  `bare` for a chrome-free select in a row.
 - Nest cards in cards, or put a second hero or artwork above a record's tabs.
 
 ## Evidence and truth
