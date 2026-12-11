@@ -99,6 +99,12 @@ async function renderImport(latestImports = [] as Array<Record<string, unknown>>
   return { container, root };
 }
 
+function acknowledgementControl(container: HTMLElement): HTMLElement {
+  const control = container.querySelector<HTMLElement>('[role="checkbox"]');
+  if (!control) throw new Error("Missing unmatched-rows acknowledgement");
+  return control;
+}
+
 function controlByLabel<T extends HTMLInputElement | HTMLButtonElement>(container: HTMLElement, label: string): T {
   const labels = [...container.querySelectorAll("label")];
   const matched = labels.find((item) => item.textContent?.trim() === label);
@@ -301,13 +307,10 @@ describe("SisenseTrackSnapshotImport", () => {
     const { container, root } = await renderImport();
     try {
       await previewCompleteForm(container);
-      const acknowledgement = controlByLabel<HTMLInputElement>(
-        container,
-        "Include 1 unmatched source row in this snapshot",
-      );
-      expect(acknowledgement.type).toBe("checkbox");
-      expect(acknowledgement.checked).toBe(false);
-      expect(acknowledgement.required).toBe(true);
+      const acknowledgement = acknowledgementControl(container);
+      expect(acknowledgement.getAttribute("role")).toBe("checkbox");
+      expect(acknowledgement.getAttribute("aria-checked")).toBe("false");
+      expect(acknowledgement.getAttribute("data-required")).toBe("");
       expect(acknowledgement.getAttribute("aria-required")).toBe("true");
       const descriptionId = acknowledgement.getAttribute("aria-describedby");
       expect(descriptionId).toBeTruthy();
@@ -365,12 +368,9 @@ describe("SisenseTrackSnapshotImport", () => {
     const { container, root } = await renderImport();
     try {
       await previewCompleteForm(container);
-      const acknowledgement = controlByLabel<HTMLInputElement>(
-        container,
-        "Include 1 unmatched source row in this snapshot",
-      );
+      const acknowledgement = acknowledgementControl(container);
       await act(async () => acknowledgement.click());
-      expect(acknowledgement.checked).toBe(true);
+      expect(acknowledgement.getAttribute("aria-checked")).toBe("true");
 
       await setSelect(container, "Aggregation", "Weekly");
       expect(container.querySelector("input[type='checkbox']")).toBeNull();

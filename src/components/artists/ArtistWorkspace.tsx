@@ -19,6 +19,7 @@ import type { Artist, ArtistFocusField, ContactOption } from "./ArtistForm";
 import { normalizeReviewedRichText } from "../../lib/reviewed-rich-text";
 import { useWorkspaceTab } from "../../hooks/use-workspace-tab";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
@@ -801,11 +802,9 @@ function ArtistAssetUploader({ artist, releases }: { artist: ArtistDetail; relea
           />
         </label>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Input
-            type="checkbox"
+          <Checkbox
             checked={useAsPrimary}
-            onChange={(event) => setUseAsPrimary(event.target.checked)}
-            className="h-4 w-4 rounded border-input"
+            onCheckedChange={(checked) => setUseAsPrimary(checked === true)}
           />
           Use as primary artist image
         </label>

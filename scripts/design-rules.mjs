@@ -11,19 +11,19 @@ export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
 const LOCAL_CONFIRM = /\b(?:function\s+confirm\b|(?:const|let|var)\s+(?:confirm\b|\[\s*confirm\b|\{[^}]*\bconfirm\s*[,}]))/;
 
 /**
- * Each `<Button …>` opening tag: its top-level attribute text (braces and strings removed), the source of its
+ * Each `<Tag …>` opening tag: its top-level attribute text (braces and strings removed), the source of its
  * `className` value, and whether it spreads props. Strings, template literals and comments inside braces are skipped whole.
  */
-function buttonTags(source) {
+function jsxTags(source, name) {
   const tags = [];
-  for (const { index } of source.matchAll(/<Button\b/g)) {
+  for (const { index } of source.matchAll(new RegExp(`<${name}\\b`, "g"))) {
     let depth = 0;
     let quote = "";
     let attrs = "";
     let className = "";
     let capturing = false;
     let spread = false;
-    for (let i = index + 7; i < source.length; i++) {
+    for (let i = index + 1 + name.length; i < source.length; i++) {
       const start = i;
       const char = source[i];
       const opensValue = depth === 0 && /(?:^|\s)className=$/.test(attrs);
@@ -46,7 +46,7 @@ function buttonTags(source) {
         depth++;
       } else if (char === "}") depth--;
       else if (char === ">" && depth === 0) {
-        tags.push({ attrs, className, spread });
+        tags.push({ attrs, className, spread, raw: source.slice(index, i + 1) });
         break;
       } else if (depth === 0) attrs += char;
       if (capturing) {
@@ -64,6 +64,16 @@ const COLOUR_CLASS =
 
 // Multi-line row layout, which the default variant's fixed height and nowrap clamp.
 const ROW_LAYOUT = /(?<![\w-])(?:[\w-]+:)*(?:h-auto|whitespace-normal|text-left|flex-col|grid)(?![\w-])/;
+
+/** A literal class list, following a `className={constant}` to the constant declared in the same file. */
+function classText(source, className) {
+  const identifier = /^\{\s*([A-Za-z_$][\w$]*)\s*\}$/.exec(className);
+  if (!identifier) return className;
+  const declared = new RegExp(
+    "(?:const|let|var)\\s+" + identifier[1] + "\\s*=\\s*[\"'`]([^\"'`]*)[\"'`]",
+  ).exec(source);
+  return declared ? declared[1] : "";
+}
 
 // UI rules scan these roots; a rule with `roots` scans those instead.
 const UI_ROOTS = ["src/components", "src/pages", "src/layouts"];
@@ -106,11 +116,32 @@ export const RULES = {
     // The default variant is the filled primary action at a fixed compact height; colour classes on top of it
     // leak bg-primary wherever they do not replace it (a quiet row turns into a blue bar).
     count: (source) =>
-      buttonTags(source).filter(
+      jsxTags(source, "Button").filter(
         ({ attrs, className, spread }) =>
-          !spread && !/(?:^|\s)variant=/.test(attrs) && (COLOUR_CLASS.test(className) || ROW_LAYOUT.test(className)),
+          !spread &&
+          !/(?:^|\s)variant=/.test(attrs) &&
+          (COLOUR_CLASS.test(classText(source, className)) || ROW_LAYOUT.test(classText(source, className))),
       ).length,
     fix: "Give the Button the variant it looks like (outline, secondary, ghost, destructive, link) instead of restyling the default one.",
+  },
+  "input-checkbox": {
+    // Input paints a text-field frame (h-8, border, full width) around whatever type it is given.
+    count: (source) => jsxTags(source, "Input").filter(({ raw }) => /\btype="checkbox"/.test(raw)).length,
+    fix: "Use the Checkbox component; Input frames a checkbox like a text field.",
+  },
+  "native-select-restyle": {
+    // The wrapper already draws the frame; colour, padding or size classes from the call site land on it as a second box.
+    count: (source) =>
+      jsxTags(source, "NativeSelect").filter(({ attrs, className }) => {
+        if (/(?:^|\s)bare(?:\s|$)/.test(attrs)) return false;
+        const classes = classText(source, className);
+        // A child-selector height hack fights the wrapper's own height; padding, colour and size restyle its box.
+        return (
+          /\[&>select\]|\[&_select\]/.test(classes) ||
+          /(?:^|\s)(?:border|bg-|rounded|p[xytrbl]?-|text-sm\b|focus:|outline)/.test(classes)
+        );
+      }).length,
+    fix: "NativeSelect draws its own frame; pass width and offset classes, or bare for a select without chrome.",
   },
 };
 

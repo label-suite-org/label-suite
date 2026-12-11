@@ -178,7 +178,7 @@ export function CampaignForm({
           <NativeSelect
             value={campaignType}
             onChange={(e) => setCampaignType(e.target.value)}
-            className={fieldClass}
+            className="w-full"
           >
             <option value="">— Select —</option>
             <option value="digital">Digital</option>
@@ -195,7 +195,7 @@ export function CampaignForm({
           <NativeSelect
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className={fieldClass}
+            className="w-full"
           >
             <option value="planning">Planning</option>
             <option value="active">Active</option>
@@ -212,7 +212,7 @@ export function CampaignForm({
             required
             value={linkedReleaseId}
             onChange={(e) => setLinkedReleaseId(e.target.value)}
-            className={fieldClass}
+            className="w-full"
           >
             <option value="">— Select —</option>
             {(releases || []).map((r) => (
@@ -228,7 +228,7 @@ export function CampaignForm({
             required
             value={linkedArtistId}
             onChange={(e) => setLinkedArtistId(e.target.value)}
-            className={fieldClass}
+            className="w-full"
           >
             <option value="">— Select —</option>
             {(artists || []).map((a) => (
@@ -273,7 +273,7 @@ export function CampaignForm({
           <NativeSelect
             value={mainPlatform}
             onChange={(e) => setMainPlatform(e.target.value)}
-            className={fieldClass}
+            className="w-full"
           >
             <option value="">— Select —</option>
             <option value="Spotify">Spotify</option>

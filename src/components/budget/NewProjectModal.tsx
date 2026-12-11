@@ -100,7 +100,7 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
               <NativeSelect
                 value={artistId}
                 onChange={(e) => setArtistId(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm"
+                className="w-full"
               >
                 <option value="">— none —</option>
                 {artistOptions.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -110,7 +110,7 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
               <NativeSelect
                 value={releaseId}
                 onChange={(e) => setReleaseId(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm"
+                className="w-full"
               >
                 <option value="">— none —</option>
                 {releaseOptions.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
@@ -122,7 +122,7 @@ export default function NewProjectModal({ onClose, onCreated, artistOptions, rel
               <NativeSelect
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm"
+                className="w-full"
               >
                 <option>USD</option>
                 <option>DKK</option>

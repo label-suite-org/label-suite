@@ -254,7 +254,7 @@ export function RadioPluggingCockpit({
               placeholder="Filter available stations…"
               className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
             />
-            <NativeSelect value={stationId} onChange={(e) => setStationId(e.target.value)} className="rounded-lg border border-input bg-background px-3 py-2 text-sm">
+            <NativeSelect value={stationId} onChange={(e) => setStationId(e.target.value)}>
               <option value="">Add station…</option>
               {availableStations.map((station) => (
                 <option key={station.id} value={station.id}>
@@ -295,18 +295,14 @@ export function RadioPluggingCockpit({
                 {canMutate ? <><NativeSelect
                   value={station.status || "selected"}
                   onChange={(e) => updateStation(station.id, { status: e.target.value })}
-                  disabled={savingId === station.id}
-                  className="rounded-lg border border-input bg-background px-2 py-2 text-sm"
-                >
+                  disabled={savingId === station.id}>
                   {STATUSES.map((status) => <option key={status} value={status}>{STATUS_META[status].label}</option>)}
                 </NativeSelect>
 
                 <NativeSelect
                   value={station.priority || "medium"}
                   onChange={(e) => updateStation(station.id, { priority: e.target.value })}
-                  disabled={savingId === station.id}
-                  className="rounded-lg border border-input bg-background px-2 py-2 text-sm"
-                >
+                  disabled={savingId === station.id}>
                   {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
                 </NativeSelect>
 

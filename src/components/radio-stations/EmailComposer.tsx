@@ -324,7 +324,7 @@ export function EmailComposer({
               <NativeSelect
                 value={selectedTemplateId}
                 onChange={(e) => selectTemplate(e.target.value)}
-                className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+                className="w-full"
               >
                 <option value="">— Blank (compose from scratch) —</option>
                 {templates.map((t) => (
@@ -409,7 +409,7 @@ export function EmailComposer({
               <NativeSelect
                 value={campaignId}
                 onChange={(e) => setCampaignId(e.target.value)}
-                className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+                className="w-full"
               >
                 <option value="">— None —</option>
                 {campaigns.map((c) => (

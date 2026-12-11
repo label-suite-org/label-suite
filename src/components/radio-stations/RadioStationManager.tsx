@@ -5,6 +5,7 @@ import { AlertTriangle, Globe, Mail, Phone } from "lucide-react";
 import { RadioStationForm, type RadioStation } from "./RadioStationForm";
 import { EmailComposer } from "./EmailComposer";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -276,12 +277,11 @@ export function RadioStationManager({
                     >
                       {/* Checkbox + content */}
                       <div className="flex items-start gap-2 min-w-0 flex-1">
-                        {canMutate && <Input
-                          type="checkbox"
+                        {canMutate && <Checkbox
                           aria-label={`Select ${s.name}`}
                           checked={isSelected}
-                          onChange={() => toggleSelect(s.id)}
-                          className="mt-1 w-4 h-4 rounded border-input text-primary focus:ring-2 focus:ring-ring cursor-pointer shrink-0"
+                          onCheckedChange={() => toggleSelect(s.id)}
+                          className="mt-1 shrink-0"
                         />}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">

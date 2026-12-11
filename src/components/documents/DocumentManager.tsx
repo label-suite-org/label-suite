@@ -169,15 +169,13 @@ export function DocumentManager({
         />
         <NativeSelect aria-label="Document status"
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
-        >
+          onChange={(e) => setFilterStatus(e.target.value)}>
           <option value="all">All statuses</option>
           {Object.keys(STATUS_STYLES).map((value) => (
             <option key={value} value={value}>{value}</option>
           ))}
         </NativeSelect>
-        <NativeSelect value={filterAttention} onChange={(e) => setFilterAttention(e.target.value as ResourceAttentionFilter)} aria-label="Ownership and evidence state" className="px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+        <NativeSelect value={filterAttention} onChange={(e) => setFilterAttention(e.target.value as ResourceAttentionFilter)} aria-label="Ownership and evidence state">
           <option value="all">All ownership states</option>
           <option value="needs_attention">Needs attention</option>
           <option value="orphaned">No owner</option>

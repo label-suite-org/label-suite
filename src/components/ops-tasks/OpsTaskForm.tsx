@@ -137,7 +137,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-status`} className="block text-sm font-medium text-foreground mb-1">Status</label>
           <NativeSelect id={`${formId}-status`} value={status} onChange={(e) => setStatus(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="todo">To Do</option>
             <option value="in_progress">In Progress</option>
             <option value="done">Done</option>
@@ -147,7 +147,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-priority`} className="block text-sm font-medium text-foreground mb-1">Priority</label>
           <NativeSelect id={`${formId}-priority`} value={priority} onChange={(e) => setPriority(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="P0">P0 — Critical</option>
             <option value="P1">P1 — High</option>
             <option value="P2">P2 — Normal</option>
@@ -159,7 +159,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-owner-contact`} className="block text-sm font-medium text-foreground mb-1">Owner Contact</label>
           <NativeSelect id={`${formId}-owner-contact`} value={ownerContactId} onChange={(e) => setOwnerContactId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
           </NativeSelect>
@@ -180,7 +180,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-linked-artist`} className="block text-sm font-medium text-foreground mb-1">Linked Artist</label>
           <NativeSelect id={`${formId}-linked-artist`} value={artistId} onChange={(e) => setArtistId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {artists.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </NativeSelect>
@@ -188,7 +188,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-linked-release`} className="block text-sm font-medium text-foreground mb-1">Linked Release</label>
           <NativeSelect id={`${formId}-linked-release`} value={releaseId} onChange={(e) => setReleaseId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {releases.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
           </NativeSelect>
@@ -198,7 +198,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-linked-campaign`} className="block text-sm font-medium text-foreground mb-1">Linked Campaign</label>
           <NativeSelect id={`${formId}-linked-campaign`} value={campaignId} onChange={(e) => setCampaignId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {campaigns.map((campaign) => <option key={campaign.id} value={campaign.id}>{campaign.name}</option>)}
           </NativeSelect>
@@ -206,7 +206,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-linked-contact`} className="block text-sm font-medium text-foreground mb-1">Linked Contact</label>
           <NativeSelect id={`${formId}-linked-contact`} value={contactId} onChange={(e) => setContactId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
           </NativeSelect>
@@ -214,7 +214,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-budget-project`} className="block text-sm font-medium text-foreground mb-1">Budget Project</label>
           <NativeSelect id={`${formId}-budget-project`} value={projectId} onChange={(e) => setProjectId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
           </NativeSelect>
@@ -222,7 +222,7 @@ export function OpsTaskForm({
         <div>
           <label htmlFor={`${formId}-event`} className="block text-sm font-medium text-foreground mb-1">Event</label>
           <NativeSelect id={`${formId}-event`} value={eventId} onChange={(e) => setEventId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-background">
+            className="w-full">
             <option value="">— None —</option>
             {events.map((event) => { const shown = event.start_date ? formatUtcDate(event.start_date) : null; return <option key={event.id} value={event.id}>{shown ? `${event.title} (${shown})` : event.title}</option>; })}
           </NativeSelect>

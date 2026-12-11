@@ -129,7 +129,7 @@ export function MediaAssetForm({
 
       <div>
         <label htmlFor={`${formId}-project`} className="block text-sm font-medium text-foreground mb-1">Project</label>
-        <NativeSelect id={`${formId}-project`} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background">
+        <NativeSelect id={`${formId}-project`} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full">
           <option value="">— None —</option>
           {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
         </NativeSelect>
@@ -141,7 +141,7 @@ export function MediaAssetForm({
           <NativeSelect id={`${formId}-asset-type`}
             value={assetType}
             onChange={(e) => setAssetType(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             {ASSET_TYPES.map((value) => (
               <option key={value} value={value}>{value.replace(/_/g, " ")}</option>
@@ -165,7 +165,7 @@ export function MediaAssetForm({
           <NativeSelect id={`${formId}-linked-artist`}
             value={linkedArtistId}
             onChange={(e) => setLinkedArtistId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— None —</option>
             {artists.map((artist) => (
@@ -178,7 +178,7 @@ export function MediaAssetForm({
           <NativeSelect id={`${formId}-linked-release`}
             value={linkedReleaseId}
             onChange={(e) => setLinkedReleaseId(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             <option value="">— None —</option>
             {releases.map((release) => (
@@ -194,7 +194,7 @@ export function MediaAssetForm({
           <NativeSelect id={`${formId}-approval-status`}
             value={approvalStatus}
             onChange={(e) => setApprovalStatus(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             {APPROVAL_STATUSES.map((value) => (
               <option key={value} value={value}>{value.replace(/_/g, " ")}</option>
@@ -206,7 +206,7 @@ export function MediaAssetForm({
           <NativeSelect id={`${formId}-delivery-status`}
             value={deliveryStatus}
             onChange={(e) => setDeliveryStatus(e.target.value)}
-            className="w-full px-3 py-2 border border-input rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring bg-background"
+            className="w-full"
           >
             {DELIVERY_STATUSES.map((value) => (
               <option key={value} value={value}>{value.replace(/_/g, " ")}</option>

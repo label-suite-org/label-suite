@@ -169,7 +169,7 @@ export function FundingPlanView({
         </div>
         <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">
           <Filter className="size-4" />
-          <NativeSelect value={priority} onChange={(event) => setPriority(event.target.value)} className="bg-transparent text-foreground outline-none">
+          <NativeSelect bare value={priority} onChange={(event) => setPriority(event.target.value)}>
             <option value="all">All priorities</option>
             <option value="high">High priority</option>
             <option value="medium">Medium priority</option>
@@ -310,9 +310,9 @@ export function ApplicationsView({ applications, currentUserName = null, onCreat
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Outcome<NativeSelect value={outcome} onChange={(event) => setOutcome(event.target.value)} aria-label="Filter applications by outcome" className="bg-transparent text-foreground outline-none"><option value="all">All outcomes</option><option value="approved">Approved</option><option value="rejected">Declined</option></NativeSelect></label>
-          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Owner<NativeSelect value={owner} onChange={(event) => setOwner(event.target.value)} aria-label="Filter applications by owner" className="bg-transparent text-foreground outline-none"><option value="all">All owners</option>{owners.map((name) => <option key={name} value={name}>{name}</option>)}</NativeSelect></label>
-          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Sort by<NativeSelect value={sort} onChange={(event) => setSort(event.target.value as ApplicationSort)} aria-label="Sort applications by date" className="bg-transparent text-foreground outline-none"><option value="submitted_desc">Submitted date (newest first)</option><option value="decision_desc">Decision date (newest first)</option><option value="deadline_asc">Deadline (soonest first)</option></NativeSelect></label>
+          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Outcome<NativeSelect bare value={outcome} onChange={(event) => setOutcome(event.target.value)} aria-label="Filter applications by outcome"><option value="all">All outcomes</option><option value="approved">Approved</option><option value="rejected">Declined</option></NativeSelect></label>
+          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Owner<NativeSelect bare value={owner} onChange={(event) => setOwner(event.target.value)} aria-label="Filter applications by owner"><option value="all">All owners</option>{owners.map((name) => <option key={name} value={name}>{name}</option>)}</NativeSelect></label>
+          <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">Sort by<NativeSelect bare value={sort} onChange={(event) => setSort(event.target.value as ApplicationSort)} aria-label="Sort applications by date"><option value="submitted_desc">Submitted date (newest first)</option><option value="decision_desc">Decision date (newest first)</option><option value="deadline_asc">Deadline (soonest first)</option></NativeSelect></label>
           <div className="inline-flex border border-border bg-muted/30 p-1" role="group" aria-label="Applications display">
             {(["table", "board"] as const).map((mode) => (
               <Button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)} variant={view === mode ? "outline" : "ghost"} className="h-11 px-3 capitalize sm:h-8">{mode}</Button>
@@ -392,7 +392,7 @@ export function GrantsCatalogView({ initialGrantId = null, grants, applications,
     <section className="space-y-4" aria-labelledby="grants-catalog-heading">
       <div className="flex flex-col gap-3 border-y border-border py-3 md:flex-row">
         <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search funder, programme, purpose, project…" className={`${inputClass} w-full pl-9`} aria-label="Search grants" /></div>
-        <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground"><Filter className="size-4" /><NativeSelect value={status} onChange={(event) => setStatus(event.target.value)} className="bg-transparent text-foreground outline-none"><option value="all">All statuses</option><option value="open">Open</option><option value="research">Research</option><option value="planned">Planned</option><option value="closed">Closed</option></NativeSelect></label>
+        <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground"><Filter className="size-4" /><NativeSelect bare value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="open">Open</option><option value="research">Research</option><option value="planned">Planned</option><option value="closed">Closed</option></NativeSelect></label>
         {onCreate && <Button type="button" onClick={onCreate} className="h-11 gap-2 px-3 sm:h-10"><Plus className="size-4" aria-hidden="true" />New grant</Button>}
       </div>
       <h2 id="grants-catalog-heading" className="sr-only">Grant catalog</h2>
@@ -467,7 +467,7 @@ export function AssetsView({ assets }: { assets: GrantAssetView[] }) {
 }
 
 function AssetFilter({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: string[] }) {
-  return <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">{label}<NativeSelect value={value} onChange={(event) => onChange(event.target.value)} aria-label={`Filter assets by ${label.toLowerCase()}`} className="max-w-[150px] bg-transparent text-foreground outline-none"><option value="all">All</option>{options.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}</NativeSelect></label>;
+  return <label className="inline-flex h-10 items-center gap-2 border border-border bg-background px-3 text-sm text-muted-foreground">{label}<NativeSelect bare value={value} onChange={(event) => onChange(event.target.value)} aria-label={`Filter assets by ${label.toLowerCase()}`} className="max-w-[150px]"><option value="all">All</option>{options.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}</NativeSelect></label>;
 }
 
 export function CalendarReportingView({ events }: { events: GrantCalendarEventView[] }) {

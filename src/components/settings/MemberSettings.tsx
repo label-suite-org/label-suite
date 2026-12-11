@@ -204,7 +204,7 @@ export function MemberSettings({
                       value={pendingRole}
                       disabled={isMutating}
                       onChange={(event) => setPendingRoles((current) => ({ ...current, [member.userId]: event.target.value as typeof assignableRoles[number] }))}
-                      className="h-9 rounded-lg border border-border bg-background px-3 text-sm capitalize outline-none focus:ring-2 focus:ring-ring/30"
+                      className="h-9 capitalize"
                     >
                       {assignableRoles.map((assignableRole) => <option key={assignableRole} value={assignableRole}>{assignableRole}</option>)}
                     </NativeSelect>
@@ -232,7 +232,7 @@ export function MemberSettings({
           <CardContent>
             <form onSubmit={invite} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_auto]">
               <Input name="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="teammate@example.com" aria-label="Invite email" disabled={isMutating} />
-              <NativeSelect name="role" required value={inviteRole} onChange={(event) => setInviteRole(event.target.value as typeof inviteRole)} disabled={isMutating} aria-label="Invitation role" className="h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30">
+              <NativeSelect name="role" required value={inviteRole} onChange={(event) => setInviteRole(event.target.value as typeof inviteRole)} disabled={isMutating} aria-label="Invitation role" className="h-9">
                 <option value="">Select role</option>
                 {assignableRoles.map((assignableRole) => <option key={assignableRole} value={assignableRole}>{assignableRole}</option>)}
               </NativeSelect>

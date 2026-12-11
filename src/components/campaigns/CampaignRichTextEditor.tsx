@@ -49,7 +49,7 @@ export type CampaignRichTextEditorProps = {
 
 const EMPTY_DOCUMENT: CampaignDocument = { type: "doc", content: [{ type: "paragraph", content: [] }] };
 
-const toolbarButtonClass = "rounded border border-border bg-background px-2 py-1 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+const toolbarButtonClass = "px-2 py-1";
 
 function validationCategory(error: unknown): string {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
@@ -315,13 +315,13 @@ export function CampaignRichTextEditor({
 
       {empty && !readOnly ? (
         <div className="flex flex-wrap gap-2 rounded border border-dashed border-border p-3 text-sm" aria-label={`${label} empty editor actions`}>
-          {aiAssist ? null : <Button type="button" className={toolbarButtonClass} disabled={!aiAvailable || !onAiRequest} onClick={requestDraft}>Draft from campaign context</Button>}
-          <Button type="button" className={toolbarButtonClass} onClick={() => editor?.chain().focus(undefined, { scrollIntoView: false }).setContent(EMPTY_DOCUMENT, { emitUpdate: false }).run()}>Start blank</Button>
-          <Button type="button" className={toolbarButtonClass} onClick={() => editor?.commands.focus(undefined, { scrollIntoView: false })}>Paste existing copy</Button>
+          {aiAssist ? null : <Button type="button" variant="outline" className={toolbarButtonClass} disabled={!aiAvailable || !onAiRequest} onClick={requestDraft}>Draft from campaign context</Button>}
+          <Button type="button" variant="outline" className={toolbarButtonClass} onClick={() => editor?.chain().focus(undefined, { scrollIntoView: false }).setContent(EMPTY_DOCUMENT, { emitUpdate: false }).run()}>Start blank</Button>
+          <Button type="button" variant="outline" className={toolbarButtonClass} onClick={() => editor?.commands.focus(undefined, { scrollIntoView: false })}>Paste existing copy</Button>
         </div>
       ) : null}
 
-      {!empty && !aiAssist ? <Button type="button" className={toolbarButtonClass} disabled={readOnly || !aiAvailable || !onAiRequest} onClick={requestDraft}>Draft from campaign context</Button> : null}
+      {!empty && !aiAssist ? <Button type="button" variant="outline" className={toolbarButtonClass} disabled={readOnly || !aiAvailable || !onAiRequest} onClick={requestDraft}>Draft from campaign context</Button> : null}
       {aiAssist && editor ? <CampaignAiAssist
         campaignId={aiAssist.campaignId}
         surface={aiAssist.surface}
@@ -344,7 +344,7 @@ export function CampaignRichTextEditor({
 function ToolbarButton({ label, pressed, disabled, onClick }: { label: string; pressed?: boolean; disabled: boolean; onClick: () => void }) {
   return <Button
     type="button"
-    className={toolbarButtonClass}
+    variant="outline" className={toolbarButtonClass}
     aria-pressed={pressed}
     disabled={disabled}
     onMouseDown={(event) => event.preventDefault()}

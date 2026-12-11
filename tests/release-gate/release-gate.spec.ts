@@ -750,9 +750,9 @@ test("campaign-preview-with-zero-unconfirmed-sends", async ({ page }, testInfo) 
   await page.goto("/radio-stations", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("main")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Read-only for fundraiser")).toHaveCount(0);
-  const stationCheckbox = page.locator("input[type='checkbox']").first();
+  const stationCheckbox = page.getByRole("checkbox").first();
   await expect(stationCheckbox).toBeVisible({ timeout: 8_000 });
-  await stationCheckbox.check();
+  await stationCheckbox.click();
 
   const sendButton = page.getByRole("button", { name: /Send Email/i }).first();
   await expect(sendButton).toBeVisible({ timeout: 5_000 });

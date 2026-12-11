@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { type FormEvent } from "react";
 import { useUnsavedChangesWarning } from "../../lib/use-unsaved-changes-warning";
 
-import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 type ContentSourceOption = {
@@ -325,12 +325,10 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
             ) : (
               context.source_options.documents.map((document) => (
                 <label key={document.id} className="flex items-center gap-2 text-sm">
-                  <Input
-                    type="checkbox"
-                    className="h-4 w-4"
+                  <Checkbox
                     checked={selectedDocumentIds.includes(document.id)}
-                    onChange={(event) => {
-                      const nextChecked = event.target.checked;
+                    onCheckedChange={(checked) => {
+                      const nextChecked = checked === true;
                       setSelectedDocumentIds((current) => nextChecked
                         ? [...new Set([...current, document.id])]
                         : current.filter((id) => id !== document.id));
@@ -352,12 +350,10 @@ export default function CampaignContentManager({ campaignId, canMutate }: Campai
             ) : (
               context.source_options.media_assets.map((asset) => (
                 <label key={asset.id} className="flex items-center gap-2 text-sm">
-                  <Input
-                    type="checkbox"
-                    className="h-4 w-4"
+                  <Checkbox
                     checked={selectedMediaAssetIds.includes(asset.id)}
-                    onChange={(event) => {
-                      const nextChecked = event.target.checked;
+                    onCheckedChange={(checked) => {
+                      const nextChecked = checked === true;
                       setSelectedMediaAssetIds((current) => nextChecked
                         ? [...new Set([...current, asset.id])]
                         : current.filter((id) => id !== asset.id));

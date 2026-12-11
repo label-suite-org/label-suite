@@ -92,7 +92,7 @@ export function AddOrganizationLink({
           <NativeSelect
             value={organizationId}
             onChange={(event) => setOrganizationId(event.target.value)}
-            className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+            className="h-9 w-full"
           >
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>

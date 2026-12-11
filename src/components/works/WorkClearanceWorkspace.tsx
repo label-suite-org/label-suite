@@ -733,7 +733,8 @@ function InlineRoleRow({
             id={focusContactId}
             value={role.contact_id ?? ""}
             onChange={(event) => onPatch(role.id, { contact_id: event.target.value || null })}
-            className={`${inputClass} truncate pr-5 font-semibold`}
+            bare
+            className="w-full truncate pr-5 font-semibold"
             aria-label="Contact"
           >
             <option value="">Unassigned contact</option>
@@ -798,7 +799,8 @@ function InlineRoleRow({
         <NativeSelect
           value={role.clearance_status ?? "Unknown"}
           onChange={(event) => onPatch(role.id, { clearance_status: event.target.value })}
-          className={`${inputClass} appearance-none px-1 text-xs ${statusSelectClass(role.clearance_status || "Unknown")}`}
+          bare
+          className={`w-full min-w-0 px-1 text-xs ${statusSelectClass(role.clearance_status || "Unknown")}`}
           aria-label="Clearance status"
         >
           {["Signed", "Confirmed", "Pending", "Unknown"].map((status) => (
