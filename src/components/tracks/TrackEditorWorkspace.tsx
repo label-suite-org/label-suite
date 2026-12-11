@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type SubmitEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type SubmitEvent } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -15,6 +15,7 @@ import { TrackDeleteButton, type Track } from "./TrackActionButtons";
 import { buildTrackReadinessChecks } from "./track-readiness-ui";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,9 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
   selectedIdRef.current = selectedId;
   const dirty = useRef(false);
   const currentLocation = useRef("");
-  const [pendingSelection, setPendingSelection] = useState<{ id: string; filter?: FilterKey; url?: string } | null>(null);
+  const [pendingSelection, setPendingSelection] = useState<{ id: string; filter?: FilterKey; url?: string; close?: boolean } | null>(null);
+  const isDesktop = useDesktopInspector();
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const onDirtyChange = useCallback((value: boolean) => { dirty.current = value; }, []);
   const [confirm, dialog] = useConfirm();
   const selectTrack = useCallback((id: string) => {
@@ -116,6 +119,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
           return;
         }
         setFilter("all");
+        setInspectorOpen(true);
       }
       currentLocation.current = window.location.href;
       setFromToday(new URLSearchParams(window.location.search).get("returnTo") === "today");
@@ -131,15 +135,25 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
   useEffect(() => {
     if (!selectedTrack || !pendingTrackFocus) return;
     const timeout = window.setTimeout(() => {
+      const element = document.getElementById(trackFocusId(pendingTrackFocus));
+      // The phone inspector mounts with its sheet; the sheet's initial focus consumes the request then.
+      if (!(element instanceof HTMLElement)) {
+        if (isDesktop) setPendingTrackFocus(null);
+        return;
+      }
       setPendingTrackFocus(null);
-      const fieldId = trackFocusId(pendingTrackFocus);
-      const element = document.getElementById(fieldId);
-      if (!element || !(element instanceof HTMLElement)) return;
       element.scrollIntoView({ behavior: "smooth", block: "start" });
       element.focus();
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [selectedTrack?.id, pendingTrackFocus]);
+  }, [selectedTrack?.id, pendingTrackFocus, isDesktop]);
+
+  const sheetOpen = !isDesktop && inspectorOpen && selectedTrack !== null;
+  const requestSheetClose = (open: boolean) => {
+    if (open) return;
+    if (dirty.current) { setPendingSelection({ id: selectedIdRef.current, close: true }); return; }
+    setInspectorOpen(false);
+  };
 
   async function assignMissingIsrcs() {
     if (dirty.current && !(await confirm({ title: "Discard unsaved track changes?", description: "An in-flight save may still complete.", confirmLabel: "Discard changes", cancelLabel: "Keep editing", destructive: true }))) return;
@@ -156,34 +170,54 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
     }
   }
 
+  const discardDialog = (
+    <Dialog open={pendingSelection !== null} onOpenChange={open => { if (!open) setPendingSelection(null); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Discard unsaved track changes?</DialogTitle>
+          <DialogDescription>Keep editing to preserve your changes. An in-flight save may still complete.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setPendingSelection(null)}>Keep editing</Button>
+          <Button type="button" variant="destructive" onClick={() => {
+            if (!pendingSelection) return;
+            dirty.current = false;
+            if (pendingSelection.close) {
+              setInspectorOpen(false);
+              setPendingSelection(null);
+              return;
+            }
+            setSelectedId(pendingSelection.id);
+            if (pendingSelection.filter) setFilter(pendingSelection.filter);
+            if (pendingSelection.url) {
+              setFilter("all");
+              setInspectorOpen(true);
+              setPendingTrackFocus(parseTrackRoute(new URL(pendingSelection.url).search).focus);
+              window.history.pushState(null, "", pendingSelection.url);
+              currentLocation.current = pendingSelection.url;
+              setFromToday(new URL(pendingSelection.url).searchParams.get("returnTo") === "today");
+            }
+            setPendingSelection(null);
+          }}>Discard changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const inspector = selectedTrack && canMutate ? (
+    <TrackInspector key={selectedTrack.id} track={selectedTrack} releaseId={release.id} works={works} fromToday={fromToday} onDirtyChange={onDirtyChange} inSheet={!isDesktop} />
+  ) : selectedTrack ? (
+    <div className="rounded-lg border border-border p-6 text-sm text-muted-foreground">Track details are read-only for fundraiser.</div>
+  ) : (
+    <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
+      Add a track to start editing this release.
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {dialog}
-      <Dialog open={pendingSelection !== null} onOpenChange={open => { if (!open) setPendingSelection(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Discard unsaved track changes?</DialogTitle>
-            <DialogDescription>Keep editing to preserve your changes. An in-flight save may still complete.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setPendingSelection(null)}>Keep editing</Button>
-            <Button type="button" variant="destructive" className="text-red-700 dark:text-red-300" onClick={() => {
-              if (!pendingSelection) return;
-              dirty.current = false;
-              setSelectedId(pendingSelection.id);
-              if (pendingSelection.filter) setFilter(pendingSelection.filter);
-              if (pendingSelection.url) {
-                setFilter("all");
-                setPendingTrackFocus(parseTrackRoute(new URL(pendingSelection.url).search).focus);
-                window.history.pushState(null, "", pendingSelection.url);
-                currentLocation.current = pendingSelection.url;
-                setFromToday(new URL(pendingSelection.url).searchParams.get("returnTo") === "today");
-              }
-              setPendingSelection(null);
-            }}>Discard changes</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {!sheetOpen && discardDialog}
       {!canMutate && <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">Read-only for fundraiser</p>}
       <header className="border-b border-border pb-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -233,8 +267,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
         <section className="min-w-0" aria-label="Tracks">
-          <div className="mb-4 space-y-3">
-            <h2 className="text-lg font-semibold">Tracks</h2>
+          <div className="mb-4">
             <ToggleGroup aria-label="Filter tracks" value={[filter]} onValueChange={(values) => { if (!values[0]) return;
               const next = values[0] as FilterKey;
               const candidates = tracks.filter(track => next === "all" || (next === "ready" ? track.track_ready : next === "missing-audio" ? !track.audio_url : !track.track_ready));
@@ -254,22 +287,34 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
           <TrackTable
             tracks={filteredTracks}
             selectedId={selectedTrack?.id ?? ""}
-            onSelect={selectTrack}
+            onSelect={(id) => { if (selectTrack(id) && !isDesktop) setInspectorOpen(true); }}
           />
         </section>
 
-        <aside aria-label="Selected track editor" className="min-w-0 border-t border-border pt-6 lg:sticky lg:top-4 lg:self-start lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-          {selectedTrack && canMutate ? (
-            <TrackInspector key={selectedTrack.id} track={selectedTrack} releaseId={release.id} works={works} fromToday={fromToday} onDirtyChange={onDirtyChange} />
-          ) : selectedTrack ? (
-            <div className="rounded-lg border border-border p-6 text-sm text-muted-foreground">Track details are read-only for fundraiser.</div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-              Add a track to start editing this release.
-            </div>
-          )}
-        </aside>
+        {isDesktop ? (
+          <aside aria-label="Selected track editor" className="hidden min-w-0 lg:sticky lg:top-4 lg:block lg:self-start lg:border-l lg:border-border lg:pl-6">
+            {inspector}
+          </aside>
+        ) : !selectedTrack && inspector}
       </div>
+      {!isDesktop && selectedTrack && (
+        <Sheet open={sheetOpen} onOpenChange={requestSheetClose}>
+          <SheetContent
+            side="bottom"
+            initialFocus={() => {
+              if (!pendingTrackFocus) return true;
+              setPendingTrackFocus(null);
+              return document.getElementById(trackFocusId(pendingTrackFocus)) ?? true;
+            }}
+            finalFocus={() => document.getElementById(`track-row-${selectedIdRef.current}`) ?? true}
+            className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-t-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            {!canMutate && <SheetTitle className="pr-8 break-words text-xl font-semibold tracking-tight">{selectedTrack.title}</SheetTitle>}
+            {inspector}
+            {discardDialog}
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -298,6 +343,7 @@ function TrackTable({
           return (
             <Button
               key={track.id}
+              id={`track-row-${track.id}`}
               variant="ghost"
               type="button"
               onClick={() => onSelect(track.id)}
@@ -328,12 +374,14 @@ function TrackInspector({
   works,
   onDirtyChange,
   fromToday,
+  inSheet,
 }: {
   track: TrackRow;
   releaseId: string;
   works: Array<{ id: string; title: string; isrc: string | null }>;
   onDirtyChange: (dirty: boolean) => void;
   fromToday: boolean;
+  inSheet: boolean;
 }) {
   const [title, setTitle] = useState(track.title);
   const [position, setPosition] = useState(track.position?.toString() || "");
@@ -408,7 +456,9 @@ function TrackInspector({
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <div>
-        <h2 className="break-words text-xl font-semibold tracking-tight">{track.title}</h2>
+        {inSheet
+          ? <SheetTitle className="pr-8 break-words text-xl font-semibold tracking-tight">{track.title}</SheetTitle>
+          : <h2 className="break-words text-xl font-semibold tracking-tight">{track.title}</h2>}
         {track.track_missing && <p className="mt-2 text-sm text-muted-foreground">{track.track_missing}</p>}
       </div>
 
@@ -485,7 +535,7 @@ function TrackInspector({
             id="track-work"
             value={workId}
             onChange={(event) => setWorkId(event.target.value)}
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="w-full"
           >
             <option value="">No work linked</option>
             {works.map((work) => <option key={work.id} value={work.id}>{work.title}{work.isrc ? ` (${work.isrc})` : ""}</option>)}
@@ -530,6 +580,24 @@ function formatDate(value: string | null): string {
   const date = new Date(value.length <= 10 ? `${value}T00:00:00Z` : value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
+const DESKTOP_INSPECTOR_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktopInspector(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const query = window.matchMedia(DESKTOP_INSPECTOR_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// Matches Tailwind's `lg`: the inspector is a side column there and a bottom sheet below it.
+function useDesktopInspector(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktopInspector,
+    () => typeof window.matchMedia !== "function" || window.matchMedia(DESKTOP_INSPECTOR_QUERY).matches,
+    () => true,
+  );
 }
 
 export function parseTrackRoute(search: string): { trackId: string | null; focus: TrackFocus | null } {

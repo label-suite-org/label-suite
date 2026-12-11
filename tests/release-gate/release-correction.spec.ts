@@ -23,6 +23,16 @@ async function login(page: Page) {
   await page.getByRole("heading", { name: /Required release checks pass|Release needs attention/ }).waitFor();
 }
 
+// Below the `lg` breakpoint a `?track=` deep link opens the track inspector as a
+// modal bottom sheet; close it before using the page behind it.
+async function closeTrackSheet(page: Page) {
+  if (page.viewportSize()!.width >= 1024) return;
+  const sheet = page.locator('[data-slot="sheet-content"]');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet).toBeHidden();
+}
+
 test("correction saves one field, returns focus, and retains the Today link", async ({ page }) => {
   await login(page);
   const trigger = page.getByRole("button", { name: "Correct UPC/EAN", exact: true });
@@ -131,6 +141,7 @@ test("track audio and work corrections return to updated release readiness", asy
     await expect(page.locator("#track-work")).toHaveValue(work.id);
     await expect(page.getByRole("link", { name: "Edit work and rights", exact: true })).toHaveAttribute("href", `/works/${work.id}?release=${release.id}&track=${track.id}&returnTo=today`);
 
+    await closeTrackSheet(page);
     await page.getByRole("link", { name: "Back to release", exact: true }).click();
     await hydrated("ReleaseWorkspace");
     const evidence = page.getByRole("link", { name: "Evidence: Publishing clearance", exact: true });
@@ -154,6 +165,7 @@ test("track audio and work corrections return to updated release readiness", asy
     await hydrated("TrackEditorWorkspace");
     await expect(page).toHaveURL(new RegExp(`track=${track.id}.*returnTo=today`));
     await expect(page.getByText("1 tracks · 1 ready", { exact: true })).toBeVisible();
+    await closeTrackSheet(page);
     await page.getByRole("link", { name: "Back to release", exact: true }).click();
     await hydrated("ReleaseWorkspace");
     await expect(page.getByRole("heading", { name: "Required release checks pass", exact: true })).toBeVisible();
