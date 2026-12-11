@@ -421,10 +421,10 @@ function OverviewTab({ artist, releases, tasks, canMutate, onReadinessAction, he
     {openTasks.length > 0 && <TaskList tasks={openTasks} />}
     <Accordion>
       <AccordionItem value="profile" className="border-y border-border">
-        <AccordionTrigger>Profile details and checks <span className="ml-auto mr-3 text-muted-foreground">{health.missing.length ? `${health.missing.length} missing` : "Complete"}</span></AccordionTrigger>
+        <AccordionTrigger headingLevel={2}>Profile details and checks <span className="ml-auto mr-3 text-muted-foreground">{health.missing.length ? `${health.missing.length} missing` : "Complete"}</span></AccordionTrigger>
         <AccordionContent className="space-y-5 pt-3">
           <section className="max-w-prose">
-            <h2 className="mb-2 text-base font-semibold">Biography <span className="ml-2 text-xs text-muted-foreground" data-testid="artist-bio-state">{bioDisplay.state}</span></h2>
+            <h3 className="mb-2 text-base font-semibold">Biography <span className="ml-2 text-xs text-muted-foreground" data-testid="artist-bio-state">{bioDisplay.state}</span></h3>
             {bioDisplay.state === "missing" ? <p className="text-muted-foreground">No bio has been added yet.</p> : <RichText data-testid="artist-bio-rendered" html={bioDisplay.html} className="min-w-0 break-words text-sm leading-6 text-muted-foreground [&_a]:break-all [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5" />}
           </section>
           <ReadinessCard artist={artist} canMutate={canMutate} health={health} onReadinessAction={onReadinessAction} />
@@ -482,7 +482,7 @@ function TeamTab({ primaryContact, rights }: { primaryContact: ArtistContact | n
   return (
     <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
       <section className="space-y-4">
-        <h2 className="text-base font-semibold">Primary contact</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Primary contact</h2>
         <p className="text-sm text-muted-foreground">Who to contact about the artist. Collaborators below come from linked work credits.</p>
         {primaryContact ? (
           <div className="mt-3 space-y-2">
@@ -759,7 +759,7 @@ function ArtistAssetUploader({ artist, releases }: { artist: ArtistDetail; relea
       <div className="mb-4 space-y-2">
         <div className="flex items-center gap-2">
           <Upload className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-base font-semibold">Change artist image</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Change artist image</h2>
         </div>
         <p className="text-sm leading-5 text-muted-foreground">
           Upload a press photo or paste an image link. Leave "Use as primary artist image" checked to update the artist photo.
@@ -835,7 +835,7 @@ function ArtistAssetGallery({ artist, assets }: { artist: ArtistDetail; assets: 
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Visual kit</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Visual kit</h2>
         <span className="text-sm text-muted-foreground">{assets.length}</span>
       </div>
       <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -923,7 +923,7 @@ function ReadinessCard({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Profile readiness</h2>
+        <h3 className="text-base font-semibold">Profile readiness</h3>
         <span className="text-sm font-medium">{health.complete}%</span>
       </div>
       <div className="mt-3 space-y-2">
@@ -1018,7 +1018,7 @@ function DocumentList({ documents }: { documents: ArtistDocument[] }) {
   return (
     <section id="artist-documents-panel" tabIndex={-1} className="space-y-3 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Documents</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Documents</h2>
         <span className="text-sm text-muted-foreground">{documents.length}</span>
       </div>
       <SimpleList
