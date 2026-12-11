@@ -4,17 +4,13 @@ import { Badge } from "@/components/ui/badge";
 
 import { ReleaseDeliveryPanel } from "./ReleaseDeliveryPanel";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import {
   ArrowUpRight,
-  BarChart3,
-  CalendarDays,
   ChevronDown,
-  Disc3,
   FileAudio,
   Image as ImageIcon,
   MessageCircle,
-  Music2,
   Pause,
   Play,
   Volume2,
@@ -27,7 +23,7 @@ import { resolveFileUrl } from "../../lib/storage-client";
 import { formatUtcDate } from "../../lib/utc-format";
 import { BudgetBucketSummary, type BudgetItemWithCategory } from "../budget/BudgetBucketSummary";
 import { DspPitchForm } from "../pitches/DspPitchForm";
-import { TrackDeleteButton, TrackEditButton, type Track } from "../tracks/TrackActionButtons";
+import type { Track } from "../tracks/TrackActionButtons";
 import { ReleaseDeleteButton, ReleaseEditButton } from "./ReleaseActionButtons";
 import { ReleaseFieldCorrection } from "./ReleaseFieldCorrection";
 import type { ReleaseReadinessSnapshot } from "../../server/release-correction";
@@ -264,6 +260,7 @@ export function ReleaseWorkspace({
   const [reviewCurrentTime, setReviewCurrentTime] = useState(0);
   const [reviewDuration, setReviewDuration] = useState(0);
   const reviewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const reviewTrigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const applyLocation = () => {
@@ -522,7 +519,9 @@ export function ReleaseWorkspace({
     }
     handleFixSelect(key);
   };
-  const handleReviewSelect = (track: TrackRow | null, version: SamplyReviewState["inventory"][number]) => {
+  const handleReviewSelect = (track: TrackRow | null, version: SamplyReviewState["inventory"][number], trigger: HTMLElement) => {
+    // Keep the control that opened the dock; switching versions inside an open dock does not replace it.
+    if (!reviewSelection) reviewTrigger.current = trigger;
     setReviewAudioError("");
     setReviewWaveformRequested(false);
     setReviewSelection({ track, version });
@@ -533,6 +532,9 @@ export function ReleaseWorkspace({
     setReviewPlaying(false);
     setReviewAutoplay(false);
     setReviewSelection(null);
+    const trigger = reviewTrigger.current;
+    reviewTrigger.current = null;
+    requestAnimationFrame(() => (trigger?.isConnected ? trigger : document.getElementById("release-tab-tracks"))?.focus());
   };
   const toggleReviewPlayback = () => {
     const audio = reviewAudioRef.current;
@@ -558,6 +560,21 @@ export function ReleaseWorkspace({
     void audio.play().then(() => setReviewPlaying(true)).catch(() => setReviewPlaying(false));
   };
 
+  const correctionFix = activeFix === "cover" || activeFix === "upc" || activeFix === "date" || activeFix === "format" ? activeFix : null;
+  const correctionEditor = correctionFix && (
+    <section aria-label="Release action editor" className="border-t border-border pt-5">
+      <ReleaseFieldCorrection key={correctionFix} releaseId={release.id}
+        field={({ cover: "cover_art_url", upc: "upc_ean", date: "release_date", format: "format" } as const)[correctionFix]}
+        fallbackValue={({ cover: release.cover_art_url, upc: release.upc_ean, date: release.release_date, format: release.format })[correctionFix]}
+        inputId={releaseFocusId(correctionFix)} initial={readiness} canManage={canManage}
+        onSnapshot={acceptReadiness} onDirtyChange={onCorrectionDirty}
+        onClose={async () => { if (await selectSection(activeSection)) requestAnimationFrame(() => (correctionTrigger.current?.isConnected ? correctionTrigger.current : document.getElementById(activeSection === "details" ? `release-correct-${correctionFix}` : "release-tab-overview"))?.focus()); }} />
+    </section>
+  );
+  const manageTracksHref = `/releases/${release.id}/tracks${fromToday ? "?returnTo=today" : ""}`;
+  const missingCheckCount = readiness?.readiness.missing.length ?? 0;
+  const samplyInventory = samplyReview?.inventory ?? [];
+
   return (
     <div className={cn("min-w-0 space-y-6", reviewSelection && "pb-44 md:pb-24")}>
       {dialog}
@@ -580,112 +597,120 @@ export function ReleaseWorkspace({
           <ReleaseTracklist releaseId={release.id} tracks={tracks} fromToday={fromToday} />
         </section>
       )}
+      {activeSection === "overview" && correctionEditor}
 
-      {activeSection === "details" && <div id="release-details" className="scroll-mt-16"><ReleaseOperationsBrief brief={operationsBrief} onAction={handleBriefAction} /></div>}
-
-      {activeSection === "details" && (
-        <Accordion><AccordionItem value="evidence" className="border-y border-border"><AccordionTrigger>Record evidence</AccordionTrigger><AccordionContent><ReleaseAuthorityPanel release={release} tracks={tracks} works={works} /></AccordionContent></AccordionItem></Accordion>
-      )}
-
-      {activeSection === "details" && <section id="release-readiness" aria-label="Required release checks" className="rounded-xl border border-border bg-card p-4 space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">{readiness ? readiness.readiness.isReady ? "Required release checks pass" : "Release needs attention" : "Required checks have not been refreshed"}</h2>
-        <p className="text-sm text-muted-foreground">Required metadata, track audio, and rights checks.</p>
-        {readiness && <ul className="list-disc pl-5 text-sm">{readiness.readiness.missing.map((missing, index) => <li key={`${index}-${missing}`}>{missing}</li>)}</ul>}
-        <div className="flex flex-wrap gap-2">
-          {(["cover", "upc", "date", "format"] as const).map(key => <Button id={`release-correct-${key}`} key={key} type="button" variant="outline" onClick={() => selectSection("details", key)}>{canManage ? "Correct" : "Inspect"} {key === "upc" ? "UPC/EAN" : key === "cover" ? "cover art" : key}</Button>)}
-          <Button type="button" variant="outline" onClick={() => selectSection("tracks")}>Review track evidence</Button>
-          <a href={`/releases/${release.id}/tracks${fromToday ? "?returnTo=today" : ""}`} className={buttonVariants({ variant: "ghost" })}>Manage tracks</a>
-          {fromToday && <a className="self-center underline" href="/today">Back to Today</a>}
-        </div>
-      </section>}
-
-      {activeFix && (["cover", "upc", "date", "format"] as string[]).includes(activeFix) && (
-        <section className="rounded-xl border border-border bg-card p-4 sm:p-5" aria-label="Release action editor">
-          <ReleaseFieldCorrection key={activeFix} releaseId={release.id}
-            field={({ cover: "cover_art_url", upc: "upc_ean", date: "release_date", format: "format" } as const)[activeFix as ReleaseOverviewFixFocus]}
-            fallbackValue={({ cover: release.cover_art_url, upc: release.upc_ean, date: release.release_date, format: release.format })[activeFix as ReleaseOverviewFixFocus]}
-            inputId={releaseFocusId(activeFix as ReleaseOverviewFixFocus)} initial={readiness} canManage={canManage}
-            onSnapshot={acceptReadiness} onDirtyChange={onCorrectionDirty}
-            onClose={async () => { if (await selectSection(activeSection)) requestAnimationFrame(() => (correctionTrigger.current?.isConnected ? correctionTrigger.current : document.getElementById(activeSection === "details" ? `release-correct-${activeFix}` : "release-tab-overview"))?.focus()); }} />
+      {activeSection === "details" && <>
+        <div id="release-details" className="scroll-mt-16"><ReleaseOperationsBrief brief={operationsBrief} onAction={handleBriefAction} /></div>
+        <section id="release-readiness" aria-labelledby="release-readiness-heading" className="scroll-mt-16 space-y-4 border-t border-border pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <h2 id="release-readiness-heading" className="text-lg font-semibold tracking-tight">{readiness ? readiness.readiness.isReady ? "Required release checks pass" : "Release needs attention" : "Required checks have not been refreshed"}</h2>
+              <p className="text-sm text-muted-foreground">{!readiness
+                ? "Required metadata, track audio, and rights checks are unavailable. Open a field to compare the latest record."
+                : readiness.readiness.isReady
+                  ? "Required metadata, track audio, and rights checks pass."
+                  : `${missingCheckCount} required check${missingCheckCount === 1 ? " needs" : "s need"} attention. The operations brief above lists each one with its next action.`}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href={manageTracksHref} className={SECTION_LINK}>Manage tracks</a>
+              {fromToday && <a className="text-sm underline underline-offset-4" href="/today">Back to Today</a>}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(["cover", "upc", "date", "format"] as const).map(key => <Button id={`release-correct-${key}`} key={key} type="button" variant="outline" aria-pressed={correctionFix === key} onClick={() => selectSection("details", key)}>{canManage ? "Correct" : "Inspect"} {key === "upc" ? "UPC/EAN" : key === "cover" ? "cover art" : key}</Button>)}
+            <Button type="button" variant="outline" onClick={() => selectSection("tracks")}>Review track evidence</Button>
+          </div>
+          {correctionEditor}
         </section>
-      )}
+        <Accordion className="border-y border-border"><AccordionItem value="evidence"><AccordionTrigger>Record evidence</AccordionTrigger><AccordionContent><ReleaseAuthorityPanel release={release} tracks={tracks} works={works} /></AccordionContent></AccordionItem></Accordion>
+        <div className="flex justify-end"><ReleaseDeleteButton release={release} /></div>
+      </>}
 
-      <section className="space-y-4" aria-label="Release workspace content">
-        {activeSection === "details" && <div className="flex justify-end"><ReleaseDeleteButton release={release} /></div>}
+      {activeSection === "timeline" && <div id="release-timeline" className="scroll-mt-4">
+        <ReleaseTimeline releaseId={release.id} canManage={canManage} timeline={timeline} initialTaskId={new URLSearchParams(routeSearch).get("task")} returnToToday={fromToday} onDirtyChange={onScheduleDirty} timeZone={timeZone} />
+      </div>}
 
-        {activeSection === "timeline" && <div id="release-timeline" className="scroll-mt-4">
-          <ReleaseTimeline releaseId={release.id} canManage={canManage} timeline={timeline} initialTaskId={new URLSearchParams(routeSearch).get("task")} returnToToday={fromToday} onDirtyChange={onScheduleDirty} timeZone={timeZone} />
-        </div>}
-
-        {activeSection === "tracks" && <div id="release-tracks" className="scroll-mt-16"><Panel
-          title="Tracklist"
-          action={<a href={`/releases/${release.id}/tracks${fromToday ? "?returnTo=today" : ""}`} className="text-xs font-medium text-muted-foreground hover:text-foreground">Manage tracks</a>}
-        >
-          <div className="space-y-3">
-            <Accordion><AccordionItem value="audio-review" className="border-y border-border"><AccordionTrigger>Audio review & Samply setup</AccordionTrigger><AccordionContent>            <SamplyReviewPanel
-              releaseId={release.id}
-              canManage={canManage}
-              review={samplyReview}
-              onUpdate={setSamplyReview}
-            />
-</AccordionContent></AccordionItem></Accordion>
-            <TrackTable
-              tracks={tracks}
-              works={works}
-              samplyInventory={samplyReview?.inventory ?? []}
-              activeRemoteBoxId={reviewSelection?.version.remoteBoxId ?? null}
-              onReviewSelect={handleReviewSelect}
-            />
-            {Boolean(samplyReview?.inventory.length) && (
-              <Accordion><AccordionItem value="samply-recordings" className="border-y border-border">
-                <AccordionTrigger>Samply recordings ({samplyReview!.inventory.length})</AccordionTrigger>
+      {activeSection === "tracks" && (
+        <section id="release-tracks" aria-labelledby="release-tracks-heading" className="scroll-mt-16 space-y-4">
+          <SectionHeader id="release-tracks-heading" title="Track audio and rights" count={tracks.length}>
+            <a href={manageTracksHref} className={SECTION_LINK}>Manage tracks</a>
+          </SectionHeader>
+          <TrackTable
+            releaseId={release.id}
+            fromToday={fromToday}
+            tracks={tracks}
+            samplyInventory={samplyInventory}
+            activeRemoteBoxId={reviewSelection?.version.remoteBoxId ?? null}
+            onReviewSelect={handleReviewSelect}
+          />
+          <Accordion className="border-y border-border">
+            {samplyInventory.length > 0 && (
+              <AccordionItem value="samply-recordings">
+                <AccordionTrigger>Samply recordings ({samplyInventory.length})</AccordionTrigger>
                 <AccordionContent>
-                  <p className="mb-3 text-sm text-muted-foreground">Listen to any version before choosing recordings for the catalogue.</p>
-                  <div className="max-h-96 divide-y divide-border overflow-y-auto">
-                    {samplyReview!.inventory.map((version) => (
-                      <div key={version.remoteBoxId} className="flex items-center gap-3 py-2">
+                  <p className="text-sm text-muted-foreground">Listen to any version before choosing recordings for the catalogue.</p>
+                  <ol className="max-h-96 divide-y divide-border overflow-y-auto border-y border-border">
+                    {samplyInventory.map((version) => (
+                      <li key={version.remoteBoxId} className="flex items-center gap-3 px-2 py-2">
                         <Button variant="outline" size="icon" aria-label={`Play ${version.fileName}`} disabled={!version.audioUrl}
-                          onClick={() => handleReviewSelect(tracks.find(track => track.id === version.trackId || track.audio_url === version.audioUrl) ?? null, version)}>
+                          onClick={(event) => handleReviewSelect(tracks.find(track => track.id === version.trackId || track.audio_url === version.audioUrl) ?? null, version, event.currentTarget)}>
                           <Play className="size-4" />
                         </Button>
                         <div className="min-w-0">
                           <p className="break-words text-sm font-medium">{version.fileName}</p>
                           <p className="text-xs text-muted-foreground">{version.trackTitle ?? "Samply recording"}</p>
                         </div>
-                      </div>
+                      </li>
                     ))}
-                  </div>
+                  </ol>
                 </AccordionContent>
-              </AccordionItem></Accordion>
+              </AccordionItem>
             )}
-          </div>
-        </Panel></div>}
+            <AccordionItem value="audio-review">
+              <AccordionTrigger>Audio review & Samply setup</AccordionTrigger>
+              <AccordionContent>
+                <SamplyReviewPanel releaseId={release.id} canManage={canManage} review={samplyReview} onUpdate={setSamplyReview} />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </section>
+      )}
 
-        {activeSection === "campaigns" && <div id="release-campaigns" className="scroll-mt-16"><ReleaseCampaignsPanel campaigns={campaigns} /></div>}
+      {activeSection === "campaigns" && <ReleaseCampaignsPanel campaigns={campaigns} />}
 
-        {activeSection === "budget" && <div id="release-budget" className="grid scroll-mt-16 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Panel title="Budget" action={<a href="/budget" className="text-xs font-medium text-muted-foreground hover:text-foreground">Open budgets</a>}>
+      {activeSection === "budget" && (
+        <div id="release-budget" className="scroll-mt-16 space-y-10">
+          <section aria-labelledby="release-budget-heading" className="space-y-4">
+            <SectionHeader id="release-budget-heading" title="Spend plan">
+              <a href="/budget" className={SECTION_LINK}>Open budgets</a>
+            </SectionHeader>
             <BudgetBucketSummary items={budgetItems} />
-          </Panel>
-          <div id="dsp-pitches" className="scroll-mt-4">
-            <Panel title="DSP pitches" action={<Button variant="outline" type="button" onClick={() => setPitchOpen(true)} className="text-xs font-medium text-muted-foreground hover:text-foreground">Add pitch</Button>}>
-              <PitchList pitches={pitches} />
-            </Panel>
-          </div>
-        </div>}
+          </section>
+          <section id="dsp-pitches" aria-labelledby="dsp-pitches-heading" className="scroll-mt-4 space-y-4">
+            <SectionHeader id="dsp-pitches-heading" title="DSP pitches" count={pitches.length}>
+              <Button variant="outline" type="button" onClick={() => setPitchOpen(true)}>Add pitch</Button>
+            </SectionHeader>
+            <PitchList pitches={pitches} />
+          </section>
+        </div>
+      )}
 
-        {activeSection === "assets" && <div id="release-assets" className="scroll-mt-16 space-y-5"><ReleaseDeliveryPanel releaseId={release.id} canManage={canManage} onOpen={()=>selectSection("assets")} onInspect={tracks=>tracks?selectSection("tracks"):selectSection("overview","upc")} timeZone={timeZone} /><ReleaseAssetsPanel documents={documents} mediaAssets={mediaAssets} /></div>}
+      {activeSection === "assets" && (
+        <div id="release-assets" className="scroll-mt-16 space-y-10">
+          <ReleaseDeliveryPanel releaseId={release.id} canManage={canManage} onOpen={() => selectSection("assets")} onInspect={tracks => tracks ? selectSection("tracks") : selectSection("overview", "upc")} timeZone={timeZone} />
+          <ReleaseAssetsPanel documents={documents} mediaAssets={mediaAssets} />
+        </div>
+      )}
 
-        {activeSection === "analytics" && <div id="performance-data" className="scroll-mt-4">
-          <Panel title="Performance data" action={<span className="text-xs text-muted-foreground">{cockpit?.dataWindow.from ? `${formatDate(cockpit.dataWindow.from)} to ${cockpit.dataWindow.to ? formatDate(cockpit.dataWindow.to) : "now"}` : "No scoped window"}</span>}>
-            <ReleaseDataPanel cockpit={cockpit} hasScopedAnalytics={hasScopedAnalytics} />
-            <div className="mt-6 space-y-3">
-              <p className="text-sm text-muted-foreground">Imported reporting history. Each chart states its own data window; historical figures do not establish current release totals.</p>
-              <ReleaseSisensePanel section={sisense} />
-            </div>
-          </Panel>
-        </div>}
-      </section>
+      {activeSection === "analytics" && (
+        <section id="performance-data" aria-labelledby="performance-data-heading" className="scroll-mt-4 space-y-6">
+          <SectionHeader id="performance-data-heading" title="Performance data">
+            <span className="text-xs text-muted-foreground">{cockpit?.dataWindow.from ? `${formatDate(cockpit.dataWindow.from)} to ${cockpit.dataWindow.to ? formatDate(cockpit.dataWindow.to) : "now"}` : "No scoped window"}</span>
+          </SectionHeader>
+          <ReleaseDataPanel cockpit={cockpit} hasScopedAnalytics={hasScopedAnalytics} />
+          <ReleaseSisensePanel section={sisense} />
+        </section>
+      )}
 
       {pitchOpen && (
         <Modal title="Add DSP pitch" onClose={() => setPitchOpen(false)}>
@@ -737,50 +762,44 @@ function ReleaseAuthorityPanel({
   const masterReadyCount = tracks.filter((track) => (track.clearance_master ?? 0) >= 1).length;
 
   return (
-    <Panel title="Record authority & sign-off evidence">
-      <div className="grid gap-3 md:grid-cols-3">
-        <EvidenceCell
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Record authority & sign-off evidence from the release, catalog, track and work records.</p>
+      <dl className="divide-y divide-border border-y border-border">
+        <EvidenceRow
           label="Canonical record chain"
-          value={`${release.catalog_number ? "Release → catalog entry" : "Release → catalog entry pending"}`}
+          value={release.catalog_number ? "Release → catalog entry" : "Release → catalog entry pending"}
           detail={`${tracks.length} track${tracks.length === 1 ? "" : "s"} · ${works.length} work${works.length === 1 ? "" : "s"}`}
-          tone={release.catalog_number ? "ready" : "warn"}
+          ready={Boolean(release.catalog_number)}
         />
-        <EvidenceCell
+        <EvidenceRow
           label="Track → work links"
           value={`${linkedTrackCount}/${tracks.length || 0} linked`}
           detail={missingWorkCount ? `${missingWorkCount} track${missingWorkCount === 1 ? "" : "s"} need an explicit work link` : "Every release track has a linked work"}
-          tone={missingWorkCount ? "warn" : "ready"}
+          ready={!missingWorkCount}
         />
-        <EvidenceCell
+        <EvidenceRow
           label="Rights readiness"
           value={`${publishingReadyCount}/${tracks.length || 0} publishing · ${masterReadyCount}/${tracks.length || 0} master`}
           detail={release.release_ready ? "Release readiness is currently true" : "Missing rights or release fields remain visible"}
-          tone={release.release_ready ? "ready" : "warn"}
+          ready={Boolean(release.release_ready)}
         />
-      </div>
-      <div className="mt-3 rounded-lg border border-dashed border-border bg-muted/20 px-3 py-2.5 text-xs text-muted-foreground">
+      </dl>
+      <p className="text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Source boundary:</span> Label Suite release, catalog, track, work, and rights fields are canonical. Airtable may be consulted as read-only reference evidence; this workspace performs no Airtable writes or destructive migration.
-      </div>
-    </Panel>
+      </p>
+    </div>
   );
 }
 
-function EvidenceCell({
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  tone: "ready" | "warn";
-}) {
+function EvidenceRow({ label, value, detail, ready }: { label: string; value: string; detail: string; ready: boolean }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/15 p-3">
-      <p className="text-xs font-medium tracking-normal text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-sm font-semibold ${tone === "ready" ? "text-success-foreground dark:text-success-foreground" : "text-warning-foreground dark:text-warning-foreground"}`}>{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+    <div className="grid gap-1 px-2 py-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-baseline sm:gap-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0">
+        <p className="break-words text-sm font-medium text-foreground">{value}</p>
+        <p className="text-xs text-muted-foreground">{detail}</p>
+      </dd>
+      <dd><Badge variant={ready ? "success" : "warning"}>{ready ? "Complete" : "Needs work"}</Badge></dd>
     </div>
   );
 }
@@ -807,6 +826,14 @@ function SamplyReviewPanel({
   const hasProject = Boolean(review?.project);
   const audioVersionCount = review?.inventory.length ?? 0;
   const syncedTrackCount = new Set(review?.inventory.map((item) => item.trackId).filter(Boolean)).size;
+  const projectSelectId = useId();
+  const projectInputId = useId();
+
+  function toggleLinkMode() {
+    const next = !linkMode;
+    setLinkMode(next);
+    if (next && !projectOptions.length) void loadProjects();
+  }
 
   async function loadProjects() {
     setProjectsLoading(true);
@@ -895,86 +922,57 @@ function SamplyReviewPanel({
     }
   }
 
+  const linkForm = (title: string, description: string) => (
+    <div className="space-y-3 border-t border-border pt-4">
+      <div>
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      </div>
+      <div className="space-y-2">
+        <label htmlFor={projectSelectId} className="block text-sm font-medium">Choose from your Samply projects</label>
+        <NativeSelect id={projectSelectId} value={selectedProjectId} onChange={(event) => setSelectedProjectId(event.target.value)} className="w-full">
+          <option value="">{projectsLoading ? "Loading..." : "Select a project..."}</option>
+          {projectOptions.map((projectOption) => (
+            <option key={projectOption.id} value={projectOption.id}>
+              {projectOption.name}
+              {projectOption.linkedReleaseTitle ? ` (linked to ${projectOption.linkedReleaseTitle})` : ""}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+      <div className="space-y-2">
+        <label htmlFor={projectInputId} className="block text-sm font-medium">Or paste a Samply project URL/id</label>
+        <Input id={projectInputId} value={manualProjectId} onChange={(event) => setManualProjectId(event.target.value)} placeholder="https://next.samply.app/p/EqiEV20qyJgYFD9n2PUq" />
+      </div>
+      <Button type="button" onClick={linkExistingProject} disabled={loading || projectsLoading}>
+        {loading ? "Linking..." : "Link Samply project"}
+      </Button>
+    </div>
+  );
+
   if (!hasProject) {
     return (
       <div className="space-y-4">
-        <div className="rounded-lg border border-dashed border-border bg-muted/20 p-5">
+        <div>
           <p className="text-sm font-medium text-foreground">No Samply release project is linked yet.</p>
           <p className="mt-1 text-sm text-muted-foreground">
             Create a Samply project for this release, or link an existing Samply project that should act as the authoritative home for artwork, tracklist, audio, versions, and review activity.
           </p>
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {canManage ? (
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={createProjectWorkspace}
-              disabled={loading}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
-            >
+            <Button type="button" onClick={createProjectWorkspace} disabled={loading}>
               {loading ? "Creating..." : "Create Samply project"}
             </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                const next = !linkMode;
-                setLinkMode(next);
-                if (next && !projectOptions.length) {
-                  void loadProjects();
-                }
-              }}
-              className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium text-foreground transition hover:bg-muted"
-            >
+            <Button type="button" variant="outline" onClick={toggleLinkMode}>
               {linkMode ? "Cancel link" : "Link existing project"}
             </Button>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">Ask an owner or operator to link a Samply project for this release.</p>
         )}
-        {canManage && linkMode && (
-          <div className="space-y-3 rounded-lg border border-border bg-background p-4">
-            <div>
-              <p className="text-sm font-medium text-foreground">Link an existing Samply project</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                This tells Label Suite which Samply project should be treated as the release’s authoritative audio workspace.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <label className="block text-xs font-medium text-muted-foreground">Choose from your Samply projects</label>
-              <NativeSelect
-                value={selectedProjectId}
-                onChange={(event) => setSelectedProjectId(event.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-              >
-                <option value="">{projectsLoading ? "Loading..." : "Select a project..."}</option>
-                {projectOptions.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                    {project.linkedReleaseTitle ? ` (linked to ${project.linkedReleaseTitle})` : ""}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-2">
-              <label className="block text-xs font-medium text-muted-foreground">Or paste a Samply project URL/id</label>
-              <Input
-                value={manualProjectId}
-                onChange={(event) => setManualProjectId(event.target.value)}
-                placeholder="https://next.samply.app/p/EqiEV20qyJgYFD9n2PUq"
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-              />
-            </div>
-            <Button
-              type="button"
-              onClick={linkExistingProject}
-              disabled={loading || projectsLoading}
-              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
-            >
-              {loading ? "Linking..." : "Link Samply project"}
-            </Button>
-          </div>
-        )}
+        {canManage && linkMode && linkForm("Link an existing Samply project", "This tells Label Suite which Samply project should be treated as the release’s authoritative audio workspace.")}
       </div>
     );
   }
@@ -983,14 +981,14 @@ function SamplyReviewPanel({
   const project = review!.project;
 
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-muted/15 px-3 py-2.5">
-      {error && <p className="text-sm text-destructive">{error}</p>}
+    <div className="space-y-3">
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success">Source: Samply</Badge>
-            <p className="truncate text-sm font-medium text-foreground">{project?.remoteProjectName || "Samply project"}</p>
+            <p className="break-words text-sm font-medium text-foreground">{project?.remoteProjectName || "Samply project"}</p>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span>{syncedTrackCount} release track{syncedTrackCount === 1 ? "" : "s"}</span>
@@ -1001,93 +999,31 @@ function SamplyReviewPanel({
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {canManage && (
-            <Button
-              type="button"
-              onClick={syncProject}
-              disabled={loading}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
-            >
+            <Button type="button" size="sm" onClick={syncProject} disabled={loading}>
               {loading ? "Syncing..." : "Sync from Samply"}
             </Button>
           )}
           {canManage && (
-            <Button
-              type="button"
-              onClick={() => {
-                const next = !linkMode;
-                setLinkMode(next);
-                if (next && !projectOptions.length) {
-                  void loadProjects();
-                }
-              }}
-              className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-muted"
-            >
+            <Button type="button" variant="outline" size="sm" onClick={toggleLinkMode}>
               {linkMode ? "Cancel relink" : "Link different project"}
             </Button>
           )}
           {player && (
-            <a
-              href={player.shareUrl || player.embedUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-muted"
-            >
+            <a href={player.shareUrl || player.embedUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "ghost", size: "sm" })}>
               Open link
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <ArrowUpRight />
             </a>
           )}
         </div>
       </div>
 
       {!audioVersionCount && (
-        <p className="rounded-md border border-warning-foreground/25 bg-warning/10 p-3 text-sm text-warning-foreground dark:text-warning-foreground">
+        <p className="rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
           The project is linked, but Label Suite has not pulled the Samply file inventory yet. Run sync to ingest cover art, tracklist, and stable audio links.
         </p>
       )}
 
-      {canManage && linkMode && (
-        <div className="space-y-3 rounded-lg border border-border bg-background p-3">
-          <div>
-            <p className="text-sm font-medium text-foreground">Relink to a different Samply project</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Use this if the release should follow a different Samply project as its authoritative audio/review workspace.
-            </p>
-          </div>
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-muted-foreground">Choose from your Samply projects</label>
-            <NativeSelect
-              value={selectedProjectId}
-              onChange={(event) => setSelectedProjectId(event.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="">{projectsLoading ? "Loading..." : "Select a project..."}</option>
-              {projectOptions.map((projectOption) => (
-                <option key={projectOption.id} value={projectOption.id}>
-                  {projectOption.name}
-                  {projectOption.linkedReleaseTitle ? ` (linked to ${projectOption.linkedReleaseTitle})` : ""}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-muted-foreground">Or paste a Samply project URL/id</label>
-            <Input
-              value={manualProjectId}
-              onChange={(event) => setManualProjectId(event.target.value)}
-              placeholder="https://next.samply.app/p/EqiEV20qyJgYFD9n2PUq"
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-          <Button
-            type="button"
-            onClick={linkExistingProject}
-            disabled={loading || projectsLoading}
-            className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
-          >
-            {loading ? "Linking..." : "Link Samply project"}
-          </Button>
-        </div>
-      )}
+      {canManage && linkMode && linkForm("Relink to a different Samply project", "Use this if the release should follow a different Samply project as its authoritative audio/review workspace.")}
     </div>
   );
 }
@@ -1160,9 +1096,8 @@ export function ReleaseSectionNavigation({ releaseId, routeSearch, activeSection
           );
         })}
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" type="button" className={`h-11 shrink-0 rounded-none border-0 border-b-2 px-3 text-sm ${activeSection !== "overview" && activeSection !== "tracks" ? "border-primary text-primary" : "border-transparent text-muted-foreground"} ${RELEASE_SECTIONS.slice(4).some((section) => section.key === activeSection) ? "sm:border-primary sm:text-primary" : "sm:border-transparent sm:text-muted-foreground"}`} aria-label="More release sections" />}>
-            <span className="sm:hidden">{RELEASE_SECTIONS.slice(2).find((section) => section.key === activeSection)?.label ?? "More"}</span>
-            <span className="hidden sm:inline">{RELEASE_SECTIONS.slice(4).find((section) => section.key === activeSection)?.label ?? "More"}</span>
+          <DropdownMenuTrigger render={<Button variant="ghost" type="button" className={cn("h-11 shrink-0 rounded-none border-0 border-b-2 px-3 text-sm", RELEASE_SECTIONS.slice(4).some((section) => section.key === activeSection) ? "border-primary text-primary" : "border-transparent text-muted-foreground")} aria-label="More release sections" />}>
+            {RELEASE_SECTIONS.slice(4).find((section) => section.key === activeSection)?.label ?? "More"}
             <ChevronDown className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -1181,15 +1116,14 @@ export function ReleaseSectionNavigation({ releaseId, routeSearch, activeSection
 /** The release overview's linked track rows, including its empty state. */
 export function ReleaseTracklist({ releaseId, tracks, fromToday = false }: { releaseId: string; tracks: TrackRow[]; fromToday?: boolean }) {
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <h2 className="text-lg font-semibold tracking-tight">Tracks <span className="ml-1 text-sm font-normal text-muted-foreground">{tracks.length}</span></h2>
-      <a href={`/releases/${releaseId}/tracks${fromToday ? "?returnTo=today" : ""}`} className={buttonVariants({ variant: "ghost", className: "text-sm" })}>Manage tracks</a>
-    </div>
+    <SectionHeader title="Tracks" count={tracks.length}>
+      <a href={`/releases/${releaseId}/tracks${fromToday ? "?returnTo=today" : ""}`} className={SECTION_LINK}>Manage tracks</a>
+    </SectionHeader>
     {tracks.length ? (
       <ol className="divide-y divide-border border-y border-border">
         {tracks.map((track, index) => (
           <li key={track.id}>
-            <a href={`/releases/${releaseId}/tracks?track=${encodeURIComponent(track.id)}${fromToday ? "&returnTo=today" : ""}`} className="group flex min-h-14 items-center gap-4 px-2 py-2 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <a href={trackEditorHref(releaseId, track.id, fromToday)} className={ROW_LINK}>
               <span className="w-6 shrink-0 text-right text-sm tabular-nums text-muted-foreground">{track.position ?? index + 1}</span>
               <span className="min-w-0 flex-1 break-words text-sm font-medium text-foreground">{track.title}</span>
               <Badge variant={track.track_ready ? "success" : "warning"}>{track.track_ready ? "Ready" : "Needs work"}</Badge>
@@ -1198,8 +1132,26 @@ export function ReleaseTracklist({ releaseId, tracks, fromToday = false }: { rel
           </li>
         ))}
       </ol>
-    ) : <div className="border-y border-border py-8 text-sm text-muted-foreground">No tracks yet. Add the first track to build this release.</div>}
+    ) : <div className={EMPTY_STATE}>No tracks yet. Add the first track to build this release.</div>}
   </div>;
+}
+
+const SECTION_LINK = buttonVariants({ variant: "ghost", className: "text-sm" });
+const ROW_LINK = "group flex min-h-14 items-center gap-4 px-2 py-2 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const EMPTY_STATE = "border-y border-border py-8 text-sm text-muted-foreground";
+
+/** One sentence-case heading per release section, with an optional count and its actions. */
+function SectionHeader({ id, title, count, children }: { id?: string; title: string; count?: number; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <h2 id={id} className="text-lg font-semibold tracking-tight">{title}{count !== undefined && <>{" "}<span className="ml-1 text-sm font-normal text-muted-foreground">{count}</span></>}</h2>
+      {children}
+    </div>
+  );
+}
+
+function trackEditorHref(releaseId: string, trackId: string, fromToday: boolean): string {
+  return `/releases/${releaseId}/tracks?track=${encodeURIComponent(trackId)}${fromToday ? "&returnTo=today" : ""}`;
 }
 
 function CoverWorkbench({
@@ -1277,111 +1229,85 @@ function CoverWorkbench({
 }
 
 function TrackTable({
+  releaseId,
+  fromToday,
   tracks,
-  works,
   samplyInventory,
   activeRemoteBoxId,
   onReviewSelect,
 }: {
+  releaseId: string;
+  fromToday: boolean;
   tracks: TrackRow[];
-  works: Array<{ id: string; title: string; isrc: string | null }>;
   samplyInventory: SamplyReviewState["inventory"];
   activeRemoteBoxId: string | null;
-  onReviewSelect: (track: TrackRow, version: SamplyReviewState["inventory"][number]) => void;
+  onReviewSelect: (track: TrackRow, version: SamplyReviewState["inventory"][number], trigger: HTMLElement) => void;
 }) {
   if (!tracks.length) {
-    return (
-      <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-        No tracks yet. Add tracks so release readiness can become meaningful.
-      </div>
-    );
+    return <div className={EMPTY_STATE}>No tracks yet. Add tracks so release readiness can become meaningful.</div>;
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <div className="grid grid-cols-[44px_minmax(180px,1fr)_120px_134px_100px_120px] bg-muted/35 px-3 py-2 text-xs font-medium tracking-normal text-muted-foreground max-xl:hidden">
-        <div>No.</div>
-        <div>Track</div>
-        <div>Audio</div>
-        <div>ISRC</div>
-        <div>Clearance</div>
-        <div className="text-right">Actions</div>
-      </div>
-      <div className="divide-y divide-border">
-        {tracks.map((track) => {
-          const clearance = Math.round((track.clearance_progress ?? 0) * 100);
-          const selectedVersion = samplyInventory.find(version => version.audioUrl === track.audio_url);
-          const versions = samplyInventory.filter(version => version.trackId === track.id || version === selectedVersion
-            || (selectedVersion?.remoteStackId && version.remoteStackId === selectedVersion.remoteStackId));
-          const primaryVersion = versions.find((version) => version.audioUrl === track.audio_url) ?? versions.at(-1) ?? null;
-          const activeOnTrack = versions.some((version) => activeRemoteBoxId === version.remoteBoxId);
-          return (
-            <div key={track.id} className={`grid gap-2 px-3 py-2.5 transition xl:grid-cols-[44px_minmax(180px,1fr)_120px_134px_100px_120px] xl:items-center ${activeOnTrack ? "bg-muted/30" : ""}`}>
-              <div className="text-sm font-medium text-muted-foreground">{track.position ?? "-"}</div>
-              <div className="flex min-w-0 items-start gap-2.5">
-                {primaryVersion ? (
-                  <Button
-                    type="button"
-                    onClick={() => onReviewSelect(track, primaryVersion)}
-                    disabled={!primaryVersion.audioUrl}
-                    className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 ${activeOnTrack ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-muted text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground"}`}
-                    aria-label={`Review ${track.title}`}
-                    title={primaryVersion.audioUrl ? `Play ${track.title}` : "No playable audio URL"}
-                  >
-                    <Play className="ml-0.5 h-3.5 w-3.5" />
-                  </Button>
-                ) : (
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dashed border-border text-muted-foreground">
-                    <FileAudio className="h-3.5 w-3.5" />
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-semibold text-foreground">{track.title}</p>
-                    {track.track_ready ? (
-                      <Badge variant="success">Ready</Badge>
-                    ) : (
-                      <Badge variant="warning">Needs work</Badge>
-                    )}
-                  </div>
-                  {track.track_missing && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{track.track_missing}</p>}
-                  {versions.length > 1 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {versions.map((version, index) => (
-                        <Button
-                          type="button"
-                          key={version.remoteBoxId}
-                          onClick={() => onReviewSelect(track, version)}
-                          disabled={!version.audioUrl}
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 ${activeRemoteBoxId === version.remoteBoxId ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"}`}
-                          title={version.fileName}
-                        >
-                          {version.version ?? version.fileName.match(/\bv\d+(?:\.\d+)?\b/i)?.[0] ?? `v${index + 1}`}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+    <ol className="divide-y divide-border border-y border-border">
+      {tracks.map((track, index) => {
+        const selectedVersion = samplyInventory.find(version => version.audioUrl === track.audio_url);
+        const versions = samplyInventory.filter(version => version.trackId === track.id || version === selectedVersion
+          || (selectedVersion?.remoteStackId && version.remoteStackId === selectedVersion.remoteStackId));
+        const primaryVersion = versions.find((version) => version.audioUrl === track.audio_url) ?? versions.at(-1) ?? null;
+        const activeOnTrack = versions.some((version) => activeRemoteBoxId === version.remoteBoxId);
+        const audio = primaryVersion ? `${versions.length || 1} audio version${versions.length === 1 ? "" : "s"}` : track.audio_url ? "Audio linked" : "No audio";
+        const clearance = track.clearance_progress == null ? "Clearance not recorded" : `${Math.round(track.clearance_progress * 100)}% cleared`;
+        return (
+          <li key={track.id} className={cn("flex items-start gap-3 px-2 py-3 transition-colors", activeOnTrack && "bg-muted/40")}>
+            <span className="w-6 shrink-0 pt-1.5 text-right text-sm tabular-nums text-muted-foreground">{track.position ?? index + 1}</span>
+            {primaryVersion ? (
+              <Button
+                type="button"
+                variant={activeOnTrack ? "default" : "outline"}
+                size="icon"
+                onClick={(event: MouseEvent<HTMLButtonElement>) => onReviewSelect(track, primaryVersion, event.currentTarget)}
+                disabled={!primaryVersion.audioUrl}
+                aria-label={`Review ${track.title}`}
+                title={primaryVersion.audioUrl ? `Play ${track.title}` : "No playable audio URL"}
+              >
+                <Play />
+              </Button>
+            ) : (
+              <span className="grid size-8 shrink-0 place-items-center text-muted-foreground" title="No Samply audio">
+                <FileAudio className="size-4" />
+              </span>
+            )}
+            <div className="min-w-0 flex-1 space-y-1">
+              <a href={trackEditorHref(releaseId, track.id, fromToday)} className="group inline-flex max-w-full items-center gap-1 rounded-sm pt-1 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="break-words">{track.title}</span>
+                <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+              </a>
+              <p className="text-xs text-muted-foreground">{[audio, track.isrc || "No ISRC", clearance].join(" · ")}</p>
+              {track.track_missing && <p className="text-xs text-muted-foreground">Missing: {track.track_missing}</p>}
+              {versions.length > 1 && (
+                <div className="flex flex-wrap gap-1 pt-1" role="group" aria-label={`${track.title} audio versions`}>
+                  {versions.map((version, versionIndex) => (
+                    <Button
+                      type="button"
+                      key={version.remoteBoxId}
+                      variant={activeRemoteBoxId === version.remoteBoxId ? "secondary" : "ghost"}
+                      size="xs"
+                      aria-pressed={activeRemoteBoxId === version.remoteBoxId}
+                      onClick={(event: MouseEvent<HTMLButtonElement>) => onReviewSelect(track, version, event.currentTarget)}
+                      disabled={!version.audioUrl}
+                      title={version.fileName}
+                    >
+                      {version.version ?? version.fileName.match(/\bv\d+(?:\.\d+)?\b/i)?.[0] ?? `v${versionIndex + 1}`}
+                    </Button>
+                  ))}
                 </div>
-              </div>
-              <Signal ok={Boolean(primaryVersion?.audioUrl || track.audio_url)} icon={<FileAudio className="h-4 w-4" />} label={primaryVersion ? `${versions.length || 1} version${versions.length === 1 ? "" : "s"}` : track.audio_url ? "Audio linked" : "No audio"} />
-              <Signal ok={Boolean(track.isrc)} icon={<Music2 className="h-4 w-4" />} label={track.isrc || "No ISRC"} />
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span>{clearance}%</span>
-                </div>
-                <div className="mt-1 h-1.5 rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${clearance}%` }} />
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 whitespace-nowrap">
-                <TrackEditButton track={track} works={works} />
-                <TrackDeleteButton track={track} />
-              </div>
+              )}
             </div>
-          );
-        })}
-      </div>
-    </div>
+            <Badge variant={track.track_ready ? "success" : "warning"} className="mt-1.5">{track.track_ready ? "Ready" : "Needs work"}</Badge>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -1446,7 +1372,12 @@ function ReviewPlaybackDock({
   };
 
   return (
-    <aside data-review-dock className="fixed inset-x-0 bottom-16 z-40 border-t border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[0_-12px_36px_rgba(0,0,0,0.08)] md:bottom-0">
+    <aside
+      data-review-dock
+      aria-label="Audio reviewer"
+      onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onClose(); } }}
+      className="fixed inset-x-0 bottom-16 z-40 border-t border-border bg-card text-card-foreground shadow-lg md:bottom-0"
+    >
       <audio
         ref={audioRef}
         preload="metadata"
@@ -1465,23 +1396,25 @@ function ReviewPlaybackDock({
       />
 
       <div className="flex min-h-24 md:h-20 md:min-h-0">
-        <div className="flex w-12 shrink-0 flex-col border-r border-sidebar-border">
-          <Button variant="ghost"
+        <div className="flex w-12 shrink-0 flex-col border-r border-border">
+          <Button
+            variant="ghost"
             type="button"
             onClick={onTogglePlayback}
             disabled={!selection.version.audioUrl}
-            className="grid size-12 place-items-center text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="size-12 rounded-none"
             aria-label={playing ? "Pause audio" : "Play audio"}
           >
-            {playing ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
+            {playing ? <Pause /> : <Play />}
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="ghost"
             type="button"
             onClick={onClose}
-            className="grid size-12 place-items-center border-t border-sidebar-border text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:hidden"
+            className="size-12 rounded-none border-t border-border text-muted-foreground md:hidden"
             aria-label="Close reviewer"
           >
-            <X className="size-4" />
+            <X />
           </Button>
         </div>
 
@@ -1489,9 +1422,9 @@ function ReviewPlaybackDock({
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium leading-tight">{selection.track?.title ?? selection.version.fileName}</p>
-              <p className="truncate text-xs leading-tight text-sidebar-foreground/55">{versionLabel} · {selection.version.fileName}</p>
+              <p className="truncate text-xs leading-tight text-muted-foreground">{versionLabel} · {selection.version.fileName}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-sidebar-foreground/60">
+            <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted-foreground">
               {!waveformRequested && <Button variant="ghost" size="sm" onClick={onLoadWaveform} title="Downloads the full recording to draw its waveform">Load waveform</Button>}
               <span data-review-current-time>{formatDuration(currentTime)}</span>
               <span>/</span>
@@ -1500,10 +1433,10 @@ function ReviewPlaybackDock({
           </div>
 
           <div className="relative mt-2 h-12 min-w-0">
-            <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-sidebar-border" />
+            <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
             <WaveformBars peaks={waveformPeaks} progressPct={progressPct} loading={waveformLoading} />
             {waveformError && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 text-xs text-sidebar-foreground/55">
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 {waveformError}
               </span>
             )}
@@ -1517,15 +1450,16 @@ function ReviewPlaybackDock({
                 >
                   <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => onSeek(comment.audioTimestamp ?? 0)}
-                    className="relative h-full w-4 cursor-pointer outline-none"
+                    className="relative h-full w-4 rounded-none p-0 hover:bg-transparent"
                     aria-label={`Jump to comment at ${formatDuration(comment.audioTimestamp)}`}
                   >
-                    <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-sidebar-foreground/45 transition-colors group-hover/comment:bg-sidebar-foreground group-focus-visible/comment:bg-sidebar-foreground" />
-                    <span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 bg-sidebar-foreground transition-transform group-hover/comment:scale-150 group-focus-visible/comment:scale-150" />
+                    <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-muted-foreground transition-colors group-hover/comment:bg-foreground group-focus-visible/comment:bg-foreground" />
+                    <span className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 bg-foreground transition-transform group-hover/comment:scale-150 group-focus-visible/comment:scale-150" />
                   </Button>
-                  <div className="pointer-events-none absolute bottom-full left-1/2 mb-3 w-64 -translate-x-1/2 translate-y-1 border border-sidebar-border bg-sidebar p-3 text-xs text-sidebar-foreground opacity-0 shadow-lg transition-all duration-200 ease-out group-hover/comment:translate-y-0 group-hover/comment:opacity-100 group-focus-within/comment:translate-y-0 group-focus-within/comment:opacity-100">
-                    <div className="mb-1 flex items-center justify-between gap-2 text-xs text-sidebar-foreground/55">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 mb-3 w-64 -translate-x-1/2 translate-y-1 rounded-lg bg-popover p-3 text-xs text-popover-foreground opacity-0 shadow-md ring-1 ring-foreground/10 transition-all duration-200 ease-out group-hover/comment:translate-y-0 group-hover/comment:opacity-100 group-focus-within/comment:translate-y-0 group-focus-within/comment:opacity-100">
+                    <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>{formatDuration(comment.audioTimestamp)}</span>
                       <span>{comment.completed ? "Resolved" : "Open"}</span>
                     </div>
@@ -1534,7 +1468,7 @@ function ReviewPlaybackDock({
                 </div>
               );
             })}
-            <div className="absolute inset-y-0 w-px bg-sidebar-foreground" style={{ left: `${progressPct}%` }} />
+            <div className="absolute inset-y-0 w-px bg-foreground" style={{ left: `${progressPct}%` }} />
             <Input
               type="range"
               min={0}
@@ -1548,14 +1482,14 @@ function ReviewPlaybackDock({
           </div>
 
           {(audioError || commentsError) && (
-            <p className="mt-1 truncate text-xs text-sidebar-foreground/70">
+            <p className="mt-1 truncate text-xs text-muted-foreground">
               {audioError || commentsError}
             </p>
           )}
         </div>
 
-        <div className="hidden w-44 shrink-0 items-center gap-3 border-l border-sidebar-border px-3 md:flex">
-          <Volume2 className="size-4 text-sidebar-foreground/65" />
+        <div className="hidden w-44 shrink-0 items-center gap-3 border-l border-border px-3 md:flex">
+          <Volume2 className="size-4 text-muted-foreground" />
           <Input
             type="range"
             min={0}
@@ -1563,36 +1497,38 @@ function ReviewPlaybackDock({
             step={0.01}
             value={volume}
             onChange={(event) => updateVolume(Number(event.target.value))}
-            className="h-1 flex-1 accent-sidebar-foreground"
+            className="h-1 flex-1 accent-primary"
             aria-label="Volume"
           />
         </div>
 
-        <div className="group/notes relative hidden w-14 shrink-0 border-l border-sidebar-border md:block">
-          <Button variant="ghost"
+        <div className="group/notes relative hidden w-14 shrink-0 border-l border-border md:block">
+          <Button
+            variant="ghost"
             type="button"
-            className="grid h-full w-full place-items-center text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            className="h-full w-full rounded-none text-muted-foreground"
             aria-label={`${comments.length} Samply comments`}
           >
-            <MessageCircle className="size-4" />
+            <MessageCircle />
             {comments.length > 0 && <span className="absolute right-2 top-2 text-xs tabular-nums">{comments.length}</span>}
           </Button>
-          <div className="pointer-events-none absolute bottom-full right-2 mb-3 w-72 translate-y-1 border border-sidebar-border bg-sidebar p-3 text-xs opacity-0 shadow-lg transition-all duration-200 ease-out group-hover/notes:translate-y-0 group-hover/notes:opacity-100">
-            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-sidebar-foreground/55">
+          <div className="pointer-events-none absolute bottom-full right-2 mb-3 w-72 translate-y-1 rounded-lg bg-popover p-3 text-xs text-popover-foreground opacity-0 shadow-md ring-1 ring-foreground/10 transition-all duration-200 ease-out group-hover/notes:pointer-events-auto group-hover/notes:translate-y-0 group-hover/notes:opacity-100 group-focus-within/notes:pointer-events-auto group-focus-within/notes:translate-y-0 group-focus-within/notes:opacity-100">
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>Samply notes</span>
               <span>{comments.length} synced</span>
             </div>
             <div className="max-h-48 space-y-2 overflow-y-auto">
-              {commentsLoading && <p className="text-sidebar-foreground/60">Loading comments...</p>}
-              {!commentsLoading && !comments.length && !commentsError && <p className="text-sidebar-foreground/60">No comments on this version yet.</p>}
+              {commentsLoading && <p className="text-muted-foreground">Loading comments...</p>}
+              {!commentsLoading && !comments.length && !commentsError && <p className="text-muted-foreground">No comments on this version yet.</p>}
               {comments.slice(0, 5).map((comment) => (
                 <Button
                   type="button"
+                  variant="ghost"
                   key={comment.id}
                   onClick={() => comment.audioTimestamp != null && onSeek(comment.audioTimestamp)}
-                  className="pointer-events-auto block w-full border-l border-sidebar-border pl-2 text-left transition-colors hover:border-sidebar-foreground"
+                  className="block h-auto w-full whitespace-normal rounded-none border-l border-border px-2 py-0.5 text-left text-xs font-normal hover:border-foreground"
                 >
-                  <span className="mb-0.5 block text-xs text-sidebar-foreground/55">
+                  <span className="mb-0.5 block text-xs text-muted-foreground">
                     {comment.audioTimestamp == null ? "General note" : formatDuration(comment.audioTimestamp)}
                   </span>
                   <span className="line-clamp-2">{comment.message}</span>
@@ -1602,13 +1538,14 @@ function ReviewPlaybackDock({
           </div>
         </div>
 
-        <Button variant="outline"
+        <Button
+          variant="ghost"
           type="button"
           onClick={onClose}
-          className="hidden w-12 shrink-0 place-items-center border-l border-sidebar-border text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:grid"
+          className="hidden h-auto w-12 shrink-0 rounded-none border-l border-border text-muted-foreground md:inline-flex"
           aria-label="Close reviewer"
         >
-          <X className="size-4" />
+          <X />
         </Button>
       </div>
     </aside>
@@ -1630,7 +1567,7 @@ function WaveformBars({
         {Array.from({ length: 64 }).map((_, index) => (
           <span
             key={index}
-            className="h-2 flex-1 animate-pulse bg-sidebar-foreground/15"
+            className="h-2 flex-1 animate-pulse bg-muted-foreground/20 motion-reduce:animate-none"
             style={{ animationDelay: `${index * 16}ms` }}
           />
         ))}
@@ -1642,9 +1579,9 @@ function WaveformBars({
 
   return (
     <div data-review-waveform className="absolute inset-0 overflow-hidden">
-      <WaveformLayer peaks={peaks} className="bg-sidebar-foreground/20" />
+      <WaveformLayer peaks={peaks} className="bg-muted-foreground/30" />
       <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${progressPct}%` }}>
-        <WaveformLayer peaks={peaks} className="bg-sidebar-foreground/70" />
+        <WaveformLayer peaks={peaks} className="bg-primary" />
       </div>
     </div>
   );
@@ -1668,24 +1605,19 @@ function WaveformLayer({ peaks, className }: { peaks: number[]; className: strin
 export function ReleaseDataPanel({ cockpit, hasScopedAnalytics }: { cockpit: ReleaseCockpit | null; hasScopedAnalytics: boolean }) {
   if (!cockpit || cockpit.dataQuality !== "current" || !hasScopedAnalytics) {
     return (
-      <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4">
-        <div className="flex items-start gap-3">
-          <BarChart3 className="mt-0.5 h-5 w-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium text-foreground">No trustworthy release-level stream data yet.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {cockpit && cockpit.dataQuality !== "current"
-                ? cockpit.dataQuality === "stale" ? "Source data is stale. Current release totals are unavailable."
-                : cockpit.dataQuality === "partial" ? "Source coverage is incomplete. Release totals are unavailable."
-                : cockpit.dataQuality === "empty" ? "The current import contains no source data. Release totals are unavailable."
-                : cockpit.dataQuality === "failed" ? "Recent source imports have failed. Release totals are unavailable."
-                : "Source freshness is unknown. Release totals are unavailable."
-                : "This release has no matched nonzero analytics rows yet."}
-            </p>
-            {cockpit?.dataWindow.to && <p className="mt-2 text-sm text-muted-foreground">Reporting period: {cockpit.dataWindow.from} – {cockpit.dataWindow.to}</p>}
-            <a href="/analytics?section=data-health" className="mt-3 inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:text-foreground/70">Open Data Health</a>
-          </div>
-        </div>
+      <div className="space-y-1 border-y border-border py-6">
+        <p className="text-sm font-medium text-foreground">No trustworthy release-level stream data yet.</p>
+        <p className="text-sm text-muted-foreground">
+          {cockpit && cockpit.dataQuality !== "current"
+            ? cockpit.dataQuality === "stale" ? "Source data is stale. Current release totals are unavailable."
+            : cockpit.dataQuality === "partial" ? "Source coverage is incomplete. Release totals are unavailable."
+            : cockpit.dataQuality === "empty" ? "The current import contains no source data. Release totals are unavailable."
+            : cockpit.dataQuality === "failed" ? "Recent source imports have failed. Release totals are unavailable."
+            : "Source freshness is unknown. Release totals are unavailable."
+            : "This release has no matched nonzero analytics rows yet."}
+        </p>
+        {cockpit?.dataWindow.to && <p className="text-sm text-muted-foreground">Reporting period: {cockpit.dataWindow.from} – {cockpit.dataWindow.to}</p>}
+        <a href="/analytics?section=data-health" className="inline-block pt-2 text-sm font-medium text-foreground underline underline-offset-4 hover:text-foreground/70">Open Data Health</a>
       </div>
     );
   }
@@ -1693,55 +1625,65 @@ export function ReleaseDataPanel({ cockpit, hasScopedAnalytics }: { cockpit: Rel
   const period = cockpit.periods.find((item) => item.key === cockpit.defaultPeriod) ?? cockpit.periods[0];
   const topTrack = cockpit.leaderboard[0] ?? null;
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Reporting period: {period.from} – {period.to}</p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Period streams" value={formatNumber(period.streamTotal)} detail={period.label} icon={<BarChart3 className="h-4 w-4" />} />
-        <Metric label="Top track" value={topTrack?.trackTitle ?? "No track data"} detail={topTrack ? `${formatNumber(topTrack.combinedStreams)} streams` : "not enough data"} icon={<Music2 className="h-4 w-4" />} />
-        <Metric label="Top city" value={period.topCity?.city ?? "No city data"} detail={period.topCity ? `${formatNumber(period.topCity.streams)} streams` : "not enough data"} icon={<CalendarDays className="h-4 w-4" />} />
-        <Metric label="Top source" value={period.topSource?.source ?? "No source data"} detail={period.topSource ? `${Math.round(period.topSource.sharePct * 100)}% share` : "not enough data"} icon={<Disc3 className="h-4 w-4" />} />
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">Reporting period: {period.from} – {period.to}</p>
+        <dl className="divide-y divide-border border-y border-border">
+          <MetricRow label="Period streams" value={formatNumber(period.streamTotal)} detail={period.label} />
+          <MetricRow label="Top track" value={topTrack?.trackTitle ?? "No track data"} detail={topTrack ? `${formatNumber(topTrack.combinedStreams)} streams` : "not enough data"} />
+          <MetricRow label="Top city" value={period.topCity?.city ?? "No city data"} detail={period.topCity ? `${formatNumber(period.topCity.streams)} streams` : "not enough data"} />
+          <MetricRow label="Top source" value={period.topSource?.source ?? "No source data"} detail={period.topSource ? `${Math.round(period.topSource.sharePct * 100)}% share` : "not enough data"} />
+        </dl>
       </div>
 
-      <div className="rounded-lg border border-border p-4">
-        <p className="text-sm font-medium text-foreground">Track leaderboard</p>
-        <div className="mt-3 space-y-2">
-          {cockpit.leaderboard.length ? (
-            cockpit.leaderboard.slice(0, 5).map((track) => (
-              <div key={track.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="truncate text-muted-foreground">{track.trackTitle}</span>
+      <section aria-labelledby="release-track-leaderboard" className="space-y-2">
+        <h3 id="release-track-leaderboard" className="text-base font-semibold">Track leaderboard</h3>
+        {cockpit.leaderboard.length ? (
+          <ol className="divide-y divide-border border-y border-border">
+            {cockpit.leaderboard.slice(0, 5).map((track) => (
+              <li key={track.id} className="flex items-center justify-between gap-3 px-2 py-2 text-sm">
+                <span className="min-w-0 break-words text-muted-foreground">{track.trackTitle}</span>
                 <span className="font-medium tabular-nums">{formatNumber(track.combinedStreams)}</span>
-              </div>
-            ))
-          ) : (
-            <p className="rounded-md bg-muted/30 p-3 text-sm text-muted-foreground">
-              No nonzero track-level rows matched this release yet.
-            </p>
-          )}
-        </div>
-      </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className={EMPTY_STATE}>No nonzero track-level rows matched this release yet.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function MetricRow({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-2 py-3">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right">
+        <p className="break-words text-sm font-medium tabular-nums text-foreground">{value}</p>
+        <p className="text-xs text-muted-foreground">{detail}</p>
+      </dd>
     </div>
   );
 }
 
 function PitchList({ pitches }: { pitches: PitchRow[] }) {
   if (!pitches.length) {
-    return <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No DSP pitches yet.</p>;
+    return <p className={EMPTY_STATE}>No DSP pitches yet.</p>;
   }
   return (
-    <div className="space-y-2">
+    <ol className="divide-y divide-border border-y border-border">
       {pitches.map((pitch) => (
-        <div key={pitch.id} className="rounded-lg border border-border p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-foreground">{pitch.platform || "DSP pitch"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{pitch.sent_date ? formatDate(pitch.sent_date) : "No sent date"}</p>
-            </div>
-            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{pitch.status || "draft"}</span>
+        <li key={pitch.id} className="flex items-start justify-between gap-3 px-2 py-3">
+          <div className="min-w-0">
+            <p className="break-words text-sm font-medium text-foreground">{pitch.platform || "DSP pitch"}</p>
+            <p className="text-xs text-muted-foreground">{pitch.sent_date ? formatDate(pitch.sent_date) : "No sent date"}</p>
+            {pitch.response && <p className="mt-1 text-xs text-muted-foreground">{pitch.response}</p>}
           </div>
-          {pitch.response && <p className="mt-2 text-xs text-muted-foreground">{pitch.response}</p>}
-        </div>
+          <Badge variant="secondary">{pitch.status || "draft"}</Badge>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -1751,33 +1693,36 @@ function ReleaseCampaignsPanel({
   campaigns: Props["campaigns"];
 }) {
   return (
-    <Panel
-      title="Linked campaigns"
-      action={<a href="/campaigns" className="text-xs font-medium text-muted-foreground hover:text-foreground">Open campaigns</a>}
-    >
+    <section id="release-campaigns" aria-labelledby="release-campaigns-heading" className="scroll-mt-16 space-y-4">
+      <SectionHeader id="release-campaigns-heading" title="Linked campaigns" count={campaigns.length}>
+        <a href="/campaigns" className={SECTION_LINK}>Open campaigns</a>
+      </SectionHeader>
       {campaigns.length ? (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <ol className="divide-y divide-border border-y border-border">
           {campaigns.map((campaign) => (
-            <a key={campaign.id} href={`/campaigns/${campaign.id}`} className="rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-medium">{campaign.campaign_name}</p>
-                <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">{campaign.status || "planning"}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {[campaign.campaign_type, campaign.main_platform, campaign.artist_name].filter(Boolean).join(" · ") || "Campaign context"}
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {[campaign.start_date ? formatUtcDate(campaign.start_date) ?? campaign.start_date : null, campaign.end_date ? `→ ${formatUtcDate(campaign.end_date) ?? campaign.end_date}` : null, campaign.owner].filter(Boolean).join(" ") || "No schedule or owner"}
-              </p>
-            </a>
+            <li key={campaign.id}>
+              <a href={`/campaigns/${campaign.id}`} className={ROW_LINK}>
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-sm font-medium text-foreground">{campaign.campaign_name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {[campaign.campaign_type, campaign.main_platform, campaign.artist_name].filter(Boolean).join(" · ") || "Campaign context"}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {[campaign.start_date ? formatUtcDate(campaign.start_date) ?? campaign.start_date : null, campaign.end_date ? `→ ${formatUtcDate(campaign.end_date) ?? campaign.end_date}` : null, campaign.owner].filter(Boolean).join(" ") || "No schedule or owner"}
+                  </span>
+                </span>
+                <Badge variant="secondary">{campaign.status || "planning"}</Badge>
+                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+              </a>
+            </li>
           ))}
-        </div>
+        </ol>
       ) : (
-        <div className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
+        <div className={EMPTY_STATE}>
           No campaigns are linked to this release yet. Create or link one from the campaigns workspace before planning a channel.
         </div>
       )}
-    </Panel>
+    </section>
   );
 }
 
@@ -1789,54 +1734,54 @@ function ReleaseAssetsPanel({
   mediaAssets: Props["mediaAssets"];
 }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Media assets" action={<a href="/media-assets" className="text-xs font-medium text-muted-foreground hover:text-foreground">Open assets</a>}>
+    <>
+      <section aria-labelledby="release-media-assets-heading" className="space-y-4">
+        <SectionHeader id="release-media-assets-heading" title="Media assets" count={mediaAssets.length}>
+          <a href="/media-assets" className={SECTION_LINK}>Open assets</a>
+        </SectionHeader>
         {mediaAssets.length ? (
-          <div className="space-y-2">
+          <ol className="divide-y divide-border border-y border-border">
             {mediaAssets.map((asset) => (
-              <a key={asset.id} href={asset.file_link || "/media-assets"} target={asset.file_link ? "_blank" : undefined} rel={asset.file_link ? "noreferrer" : undefined} className="block rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">{asset.asset_name}</p>
-                  <span className="text-xs text-muted-foreground">{asset.approval_status || "pending"}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">{[asset.asset_type, asset.version, asset.delivery_status].filter(Boolean).join(" · ") || "Release asset"}</p>
-              </a>
+              <li key={asset.id}>
+                <AssetRow href={asset.file_link} fallbackHref="/media-assets" name={asset.asset_name} status={asset.approval_status || "pending"}
+                  detail={[asset.asset_type, asset.version, asset.delivery_status].filter(Boolean).join(" · ") || "Release asset"} />
+              </li>
             ))}
-          </div>
+          </ol>
         ) : (
-          <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No release-linked media assets yet.</p>
+          <p className={EMPTY_STATE}>No release-linked media assets yet.</p>
         )}
-      </Panel>
-      <Panel title="Documents" action={<a href="/documents" className="text-xs font-medium text-muted-foreground hover:text-foreground">Open documents</a>}>
+      </section>
+      <section aria-labelledby="release-documents-heading" className="space-y-4">
+        <SectionHeader id="release-documents-heading" title="Documents" count={documents.length}>
+          <a href="/documents" className={SECTION_LINK}>Open documents</a>
+        </SectionHeader>
         {documents.length ? (
-          <div className="space-y-2">
+          <ol className="divide-y divide-border border-y border-border">
             {documents.map((document) => (
-              <a key={document.id} href={document.file_link || "/documents"} target={document.file_link ? "_blank" : undefined} rel={document.file_link ? "noreferrer" : undefined} className="block rounded-lg border border-border p-3 transition hover:border-foreground/40 hover:bg-muted/30">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">{document.name}</p>
-                  <span className="text-xs text-muted-foreground">{document.status || "draft"}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">{document.doc_type || "Release document"}</p>
-              </a>
+              <li key={document.id}>
+                <AssetRow href={document.file_link} fallbackHref="/documents" name={document.name} status={document.status || "draft"} detail={document.doc_type || "Release document"} />
+              </li>
             ))}
-          </div>
+          </ol>
         ) : (
-          <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">No release-linked documents yet.</p>
+          <p className={EMPTY_STATE}>No release-linked documents yet.</p>
         )}
-      </Panel>
-    </div>
+      </section>
+    </>
   );
 }
 
-function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function AssetRow({ href, fallbackHref, name, status, detail }: { href: string | null; fallbackHref: string; name: string; status: string; detail: string }) {
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
+    <a href={href || fallbackHref} target={href ? "_blank" : undefined} rel={href ? "noreferrer" : undefined} className={ROW_LINK}>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-sm font-medium text-foreground">{name}</span>
+        <span className="block text-xs text-muted-foreground">{detail}</span>
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground">{status}</span>
+      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+    </a>
   );
 }
 
@@ -1883,28 +1828,6 @@ export function releaseFocusId(focus: ReleaseOverviewFixFocus): string {
   if (focus === "date") return "release-date";
   if (focus === "format") return "release-format";
   return COVER_FORM_FOCUS_ID;
-}
-
-function Metric({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: ReactNode }) {
-  return (
-    <div className="rounded-lg border border-border bg-background p-2.5">
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>{label}</span>
-        {icon}
-      </div>
-      <p className="mt-1.5 truncate text-lg font-semibold tracking-tight" title={value}>{value}</p>
-      <p className="mt-1 truncate text-xs text-muted-foreground">{detail}</p>
-    </div>
-  );
-}
-
-function Signal({ ok, icon, label }: { ok: boolean; icon: ReactNode; label: string }) {
-  return (
-    <div className={`inline-flex items-center gap-1.5 text-sm ${ok ? "text-success-foreground dark:text-success-foreground" : "text-muted-foreground"}`}>
-      {icon}
-      <span className="truncate">{label}</span>
-    </div>
-  );
 }
 
 function StatusPill({ ready }: { ready: boolean }) {

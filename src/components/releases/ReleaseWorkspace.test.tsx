@@ -368,4 +368,49 @@ describe("Samply streaming", () => {
       vi.restoreAllMocks(); vi.unstubAllGlobals();
     }
   });
+
+  it("returns focus to the control that opened the reviewer when it closes", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => window.setTimeout(() => callback(0), 0));
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ comments: [] })));
+    const previousUrl = window.location.href;
+    window.history.replaceState(null, "", "/releases/release-1?section=tracks");
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const inventory = ["first", "second"].map((id, index) => ({
+      id, trackId: null, trackTitle: null, position: null, version: `v${index + 1}`,
+      remoteBoxId: id, remoteStackId: "stack",
+      fileName: `${id}.wav`, duration: null, audioUrl: `/api/releases/release-1/samply/files/${id}/download`,
+      syncStatus: "unmatched", lastSyncedAt: null,
+    }));
+    try {
+      await act(async () => root.render(<ReleaseWorkspace
+        release={{ id: "release-1", title: "Fixture" }}
+        tracks={[{ id: "track", title: "Chosen recording", release_id: "release-1", work_id: "work", audio_url: inventory[0].audioUrl }]}
+        budgetItems={[]} pitches={[]} works={[]} artists={[]} cockpit={null} canManage={false} timeline={null} parentReleases={[]} campaigns={[]} documents={[]} mediaAssets={[]}
+        samplyReview={{ project: { id: "project", remoteProjectId: "remote", remoteProjectName: "Demos", uploadEnabled: false, primaryPlayerId: null }, player: null, fileCount: 2, lastSyncedAt: null, artworkUrl: null, inventory }}
+      />));
+      const review = host.querySelector<HTMLButtonElement>('[aria-label="Review Chosen recording"]')!;
+      await act(async () => review.click());
+      // Switching versions inside the open dock keeps the original opener as the return target.
+      await act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "v2")!.click());
+      await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Close reviewer"]')!.click());
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(host.querySelector("[data-review-dock]")).toBeNull();
+      expect(document.activeElement).toBe(review);
+
+      await act(async () => review.click());
+      host.querySelector<HTMLButtonElement>('[aria-label="Pause audio"], [aria-label="Play audio"]')!.focus();
+      await act(async () => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(host.querySelector("[data-review-dock]")).toBeNull();
+      expect(document.activeElement).toBe(review);
+    } finally {
+      await act(async () => root.unmount()); host.remove();
+      window.history.replaceState(null, "", previousUrl);
+      vi.restoreAllMocks(); vi.unstubAllGlobals();
+    }
+  });
 });

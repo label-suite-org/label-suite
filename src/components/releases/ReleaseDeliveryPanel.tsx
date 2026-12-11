@@ -37,8 +37,8 @@ export function ReleaseDeliveryPanel({releaseId,canManage,compact=false,onOpen,o
       <details><summary className="cursor-pointer text-xs">Export evidence</summary><p className="mt-2 break-all text-xs">Payload hash: {attempt.payload_hash}</p><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(evidence,null,2)}</pre></details>
     </div>;
   }
-  return <section aria-label="Manual DSP delivery" className="min-w-0 space-y-4 border-b pb-5">
-    <header><h2 className="text-lg font-semibold">Manual DSP delivery</h2><p className="mt-1 text-sm text-muted-foreground">Prepare a versioned metadata file for your distributor. Exporting does not submit a release to any DSP.</p></header>
+  return <section aria-label="Manual DSP delivery" className="min-w-0 space-y-4">
+    <header><h2 className="text-lg font-semibold tracking-tight">Manual DSP delivery</h2><p className="mt-1 text-sm text-muted-foreground">Prepare a versioned metadata file for your distributor. Exporting does not submit a release to any DSP.</p></header>
     {error&&<p role="alert" className="text-sm text-destructive">{error} <Button type="button" size="sm" variant="outline" onClick={()=>setRevision(value=>value+1)}>Reload history</Button></p>}
     {notice&&<p role="status" className="text-sm">{notice}</p>}
     {canManage&&<form className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={async event=>{
@@ -49,8 +49,8 @@ export function ReleaseDeliveryPanel({releaseId,canManage,compact=false,onOpen,o
       <label className="min-w-0 text-sm">Distributor account<Input name="account" defaultValue="Manual export" required /></label>
       <Button type="submit" disabled={busy}>Prepare JSON export</Button>
     </form>}
-    {attempts===null&&!error&&<p role="status">Loading delivery history…</p>}
-    {attempts?.length===0&&<p className="text-sm text-muted-foreground">No exports yet. Prepare the first file when your release metadata is ready.</p>}
-    {[...groups.entries()].map(([key,history])=><section key={key} className="min-w-0 border-t pt-3" aria-label={`${providerName(history[0].provider_key)} · ${history[0].account_label}`}><h3 className="break-words font-medium">{providerName(history[0].provider_key)} · {history[0].account_label}</h3>{renderAttempt(history[0])}{history.length>1&&<details><summary className="cursor-pointer text-sm">Earlier exports ({history.length-1})</summary><div className="divide-y">{history.slice(1).map(attempt=><div key={attempt.id}>{renderAttempt(attempt)}</div>)}</div></details>}</section>)}
+    {attempts===null&&!error&&<p role="status" className="text-sm text-muted-foreground">Loading delivery history…</p>}
+    {attempts?.length===0&&<p className="border-y border-border py-8 text-sm text-muted-foreground">No exports yet. Prepare the first file when your release metadata is ready.</p>}
+    {groups.size>0&&<div className="divide-y divide-border border-y border-border">{[...groups.entries()].map(([key,history])=><section key={key} className="min-w-0 px-2 py-3" aria-label={`${providerName(history[0].provider_key)} · ${history[0].account_label}`}><h3 className="break-words text-sm font-medium">{providerName(history[0].provider_key)} · {history[0].account_label}</h3>{renderAttempt(history[0])}{history.length>1&&<details><summary className="cursor-pointer text-sm">Earlier exports ({history.length-1})</summary><div className="divide-y divide-border">{history.slice(1).map(attempt=><div key={attempt.id}>{renderAttempt(attempt)}</div>)}</div></details>}</section>)}</div>}
   </section>;
 }
