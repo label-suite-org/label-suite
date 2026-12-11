@@ -483,7 +483,7 @@ export function WorkClearanceWorkspace({
           <TabsContent value="recordings">
             <TracksPanel tracks={tracks} publishing={publishing} master={master} />
           </TabsContent>
-          <TabsContent value="activity" className="space-y-7">
+          <TabsContent value="activity" className="space-y-8">
             <NextFixes
               fixes={nextFixes}
               onCreatePublishing={() => openCreate("Publishing")}
@@ -561,7 +561,7 @@ function ClearanceBoard({
               {icon}
             </span>
             <div className="min-w-0">
-              <h2 className="break-words text-base font-semibold text-foreground">{summary.label} clearance</h2>
+              <h2 className="break-words text-lg font-semibold tracking-tight text-foreground">{summary.label} clearance</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatShare(summary.entered)} entered / {formatShare(summary.weighted)} weighted
               </p>
@@ -876,12 +876,12 @@ function NextFixes({
   onAddMasterRemaining: () => void;
 }) {
   return (
-    <aside className="rounded-lg border border-border bg-background p-4 shadow-sm">
+    <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-foreground">Next fixes</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Next fixes</h2>
         <FileSignature className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       </div>
-      <div className="mt-4 overflow-hidden rounded-lg border border-border">
+      <div className="divide-y divide-border border-y border-border">
         {fixes.map((fix) => (
           <Button
             key={fix.id}
@@ -893,7 +893,7 @@ function NextFixes({
               if (fix.id === "publishing-balance") onAddPublishingRemaining();
               if (fix.id === "master-balance") onAddMasterRemaining();
             }}
-            className="flex h-auto w-full items-center gap-3 border-b border-border rounded-none px-3 py-3 text-left whitespace-normal last:border-b-0 hover:bg-muted/30"
+            className="flex h-auto min-h-14 w-full items-center gap-3 rounded-none px-2 py-3 text-left whitespace-normal hover:bg-muted/40"
           >
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
@@ -909,21 +909,21 @@ function NextFixes({
           </Button>
         ))}
       </div>
-    </aside>
+    </section>
   );
 }
 
 function ActivityTrail({ activity }: { activity: ActivityItem[] }) {
   return (
-    <aside className="rounded-lg border border-border bg-background p-4 shadow-sm">
+    <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-foreground">Activity</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Activity</h2>
         <Clock3 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       </div>
-      <div className="mt-4 space-y-3">
+      <ol className="divide-y divide-border border-y border-border">
         {activity.map((item) => (
-          <div key={item.id} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2">
-            <span className={`mt-1 h-2 w-2 rounded-full ${activityDotClass(item.tone)}`} />
+          <li key={item.id} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 px-2 py-3">
+            <span className={`mt-1.5 h-2 w-2 rounded-full ${activityDotClass(item.tone)}`} />
             <span className="min-w-0">
               <span className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground">{item.title}</span>
@@ -931,10 +931,10 @@ function ActivityTrail({ activity }: { activity: ActivityItem[] }) {
               </span>
               <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{item.detail}</span>
             </span>
-          </div>
+          </li>
         ))}
-      </div>
-    </aside>
+      </ol>
+    </section>
   );
 }
 
@@ -943,7 +943,7 @@ function TracksPanel({ tracks, publishing, master }: { tracks: TrackRow[]; publi
     <section className="min-w-0 space-y-4">
       <div className="flex items-center gap-2 border-b border-border px-4 py-4">
         <Link2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-base font-semibold text-foreground">Linked tracks & releases</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Linked tracks & releases</h2>
       </div>
       <div className="overflow-x-auto"><div className="min-w-[56rem]">
       <div className="grid grid-cols-[minmax(0,1.4fr)_130px_210px_210px_140px] gap-3 border-b border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-muted-foreground">
@@ -1022,7 +1022,7 @@ function CreditsPanel({
     <section id={sectionId} className="min-w-0 space-y-4">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Credits</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">Credits</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Name-only credits do not count toward clearance math.</p>
         </div>
         <Button variant="outline"
