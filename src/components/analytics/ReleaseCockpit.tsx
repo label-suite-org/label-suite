@@ -43,7 +43,7 @@ export default function ReleaseCockpitView({ cockpit }: Props) {
                 onClick={() => setPeriodKey(period.key)}
                 variant="outline"
                 aria-pressed={selectedPeriod.key === period.key}
-                className="rounded-full px-4 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                className="rounded-full px-4"
               >
                 {period.key === "all" ? "All" : period.key.toUpperCase()}
               </Button>

@@ -117,7 +117,7 @@ export function BugInbox({ initialBugs }: { initialBugs: Bug[] }) {
                   aria-pressed={b.status === option.value}
                   variant="outline"
                   size="xs"
-                  className="min-h-6 disabled:cursor-wait aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                  className="min-h-6 disabled:cursor-wait"
                 >
                   {option.label}
                 </Button>

@@ -454,7 +454,7 @@ function LineRow({
             title="Edit"
             aria-label={`Edit ${field} amount for ${l.name}`}
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <Pencil className="size-3.5" />
           </Button>
         )}
       </td>
@@ -478,7 +478,7 @@ function LineRow({
           </td>
           <td className="px-4 py-3 text-muted-foreground">{l.funding_source_name ?? "Not allocated"}</td>
           <td className="px-4 py-3">
-            <Button variant="link" onClick={openDocModal} className="h-auto p-0 text-muted-foreground hover:text-foreground">
+            <Button variant="link" onClick={openDocModal} className="h-auto p-0 text-muted-foreground underline hover:text-foreground">
               {evidenceLabel}
             </Button>
           </td>
@@ -574,10 +574,10 @@ function LineRow({
             variant="ghost"
             size="xs"
             onClick={openDocModal}
-            className={docCount != null && docCount > 0 ? "text-blue-600 dark:text-blue-400" : undefined}
+            className={docCount != null && docCount > 0 ? "text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" : undefined}
             title="Linked documents"
           >
-            <Paperclip className="h-3.5 w-3.5" />
+            <Paperclip className="size-3.5" />
             {docCount != null && docCount > 0 ? <span className="text-xs">{docCount}</span> : null}
           </Button>
         </td>
@@ -818,7 +818,7 @@ function DocumentLinkModal({
                   className="ml-2 text-destructive hover:text-destructive"
                   title="Remove link"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </Button>
               </div>
             ))}

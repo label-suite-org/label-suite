@@ -199,7 +199,7 @@ export function EditableBlock({ value, onSave, canEdit = true }: { value?: strin
           className="w-full resize-none bg-transparent text-sm leading-6 outline-none"
         />
         <div className="mt-3 flex justify-end gap-2">
-          <Button type="button" onClick={() => { setDraft(value || ""); setEditing(false); }} variant="ghost">
+          <Button type="button" onClick={() => { setDraft(value || ""); setEditing(false); }} variant="ghost" size="sm">
             Cancel
           </Button>
           <Button type="button" onClick={save} disabled={saving} size="sm">
@@ -217,7 +217,7 @@ export function EditableBlock({ value, onSave, canEdit = true }: { value?: strin
       type="button"
       onClick={() => setEditing(true)}
       variant="outline"
-      className="h-auto min-h-32 w-full flex-col items-start justify-start whitespace-normal bg-muted/25 p-4 text-left text-sm leading-6 font-normal text-muted-foreground"
+      className="h-auto min-h-32 w-full flex-col items-start justify-start whitespace-normal bg-muted/25 p-4 text-left text-sm leading-6 font-normal text-muted-foreground dark:bg-muted/25"
     >
       {value ? value : "No notes yet."}
     </Button>

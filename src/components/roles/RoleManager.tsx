@@ -181,7 +181,7 @@ export function RoleManager({
           </div>
         </div>
         <Button onClick={() => setMode({ type: "create" })}>
-          <Plus className="mr-1.5 h-4 w-4" />
+          <Plus className="h-4 w-4" />
           Add role
         </Button>
       </div>

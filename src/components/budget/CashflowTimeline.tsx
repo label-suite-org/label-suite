@@ -174,7 +174,6 @@ function ChartCard({
               key={opt}
               size="xs"
               variant="outline"
-              className="aria-pressed:bg-accent aria-pressed:text-accent-foreground"
               aria-pressed={viewMode === opt}
               onClick={() => setViewMode(opt)}
             >
@@ -191,7 +190,7 @@ function ChartCard({
           </Button>
           {onClose && (
             <Button variant="outline" size="icon-xs" onClick={onClose} className="ml-2">
-              <X className="h-3.5 w-3.5" />
+              <X className="size-3.5" />
             </Button>
           )}
         </div>

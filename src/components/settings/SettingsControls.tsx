@@ -136,7 +136,7 @@ export function SegmentedControl({
               type="button"
               variant="outline"
               onClick={() => onChange(option.value)}
-              className="h-10 gap-2 px-3 aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+              className="h-10 gap-2 px-3"
               aria-pressed={active}
             >
               <Icon className="size-4" />

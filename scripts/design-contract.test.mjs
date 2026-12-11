@@ -73,9 +73,17 @@ describe("Do's and Don'ts checks", () => {
   it("count Buttons restyled without a variant", () => {
     const implicit = (source) => countViolations(source)["button-implicit-variant"];
     expect(implicit(`<Button type="button" onClick={() => open(id)} className="grid w-full text-left hover:bg-muted/45">`)).toBe(1);
+    expect(implicit(`<Button className="grid w-full text-left" onClick={() => open(id)}>`)).toBe(1);
     expect(implicit(`<Button className={\`h-9 \${active ? "bg-foreground" : "text-muted-foreground"}\`} onClick={() => a > b}>`)).toBe(1);
     expect(implicit(`<Button className="border border-border px-3">`)).toBe(1);
+    expect(implicit(`<Button className="hover:bg-transparent">`)).toBe(1);
+    expect(implicit(`<Button className="text-(--brand)">`)).toBe(1);
+    expect(implicit(`<Button onClick={() => setForm({ ...form })} className="bg-muted">`)).toBe(1);
+    expect(implicit(`<Button data-variant="quiet" className="bg-muted">`)).toBe(1);
+    expect(implicit(`<Button onClick={() => { /* don't */ go(); }} className="bg-muted">`)).toBe(1);
     expect(implicit(`<Button className="mt-4 w-full text-sm" onClick={() => go()}>`)).toBe(0);
+    expect(implicit(`<Button aria-label="Toggle border" aria-describedby="text-help" className="mt-4">`)).toBe(0);
+    expect(implicit(`<Button render={<a className="text-primary" />} className="w-full">`)).toBe(0);
     expect(implicit(`<Button variant="ghost" className="text-muted-foreground hover:bg-muted">`)).toBe(0);
     expect(implicit(`<Button {...buttonProps} className="text-muted-foreground">`)).toBe(0);
   });

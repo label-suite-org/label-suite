@@ -10,23 +10,48 @@ export const BASELINE_PATH = `${root}scripts/design-rules-baseline.json`;
 // A file that binds its own `confirm` (useConfirm's `const [confirm, dialog]`, a local function) calls that, not the native one.
 const LOCAL_CONFIRM = /\b(?:function\s+confirm\b|(?:const|let|var)\s+(?:confirm\b|\[\s*confirm\b|\{[^}]*\bconfirm\s*[,}]))/;
 
-/** The attribute text of each `<Button …>` opening tag; braces, strings and template literals are skipped whole. */
+/**
+ * Each `<Button …>` opening tag: its top-level attribute text (braces and strings removed), the source of its
+ * `className` value, and whether it spreads props. Strings, template literals and comments inside braces are skipped whole.
+ */
 function buttonTags(source) {
   const tags = [];
   for (const { index } of source.matchAll(/<Button\b/g)) {
     let depth = 0;
     let quote = "";
+    let attrs = "";
+    let className = "";
+    let capturing = false;
+    let spread = false;
     for (let i = index + 7; i < source.length; i++) {
+      const start = i;
       const char = source[i];
+      const opensValue = depth === 0 && /(?:^|\s)className=$/.test(attrs);
       if (quote) {
-        if (char === "\\") i++;
+        // A JSX attribute string has no escapes; JavaScript strings inside braces do.
+        if (char === "\\" && depth > 0) i++;
         else if (char === quote) quote = "";
-      } else if (char === '"' || char === "'" || char === "`") quote = char;
-      else if (char === "{") depth++;
-      else if (char === "}") depth--;
+      } else if (depth > 0 && char === "/" && source[i + 1] === "/") {
+        i = source.indexOf("\n", i);
+        if (i < 0) break;
+      } else if (depth > 0 && char === "/" && source[i + 1] === "*") {
+        i = source.indexOf("*/", i + 2) + 1;
+        if (i < 1) break;
+      } else if (char === '"' || char === "'" || char === "`") {
+        capturing ||= opensValue;
+        quote = char;
+      } else if (char === "{") {
+        if (depth === 0 && !/=\s*$/.test(attrs)) spread = true;
+        capturing ||= opensValue;
+        depth++;
+      } else if (char === "}") depth--;
       else if (char === ">" && depth === 0) {
-        tags.push(source.slice(index + 7, i));
+        tags.push({ attrs, className, spread });
         break;
+      } else if (depth === 0) attrs += char;
+      if (capturing) {
+        className += source.slice(start, i + 1);
+        if (depth === 0 && !quote) capturing = false;
       }
     }
   }
@@ -35,7 +60,10 @@ function buttonTags(source) {
 
 // Background, text colour, border and underline classes, at any state prefix.
 const COLOUR_CLASS =
-  /(?<![\w-])(?:[\w-]+:)*(?:bg-(?!transparent\b|none\b|clip-)|text-(?!(?:xs|sm|base|lg|[2-9]?xl|left|right|center|start|end|justify|balance|pretty|wrap|nowrap|ellipsis|clip)\b)[a-z]|border(?![\w-])|border-(?!0\b|none\b|transparent\b|[xytrbl]\b|[xytrbl]-[02]\b|\d)|underline\b)/;
+  /(?<![\w-])(?:[\w-]+:)*(?:bg-(?!none\b|clip-)|text-(?:(?!(?:xs|sm|base|lg|[2-9]?xl|left|right|center|start|end|justify|balance|pretty|wrap|nowrap|ellipsis|clip)\b)[a-z]|\[(?!\d)|\()|border(?![\w-])|border-(?!0\b|none\b|transparent\b|[xytrbl]\b|[xytrbl]-[02]\b|\d)|underline\b)/;
+
+// Multi-line row layout, which the default variant's fixed height and nowrap clamp.
+const ROW_LAYOUT = /(?<![\w-])(?:[\w-]+:)*(?:h-auto|whitespace-normal|text-left|flex-col|grid)(?![\w-])/;
 
 // UI rules scan these roots; a rule with `roots` scans those instead.
 const UI_ROOTS = ["src/components", "src/pages", "src/layouts"];
@@ -77,7 +105,11 @@ export const RULES = {
   "button-implicit-variant": {
     // The default variant is the filled primary action at a fixed compact height; colour classes on top of it
     // leak bg-primary wherever they do not replace it (a quiet row turns into a blue bar).
-    count: (source) => buttonTags(source).filter((tag) => !/\bvariant=|\{\s*\.\.\./.test(tag) && COLOUR_CLASS.test(tag)).length,
+    count: (source) =>
+      buttonTags(source).filter(
+        ({ attrs, className, spread }) =>
+          !spread && !/(?:^|\s)variant=/.test(attrs) && (COLOUR_CLASS.test(className) || ROW_LAYOUT.test(className)),
+      ).length,
     fix: "Give the Button the variant it looks like (outline, secondary, ghost, destructive, link) instead of restyling the default one.",
   },
 };

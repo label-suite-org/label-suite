@@ -325,7 +325,7 @@ export function CommandPalette() {
       <Button
         type="button"
         variant="ghost"
-        className="absolute inset-0 h-auto cursor-default rounded-none"
+        className="absolute inset-0 h-auto cursor-default rounded-none hover:bg-transparent active:not-aria-[haspopup]:translate-y-0 dark:hover:bg-transparent"
         aria-label="Close command palette"
         onClick={closePalette}
       />
@@ -386,10 +386,10 @@ export function CommandPalette() {
                     type="button"
                     role="option"
                     aria-selected={selected}
-                    variant={selected ? "secondary" : "ghost"}
+                    variant="ghost"
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => activateCommand(result)}
-                    className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left"
+                    className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal px-3 py-2 text-left aria-selected:bg-accent aria-selected:text-accent-foreground dark:aria-selected:bg-accent"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground">
                       <Icon className="size-4" />

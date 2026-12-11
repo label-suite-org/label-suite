@@ -844,7 +844,7 @@ function InlineRoleRow({
           variant="ghost"
           onClick={() => onDelete(role)}
           disabled={deleting}
-          className="h-8 w-6 px-0 hover:bg-destructive/10 hover:text-destructive"
+          className="h-8 w-6 px-0 hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
           aria-label="Delete split"
           title={role.isDraft ? "Discard split" : "Delete split"}
         >
