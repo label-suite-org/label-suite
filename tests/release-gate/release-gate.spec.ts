@@ -1244,7 +1244,7 @@ test("campaign enrichment MCP is proposal-only across token lifecycle and tenant
     await expect(pendingProposal.getByText("Synthetic release-gate evidence verifies proposal intake without external research.", { exact: true })).toBeVisible();
     await expect(pendingProposal.getByRole("link", { name: "Source: Synthetic release-gate evidence", exact: true }))
       .toHaveAttribute("href", `https://example.test/campaign-enrichment/${testInfo.project.name}`);
-    await expect(pendingProposal.locator("time").filter({ hasText: "10 Aug 2026" }))
+    await expect(pendingProposal.locator("time").filter({ hasText: "Aug 10, 2026" }))
       .toHaveAttribute("datetime", "2026-08-10T12:00:00.000Z");
     await expect(pendingProposal.getByRole("button", { name: "Accept fact", exact: true })).toBeVisible();
     await expect(pendingProposal.getByRole("button", { name: "Reject fact", exact: true })).toBeVisible();

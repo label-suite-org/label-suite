@@ -66,7 +66,7 @@ test("reschedules a release task from Today and reviews relative dates without m
       await page.getByRole("menuitem", { name: "Timeline", exact: true }).click();
     }
     await page.getByRole("button", { name: "Review deadline changes", exact: true }).click();
-    await expect(page.getByText("Fixture relative delivery: 2026-11-06 → 2026-11-13")).toBeVisible();
+    await expect(page.getByText("Fixture relative delivery: Nov 6, 2026 → Nov 13, 2026")).toBeVisible();
     await page.getByRole("button", { name: "Apply deadline changes", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("1 deadlines moved");
     const { rows } = await pool.query("select id,due_date::text,status from label_suite.ops_tasks where linked_release_id=$1 order by id", [releaseId]);
