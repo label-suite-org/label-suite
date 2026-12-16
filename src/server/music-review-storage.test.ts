@@ -40,6 +40,16 @@ describe("music review storage configuration", () => {
     expect(await server.config.endpoint?.()).toMatchObject({ protocol: "http:", hostname: "review-storage", port: 7070 });
   });
 
+  it("bounds server requests so a stalled storage cannot hold transactions or the job worker", async () => {
+    const storage = await load({ ...R2, ...SEPARATE });
+    const { server } = storage.requireReviewStorage();
+    const handler = server.config.requestHandler as unknown as { configProvider: Promise<{ connectionTimeout?: number; socketTimeout?: number }> };
+    const { connectionTimeout, socketTimeout } = await handler.configProvider;
+    expect(connectionTimeout).toBeLessThanOrEqual(5_000);
+    expect(socketTimeout).toBeLessThanOrEqual(30_000);
+    expect(await server.config.maxAttempts()).toBeLessThanOrEqual(2);
+  });
+
   it.each(Object.keys(SEPARATE))("stays closed without %s, even when R2 is configured", async missing => {
     const storage = await load({ ...R2, ...SEPARATE, [missing]: " " });
     expect(storage.reviewStorageConfigured()).toBe(false);

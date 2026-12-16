@@ -24,13 +24,15 @@ export async function processReviewVersion(
   const directory = await createWorkDirectory();
   try {
     const source = join(directory, "source"), preview = join(directory, "preview.m4a");
-    await downloadReviewObject(version.storage_key, source, version.size_bytes, signal);
+    // Overall limits keep a very slow storage server from holding the one job slot forever.
+    const transferSignal = AbortSignal.any([signal, AbortSignal.timeout(15 * 60_000)]);
+    await downloadReviewObject(version.storage_key, source, version.size_bytes, transferSignal);
     const probe = await probeReviewAudio(source, signal);
     const measured = await measureReviewAudio(source, signal);
     const gainDb = reviewGain(measured.integratedLufs, measured.truePeakDbtp);
     await encodeReviewPreview(source, preview, gainDb, signal);
     const previewKey = version.storage_key.replace(/[^/]+$/, "preview.m4a");
-    await uploadReviewPreview(previewKey, preview, signal);
+    await uploadReviewPreview(previewKey, preview, transferSignal);
     const processingMs = Math.round(elapsed(startedAt));
     const saved = await runWithDatabaseContext(context, () => db.update(versions).set({
       status: "ready", preview_key: previewKey, duration_ms: measured.durationMs, peaks: measured.peaks,

@@ -75,6 +75,11 @@ export function requireReviewStorage() {
     forcePathStyle: true,
     // The SDK's default checksums would be signed into browser URLs, where nothing can supply them.
     requestChecksumCalculation: "WHEN_REQUIRED",
+    // Storage calls run inside database transactions and the single-slot job worker, so a
+    // stalled server must fail instead of holding them. `socketTimeout` ends both a silent
+    // server and a transfer that stalls halfway; the two limits leave room for a 1 GiB mix.
+    requestHandler: { connectionTimeout: 5_000, socketTimeout: 30_000 },
+    maxAttempts: 2,
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
   });
   cached = { bucket: config.bucket, server: client(config.endpoint), browser: client(config.publicEndpoint) };
