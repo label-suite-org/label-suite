@@ -11,6 +11,9 @@ vi.mock("./samply", () => ({
 const adminUrl = process.env.MUSIC_REVIEW_TEST_DATABASE_URL;
 // Explicit opt-in: never run database fixtures against the application's configured DB.
 const suite = adminUrl ? describe : describe.skip;
+// Suites sharing the fixture database must not share one role, or a parallel ALTER ROLE
+// password invalidates the other suite's pool credentials.
+const fixtureRole = "samply_sync_test";
 suite("samply sync against disposable PostgreSQL", () => {
   let admin: Pool;
   let database: typeof import("../lib/db");
@@ -43,11 +46,11 @@ suite("samply sync against disposable PostgreSQL", () => {
     const parsed = new URL(adminUrl!);
     if (parsed.hostname !== "127.0.0.1" || parsed.pathname !== "/music_review_test") throw new Error("MUSIC_REVIEW_TEST_DATABASE_URL must be the loopback music_review_test fixture DB");
     admin = new Pool({ connectionString: adminUrl });
-    await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='music_review_test') THEN CREATE ROLE music_review_test LOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$;
-      GRANT USAGE ON SCHEMA label_suite,public TO music_review_test; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA label_suite,public TO music_review_test; GRANT USAGE ON ALL SEQUENCES IN SCHEMA label_suite,public TO music_review_test;`);
+    await admin.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='${fixtureRole}') THEN CREATE ROLE ${fixtureRole} LOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$;
+      GRANT USAGE ON SCHEMA label_suite,public TO ${fixtureRole}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA label_suite,public TO ${fixtureRole}; GRANT USAGE ON ALL SEQUENCES IN SCHEMA label_suite,public TO ${fixtureRole};`);
     const password = crypto.randomUUID();
-    await admin.query(`ALTER ROLE music_review_test PASSWORD '${password}'`);
-    parsed.username = "music_review_test"; parsed.password = password;
+    await admin.query(`ALTER ROLE ${fixtureRole} PASSWORD '${password}'`);
+    parsed.username = fixtureRole; parsed.password = password;
     vi.stubEnv("DATABASE_URL", parsed.toString());
     database = await import("../lib/db");
     samplyRelease = await import("./samply-release");
