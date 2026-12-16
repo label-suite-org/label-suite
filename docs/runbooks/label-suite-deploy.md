@@ -101,6 +101,14 @@ these objects and the intent table, and use the existing exact-SHA Dokploy
 rollback lane. Signing out or losing workspace access removes local drafts;
 warn operators to finish uploads or keep originals before doing so.
 
+## Private Music review bucket
+
+The Music review alpha needs its own private bucket, `R2_REVIEW_PRIVATE_BUCKET`,
+with a CORS policy and a lifecycle rule. It is optional: without it, the rest of
+Label Suite works and review uploads stay closed. Enabling it adds one project
+reference to the service environment and one bucket to the R2 token scope. Follow
+[the Music review runbook](music-review.md).
+
 ## Private Spotify and Sisense analytics archive
 
 Provision the CSV evidence boundary before enabling either Spotify or dated

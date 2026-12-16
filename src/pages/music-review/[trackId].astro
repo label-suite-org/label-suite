@@ -1,0 +1,23 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+import { TrackReview } from "../../components/music-review/TrackReview";
+import { NotFoundError } from "../../server/errors";
+import { getReviewWorkspace, isReviewEnabled } from "../../server/music-review";
+import { serializeClientCapabilities } from "../../server/tenant";
+
+const orgId = Astro.locals.orgId!;
+if (!await isReviewEnabled(orgId)) return Astro.redirect("/music-review");
+const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
+const review = await getReviewWorkspace(orgId, Astro.params.trackId!).catch(error => {
+  if (error instanceof NotFoundError) return null;
+  throw error;
+});
+if (!review) Astro.response.status = 404;
+const origin = new URL(process.env.PUBLIC_SITE_URL || Astro.url.origin).origin;
+---
+
+<AppLayout title={review ? `${review.title} · Music review` : "Music review"}>
+  {!review ? <p class="text-muted-foreground">Track not found.</p> : (
+    <TrackReview client:load initialReview={canMutate ? review : { ...review, linkPath: null }} origin={origin} canMutate={canMutate} timeZone={Astro.locals.org!.timezone} />
+  )}
+</AppLayout>

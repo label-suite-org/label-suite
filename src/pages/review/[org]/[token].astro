@@ -1,0 +1,16 @@
+---
+import "../../../styles/global.css";
+import { GuestReviewPage } from "../../../components/music-review/GuestReviewPage";
+import { runWithDatabaseContext } from "../../../lib/db";
+import { getGuestReview } from "../../../server/music-review";
+export const prerender = false;
+const { org, token } = Astro.params;
+if (!org || !/^[A-Za-z0-9_-]+$/.test(org) || !token || !/^[a-f0-9]{64}$/.test(token)) return new Response("Not found", { status: 404 });
+const review = await runWithDatabaseContext({ userId: "review-guest", orgId: org }, () => getGuestReview(org, token));
+if (!review) return new Response("This review link is unavailable.", { status: 404 });
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/><title>{`${review.title} · Music review`}</title></head>
+<body class="bg-background text-foreground"><main class="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+  <GuestReviewPage client:load review={review} apiBase={`/api/review/${org}/${token}`} />
+</main></body></html>

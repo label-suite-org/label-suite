@@ -1,0 +1,24 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+import { MusicReviewHome } from "../../components/music-review/MusicReviewHome";
+import { isReviewEnabled, listReviewFeedback, listReviewTracks } from "../../server/music-review";
+import { reviewStorageConfigured } from "../../server/music-review-storage";
+
+const orgId = Astro.locals.orgId!;
+const role = Astro.locals.membershipRole ?? "member";
+const enabled = await isReviewEnabled(orgId);
+const tracks = enabled ? await listReviewTracks(orgId) : [];
+const feedback = role === "owner" ? await listReviewFeedback(orgId) : [];
+---
+
+<AppLayout title="Music review">
+  <MusicReviewHome
+    client:load
+    initialEnabled={enabled}
+    isOwner={role === "owner"}
+    storageReady={reviewStorageConfigured()}
+    tracks={tracks}
+    feedback={feedback}
+    timeZone={Astro.locals.org!.timezone}
+  />
+</AppLayout>

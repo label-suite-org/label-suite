@@ -73,7 +73,8 @@ async function handleRequest(
     requireSameOrigin(context.request);
   }
   const isPublic = publicPaths.includes(path);
-  if (/^\/listen\/[A-Za-z0-9_-]+\/[a-f0-9]{64}$/.test(path)) {
+  if (/^\/(?:listen|review)\/[A-Za-z0-9_-]+\/[a-f0-9]{64}$/.test(path)
+    || /^\/api\/review\/[A-Za-z0-9_-]+\/[a-f0-9]{64}\/(?:play|comments|feedback|events)$/.test(path)) {
     const response = withPrivateCachePolicy(await next());
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -208,7 +209,7 @@ function requiresRepeatableRead(method: string): boolean {
 }
 
 function logRoute(path: string): string {
-  return path.startsWith("/listen/") ? "/listen/[org]/[token]" : path;
+  return path.replace(/^(\/listen|\/review|\/api\/review)\/[^/]+\/[^/]+/, "$1/[org]/[token]");
 }
 
 function isCampaignOsMutation(method: string, path: string): boolean {

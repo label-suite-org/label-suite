@@ -20,6 +20,7 @@ do not create separate PostgreSQL schemas or services.
 | `royalties.ts` | Revenue, imports, earnings, split snapshots, statements, payouts, and ledger entries |
 | `operations.ts` | Operational tasks, job runs, and audit logs |
 | `analytics.ts` | Analytics import runs/files, normalized metrics, and metric changes |
+| `music-review.ts` | Music review alpha: mix versions, share links, guest comments, and tester feedback |
 | `integrations.ts` | Samply projections/events and Airtable migration mappings |
 
 `src/db/schema.ts` remains the public compatibility entrypoint. Application code

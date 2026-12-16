@@ -3,6 +3,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
 import { getReleaseDetail } from "../../../server/releases";
 import { listTracksForRelease, listWorkOptions } from "../../../server/tracks";
 import { TrackEditorWorkspace } from "../../../components/tracks/TrackEditorWorkspace";
+import { isReviewEnabled } from "../../../server/music-review";
 import { serializeClientCapabilities } from "../../../server/tenant";
 
 const { id } = Astro.params;
@@ -13,10 +14,11 @@ const release = await getReleaseDetail(orgId, id);
 const trackRows = await listTracksForRelease(orgId, id);
 const workRows = await listWorkOptions(orgId);
 const canMutate = serializeClientCapabilities(Astro.locals.membershipRole ?? "member")["operations.mutate"];
+const musicReview = await isReviewEnabled(orgId);
 ---
 
 <AppLayout title={release ? `${release.title} · Track Manager` : "Track Manager"}>
   {!release ? <p class="text-muted-foreground">Release not found.</p> : (
-    <TrackEditorWorkspace client:load release={release} tracks={trackRows} works={workRows} canMutate={canMutate} initialSearch={Astro.url.search} />
+    <TrackEditorWorkspace client:load release={release} tracks={trackRows} works={workRows} canMutate={canMutate} musicReview={musicReview} initialSearch={Astro.url.search} />
   )}
 </AppLayout>

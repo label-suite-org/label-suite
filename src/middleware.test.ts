@@ -78,7 +78,7 @@ describe("Spotify import middleware boundary", () => {
     process.env.PUBLIC_SITE_URL = "https://labels.example";
   });
 
-  it.each([`/listen/org-a/${"a".repeat(64)}`, "/drops/org-a/tour-news", "/fans/privacy", "/fans/confirm?token=private", "/fans/unsubscribe?token=private"])("serves public fan route %s without selecting a browser workspace", async (path) => {
+  it.each([`/listen/org-a/${"a".repeat(64)}`, `/review/org-a/${"a".repeat(64)}`, `/api/review/org-a/${"a".repeat(64)}/play`, "/drops/org-a/tour-news", "/fans/privacy", "/fans/confirm?token=private", "/fans/unsubscribe?token=private"])("serves public fan route %s without selecting a browser workspace", async (path) => {
     const { onRequest } = await import("./middleware");
     const context = contextFor(new Request(`https://labels.example${path}`));
     const next = vi.fn().mockResolvedValue(new Response("fan page"));
@@ -101,6 +101,21 @@ describe("Spotify import middleware boundary", () => {
     expect(context.redirect).not.toHaveBeenCalled();
     expect(authBoundary.resolveActiveOrgForUser).not.toHaveBeenCalled();
     expect(nativeBoundary.getNativeSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps the review token out of request logs and search engines", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { onRequest } = await import("./middleware");
+    const token = "b".repeat(64);
+    for (const path of [`/review/org-a/${token}`, `/api/review/org-a/${token}/play`]) {
+      const response = await onRequest(contextFor(new Request(`https://labels.example${path}`)) as never, vi.fn().mockResolvedValue(new Response("ok"))) as Response;
+      expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
+      expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+    }
+    const lines = log.mock.calls.join("\n");
+    expect(lines).toContain("/api/review/[org]/[token]/play");
+    expect(lines).not.toContain(token);
+    log.mockRestore();
   });
 
   it.each(["/", "/login"])("redirects authenticated %s before rendering", async (path) => {

@@ -4,7 +4,7 @@ import { RefreshCw, WandSparkles } from "lucide-react";
 import type { MembershipRole } from "../../server/tenant";
 import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Button, buttonVariants } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { ActionRow, Field, ReadonlyField, SectionIntro, SettingsStatus } from "./SettingsControls";
@@ -97,6 +97,16 @@ export function WorkspaceSettings({
               onDiscard={onDiscard}
             />
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">Music review <Badge variant="outline">Alpha</Badge></CardTitle>
+          <CardDescription>Share mixes with one link per track and collect timed comments. Off until the workspace owner turns it on.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <a href="/music-review" className={buttonVariants({ variant: "outline", className: "max-md:h-11" })}>Open Music review</a>
         </CardContent>
       </Card>
 
