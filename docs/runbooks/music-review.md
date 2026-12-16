@@ -124,13 +124,18 @@ Tested with versitygw v1.10.0 and its POSIX backend. It differs from R2:
 | File | 1 GiB, two hours, mono or stereo |
 | Stored originals per workspace | 20 GiB, checked before upload URLs are signed |
 | Upload and playback URLs | 1 hour |
+| Uploads per track | 25, counting unfinished ones |
 | Comments | 500 per version; 30 per 10 minutes per address; 200 per hour per link |
 | Name / comment and feedback | 80 / 2,000 characters |
 | Guest feedback | 5 per 10 minutes per address; 30 per hour per link |
+| Guest playback URLs | 60 per 10 minutes per address |
 | ffmpeg and ffprobe | 15 CPU minutes, 2 GiB address space, lowest priority, local files only |
 
-Addresses are stored only as keyed hashes for rate limits. If the proxy does not
-pass on the visitor's address, all visitors share the per-address limit.
+Addresses are stored only as keyed hashes for rate limits. Behind the reverse
+proxy Astro does not trust `X-Forwarded-For`, so the address it sees is the
+proxy's: all visitors of a link currently share the per-address limits, and a
+busy listener can use them up for the others. Wider use needs the address from
+a header the proxy is known to overwrite.
 
 The worker needs temporary disk space for one original and its preview, so about
 1.3 GiB for the largest mix. It runs one job at a time: a long mix delays other

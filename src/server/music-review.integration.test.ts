@@ -107,7 +107,7 @@ suite("music review against disposable PostgreSQL", () => {
     expect(await guest(() => service.getGuestReview(org, token))).not.toBeNull();
     await context(() => service.setReviewEnabled(org, false));
     expect(await guest(() => service.getGuestReview(org, token))).toBeNull();
-    await expect(guest(() => service.playGuestVersion(org, token, versionId))).rejects.toMatchObject({ status: 404 });
+    await expect(guest(() => service.playGuestVersion(org, token, versionId, "203.0.113.9"))).rejects.toMatchObject({ status: 404 });
     await context(() => service.setReviewEnabled(org, true));
     expect(await context(() => service.isReviewEnabled(otherOrg), otherOrg)).toBe(false);
   });
@@ -124,7 +124,7 @@ suite("music review against disposable PostgreSQL", () => {
     const review = (await guest(() => service.getGuestReview(org, token)))!;
     expect(review.versions.map(version => [version.number, version.comments.length])).toEqual([[2, 0], [1, 1]]);
     expect(review.versions[1].comments[0]).toMatchObject({ authorName: "Ada", body: "<img src=x onerror=alert(1)>", timecodeMs: 2500 });
-    expect((await guest(() => service.playGuestVersion(org, token, second.versionId))).url).toContain(second.versionId);
+    expect((await guest(() => service.playGuestVersion(org, token, second.versionId, "203.0.113.9"))).url).toContain(second.versionId);
     expect((await context(() => service.createReviewLink(org, user, trackId))).linkPath).toContain(token);
     expect(JSON.stringify(review)).not.toMatch(/storage_key|original\.wav|uploaded_by|mix\.wav/);
 
@@ -145,7 +145,7 @@ suite("music review against disposable PostgreSQL", () => {
 
   it("limits a link to its own track and workspace", async () => {
     const one = await readyTrack("scope-one"), two = await readyTrack("scope-two");
-    await expect(guest(() => service.playGuestVersion(org, one.token, two.versionId))).rejects.toMatchObject({ status: 404 });
+    await expect(guest(() => service.playGuestVersion(org, one.token, two.versionId, "203.0.113.9"))).rejects.toMatchObject({ status: 404 });
     expect((await post("comments", one.token, { versionId: two.versionId, name: "Ada", body: "Wrong", timecodeMs: 0 })).status).toBe(404);
     expect(await context(() => service.getGuestReview(otherOrg, one.token), otherOrg)).toBeNull();
     await expect(context(() => service.playReviewVersion(otherOrg, one.versionId), otherOrg)).rejects.toMatchObject({ status: 404 });

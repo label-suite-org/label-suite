@@ -8,6 +8,7 @@ export const REVIEW_LIMITS = Object.freeze({
   partBytes: 16 * 1024 ** 2,
   partsPerRequest: 20,
   commentsPerVersion: 500,
+  versionsPerTrack: 25,
   name: 80,
   text: 2000,
 });

@@ -20,11 +20,11 @@ function guest<T>(params: Record<string, string | undefined>, work: (org: string
 }
 
 /** The link is the only credential; every call checks it again, so revoking takes effect at once. */
-export const GET: APIRoute = async ({ params, url }) => {
+export const GET: APIRoute = async ({ params, url, clientAddress }) => {
   try {
     if (params.action !== "play") throw new NotFoundError();
     const versionId = z.uuid().parse(url.searchParams.get("version"));
-    return json(await guest(params, (org, token) => playGuestVersion(org, token, versionId)));
+    return json(await guest(params, (org, token) => playGuestVersion(org, token, versionId, clientAddress)));
   } catch (error) { return handleReviewError(error); }
 };
 

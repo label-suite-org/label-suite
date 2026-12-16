@@ -50,6 +50,12 @@ export async function createReviewUpload(orgId: string, userId: string, input: z
   if (Number(usage.bytes ?? 0) + input.sizeBytes > REVIEW_LIMITS.orgBytes) {
     throw new HttpError("Music review storage is full. Delete versions you no longer need.", 409, "review_quota_exceeded");
   }
+  // The quota counts bytes only; without a row cap, endless tiny uploads would fill the track.
+  const [trackVersions] = await db.select({ total: count() }).from(versions)
+    .where(and(eq(versions.org_id, orgId), eq(versions.track_id, track.id)));
+  if (trackVersions.total >= REVIEW_LIMITS.versionsPerTrack) {
+    throw new HttpError("This track has reached its version limit. Delete versions you no longer need.", 409);
+  }
   const id = crypto.randomUUID();
   const key = tenantStorageKey(orgId, `music-review/${id}/original.${reviewExtension(input.fileName)}`);
   const uploadId = await startReviewUpload(key);
@@ -266,9 +272,12 @@ export async function getGuestReview(orgId: string, token: string): Promise<Gues
   return { title: link.title, versions: rows.map(row => playable(row, byVersion)) };
 }
 
-export async function playGuestVersion(orgId: string, token: string, versionId: string): Promise<{ url: string }> {
+export async function playGuestVersion(
+  orgId: string, token: string, versionId: string, clientAddress: string,
+): Promise<{ url: string }> {
   const link = await requireLink(orgId, token);
   const version = await requireLinkedVersion(orgId, link.trackId, versionId);
+  await takeLimit(orgId, `play:${link.linkId}:${clientAddress}`, 60, 10);
   return { url: await signReviewPlayback(version.preview_key!) };
 }
 
