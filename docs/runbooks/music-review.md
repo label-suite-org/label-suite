@@ -29,13 +29,10 @@ of `/music-review`.
 
 Each of these needs the owner's approval. None is part of deploying the code.
 
-1. Create a dedicated **private** R2 bucket and set `R2_REVIEW_PRIVATE_BUCKET`
-   for the web and worker services. It must differ from `R2_BUCKET`; missing or
-   equal configuration keeps uploads and playback closed. Verify that the public
-   development URL is disabled and there is no custom domain, as described in
-   [the deployment runbook](label-suite-deploy.md).
-2. Give the existing R2 token **Object Read & Write** on that bucket too.
-3. Add this CORS policy to the bucket, with the real site origin. Without
+1. Set up **one** private storage, as described in the next two sections.
+   Missing, partial or unsafe settings keep uploads and playback closed. Nothing
+   falls back to the public media bucket.
+2. Add this CORS policy to the bucket, with the real site origin. Without
    `ExposeHeaders`, the browser cannot finish an upload.
 
    ```json
@@ -48,14 +45,77 @@ Each of these needs the owner's approval. None is part of deploying the code.
    }]
    ```
 
-4. Add a lifecycle rule that aborts incomplete multipart uploads after one day.
-   Do not add a rule that expires objects.
-5. Migration `0109_music_review.sql` runs in the normal migration step. It only
+   Playback uses a plain audio element and needs no CORS rule.
+3. Migration `0109_music_review.sql` runs in the normal migration step. It only
    adds tables and one column.
-6. The worker image contains `ffmpeg` and `ffprobe`. No other package is needed.
+4. The worker image contains `ffmpeg` and `ffprobe`. No other package is needed.
 
 A worker serves one workspace (see [background jobs](background-jobs.md)). In a
 workspace without its own worker, uploads stay on **Processing**.
+
+### Storage on R2
+
+Used when no `MUSIC_REVIEW_S3_*` setting is present.
+
+1. Create a dedicated private bucket and set `R2_REVIEW_PRIVATE_BUCKET`. It must
+   differ from `R2_BUCKET`. Verify that the public development URL is disabled
+   and there is no custom domain, as described in
+   [the deployment runbook](label-suite-deploy.md).
+2. Give the existing R2 token **Object Read & Write** on that bucket too.
+3. Add a lifecycle rule that aborts incomplete multipart uploads after one day.
+   Do not add a rule that expires objects.
+
+### Storage on its own S3-compatible server
+
+Set all six. The main R2 settings are not used for review audio and do not change.
+
+| Setting | Value |
+|---|---|
+| `MUSIC_REVIEW_S3_ENDPOINT` | Internal origin for server calls, such as `http://review-storage:7070` |
+| `MUSIC_REVIEW_S3_PUBLIC_ENDPOINT` | HTTPS origin that browsers use |
+| `MUSIC_REVIEW_S3_REGION` | The region the server is configured with; another value fails every signature |
+| `MUSIC_REVIEW_S3_ACCESS_KEY_ID`, `MUSIC_REVIEW_S3_SECRET_ACCESS_KEY` | A key for this bucket only |
+| `MUSIC_REVIEW_S3_BUCKET` | Private bucket; its name must differ from `R2_BUCKET` |
+
+Endpoints have no path. They must have different hostnames, and the public one
+must use HTTPS, so equal or swapped values close the feature instead of sending
+audio out through the public hostname.
+
+- **Network:** the web service `label-suite` and the worker `label-suite-worker`
+  call the internal endpoint. Both join `dokploy-network`; the storage must join
+  it too, under a name that is unique there. Do not publish its port.
+- **What the browser needs:** `GET`, `HEAD`, `PUT` and `OPTIONS` on signed URLs. Creating,
+  completing and aborting uploads, checking and deleting all use the internal
+  endpoint, so a public proxy can refuse other methods and unsigned requests.
+- **Public proxy:** pass the path, query, `Host` and `Range` unchanged; the
+  hostname is part of the signature. Browser requests are at most 16 MiB, so a
+  body limit of 32 MB is enough and Cloudflare's 100 MB limit is not reached.
+- **Caching:** do not cache this hostname. Playback URLs also ask for
+  `Cache-Control: private`, because a shared cache could serve a mix after its
+  URL expired.
+- **Logs:** a signed URL works for an hour. Keep query strings out of the proxy's
+  and the storage server's request logs (`VGW_QUIET=true` for versitygw).
+- **Content security policy:** Label Suite sends none. If a proxy adds one, it must
+  allow the public endpoint in `connect-src` (uploads) and `media-src` (playback).
+
+Tested with versitygw v1.10.0 and its POSIX backend. It differs from R2:
+
+- Lifecycle rules answer `NotImplemented`. Label Suite aborts uploads older than
+  a day when the workspace starts its next one; run a separate job that removes
+  older unfinished uploads. An upload that such a job removed is handled.
+- The region is `us-east-1` unless `VGW_REGION` is set; R2 uses `auto`.
+- Completing a finished upload again succeeds; R2 reports `NoSuchUpload`. Both work.
+- The files are on the server's own disk. Plan space and backups for them.
+
+### Move to R2 later
+
+1. Turn the feature off for the workspace and wait for running jobs to finish.
+   Unfinished uploads are lost.
+2. Set up the R2 bucket as above. Copy every object with the same key, and compare
+   the number of objects and their sizes.
+3. Remove all six `MUSIC_REVIEW_S3_*` settings, set `R2_REVIEW_PRIVATE_BUCKET`,
+   redeploy, and turn the feature on. The database holds only object keys.
+4. Play an older version before deleting the old copy.
 
 ## Limits
 
@@ -123,6 +183,13 @@ MUSIC_REVIEW_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:5432/music_review_tes
   npm exec vitest run src/server/music-review.integration.test.ts -- --maxWorkers=1
 ```
 
-Storage is stubbed in these tests. Before testers are invited, upload one file
-larger than 100 MB to the real bucket, and play and comment through the link on a
-real iPhone in Safari.
+Storage is stubbed in these tests. The next one uses a real server. It replaces the
+bucket's CORS rule, so set `MUSIC_REVIEW_S3_*` to a disposable bucket first; its
+public endpoint may be plain HTTP on `localhost`, with `127.0.0.1` as the internal one.
+
+```sh
+MUSIC_REVIEW_STORAGE_TEST=1 npm exec vitest run src/server/music-review-storage.integration.test.ts -- --maxWorkers=1
+```
+
+Before testers are invited, upload one file larger than 100 MB to the real
+bucket, and play and comment through the link on a real iPhone in Safari.

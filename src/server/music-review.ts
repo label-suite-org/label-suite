@@ -14,7 +14,7 @@ import {
 } from "../lib/music-review";
 import { HttpError, NotFoundError } from "./errors";
 import {
-  abortReviewUpload, deleteReviewObject, finishReviewUpload, reviewBucket, signReviewPart, signReviewPlayback, startReviewUpload,
+  abortReviewUpload, deleteReviewObject, finishReviewUpload, requireReviewStorage, signReviewPart, signReviewPlayback, startReviewUpload,
 } from "./music-review-storage";
 import { errorClass, logEvent } from "./observability";
 import { tenantStorageKey } from "./storage";
@@ -40,7 +40,7 @@ export async function setReviewEnabled(orgId: string, enabled: boolean): Promise
 // ─── Uploads ────────────────────────────────────────────
 
 export async function createReviewUpload(orgId: string, userId: string, input: z.output<typeof reviewUploadSchema>) {
-  reviewBucket();
+  requireReviewStorage();
   const [track] = await db.select({ id: tracks.id }).from(tracks).where(and(eq(tracks.org_id, orgId), eq(tracks.id, input.trackId)));
   if (!track) throw new NotFoundError("Track not found");
   // Serialize quota checks, so parallel uploads cannot each claim the last of the space.

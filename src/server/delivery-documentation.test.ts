@@ -35,6 +35,11 @@ describe("production delivery documentation", () => {
     expect(environment).toContain("APP_COMMIT_SHA intentionally does not belong here");
     expect(environment).toContain("R2_ANALYTICS_PRIVATE_BUCKET=label-suite-private-analytics");
     expect(environment).toContain("42\n# ${{project.NAME}} references");
+    for (const example of [environment, await readRepositoryFile(".env.example")]) {
+      // Pasted placeholders would replace R2 with storage that does not exist.
+      expect(example.match(/^# MUSIC_REVIEW_S3_\w+=/gm)).toHaveLength(6);
+      expect(example).not.toMatch(/^MUSIC_REVIEW_S3_/m);
+    }
     expect(deploy).toContain("Public Development URL shows Disabled");
     expect(deploy).toMatch(/Custom Domains\s+has no entries/);
     expect(deploy).toContain("Object Read & Write");

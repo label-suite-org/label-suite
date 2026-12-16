@@ -9,7 +9,7 @@ import { REVIEW_LIMITS } from "../lib/music-review";
 // Storage is a directory here; the S3 calls are exercised separately against an S3-compatible server.
 const storage = vi.hoisted(() => ({ files: new Map<string, string>(), reportedBytes: new Map<string, number>(), failDownloads: false }));
 vi.mock("./music-review-storage", async () => ({
-  reviewBucket: () => "review-fixture",
+  requireReviewStorage: () => ({ bucket: "review-fixture" }),
   reviewStorageConfigured: () => true,
   startReviewUpload: async (key: string) => `upload:${key}`,
   signReviewPart: async (key: string, _upload: string, part: number, size: number) => `https://storage.example/${key}?part=${part}&size=${size}`,

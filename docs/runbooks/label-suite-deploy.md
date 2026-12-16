@@ -35,7 +35,8 @@ service-level Environment tab, GitHub Actions, or the repository.
 `docs/runbooks/dokploy-production.env.example`, populated once in the Dokploy
 Project/Environment. The Compose service Environment tab contains the 42
 `${{project.NAME}}` references, never their real values and never
-`APP_COMMIT_SHA`. This is the project-reference contract: Compose consumes the
+`APP_COMMIT_SHA`. Music review adds one reference with R2 or six with its own
+storage, only when it is turned on. This is the project-reference contract: Compose consumes the
 generated environment, while the values remain owned by Dokploy.
 
 ## Dokploy project setup
@@ -101,13 +102,16 @@ these objects and the intent table, and use the existing exact-SHA Dokploy
 rollback lane. Signing out or losing workspace access removes local drafts;
 warn operators to finish uploads or keep originals before doing so.
 
-## Private Music review bucket
+## Private Music review storage
 
-The Music review alpha needs its own private bucket, `R2_REVIEW_PRIVATE_BUCKET`,
-with a CORS policy and a lifecycle rule. It is optional: without it, the rest of
-Label Suite works and review uploads stay closed. Enabling it adds one project
-reference to the service environment and one bucket to the R2 token scope. Follow
-[the Music review runbook](music-review.md).
+The Music review alpha needs its own private bucket with a CORS policy. It is
+optional: without it, the rest of Label Suite works and review uploads stay
+closed. Use one of these, and follow [the Music review runbook](music-review.md):
+
+- **R2:** `R2_REVIEW_PRIVATE_BUCKET` adds one project reference to the service
+  environment and one bucket to the R2 token scope.
+- **Its own S3-compatible storage:** the six `MUSIC_REVIEW_S3_*` settings add six
+  project references. The R2 settings, buckets and token stay as they are.
 
 ## Private Spotify and Sisense analytics archive
 

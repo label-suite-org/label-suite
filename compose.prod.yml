@@ -1,6 +1,8 @@
 # Production stack owned by Dokploy.
 # Dokploy writes its Environment tab to .env before running this file.
 # Configure the public domain against service `label-suite`, container port 4321.
+# Optional: with MUSIC_REVIEW_S3_*, `label-suite` and `label-suite-worker` call the review
+# storage at its internal endpoint over `dokploy-network`, so that storage must join it.
 
 services:
   label-suite-migrate:
@@ -16,6 +18,7 @@ services:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL:?required}
       MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?required}
+      MUSIC_REVIEW_S3_SECRET_ACCESS_KEY: ""
     networks:
       - default
       - dokploy-network
@@ -98,6 +101,7 @@ services:
     environment:
       NODE_ENV: production
       MIGRATION_DATABASE_URL: ""
+      MUSIC_REVIEW_S3_SECRET_ACCESS_KEY: ""
       PGOPTIONS: "-c app.current_org_id=${LABEL_SUITE_WORKER_ORG_ID:-true-nature}"
     networks:
       - default
@@ -116,6 +120,7 @@ services:
     environment:
       NODE_ENV: production
       MIGRATION_DATABASE_URL: ""
+      MUSIC_REVIEW_S3_SECRET_ACCESS_KEY: ""
     networks:
       - default
       - dokploy-network
