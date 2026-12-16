@@ -185,7 +185,7 @@ tables and column, so keep them and the bucket contents.
 npm exec vitest run src/lib/music-review src/server/music-review-audio.test.ts src/pages/api/music-review src/components/music-review -- --maxWorkers=1
 # On a migrated, disposable local database named music_review_test, as its owner role:
 MUSIC_REVIEW_TEST_DATABASE_URL=postgresql://USER@127.0.0.1:5432/music_review_test \
-  npm exec vitest run src/server/music-review.integration.test.ts -- --maxWorkers=1
+  npm exec vitest run src/server/music-review.integration.test.ts src/server/samply-release-sync.integration.test.ts -- --maxWorkers=1
 ```
 
 Storage is stubbed in these tests. The next one uses a real server. It replaces the
