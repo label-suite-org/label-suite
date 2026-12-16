@@ -3,10 +3,18 @@ import "../../../styles/global.css";
 import { GuestReviewPage } from "../../../components/music-review/GuestReviewPage";
 import { runWithDatabaseContext } from "../../../lib/db";
 import { getGuestReview } from "../../../server/music-review";
+import { errorClass, logEvent } from "../../../server/observability";
 export const prerender = false;
 const { org, token } = Astro.params;
 if (!org || !/^[A-Za-z0-9_-]+$/.test(org) || !token || !/^[a-f0-9]{64}$/.test(token)) return new Response("Not found", { status: 404 });
-const review = await runWithDatabaseContext({ userId: "review-guest", orgId: org }, () => getGuestReview(org, token));
+// Never log the failed lookup with its parameters: they contain the share token.
+let review;
+try {
+  review = await runWithDatabaseContext({ userId: "review-guest", orgId: org }, () => getGuestReview(org, token));
+} catch (error) {
+  logEvent({ severity: "error", event: "music_review.guest_page", orgId: org, outcome: "failed", errorClass: errorClass(error) });
+  return new Response("This review link is temporarily unavailable.", { status: 503 });
+}
 if (!review) return new Response("This review link is unavailable.", { status: 404 });
 ---
 <!doctype html>
