@@ -3,6 +3,7 @@ import { dispatchFanConfirmation } from "../fan-drops";
 import { syncTourSquare } from "../tour-square-sync";
 import { syncCalendar } from "../calendar-sync";
 import { runValidationSweep } from "../../lib/readiness";
+import { processReviewVersion } from "../music-review-job";
 import type { JobHandlerRegistry } from "./types";
 import { collectNativeNotifications } from "../native-notification-collection";
 import { dispatchNativeNotifications } from "../native-notification-delivery";
@@ -28,6 +29,10 @@ export const jobHandlers: JobHandlerRegistry = {
   calendar_sync: async (job, context) => {
     if (job.schemaVersion !== 1) throw new Error("Unsupported calendar sync version");
     return syncCalendar(job.orgId, context.signal);
+  },
+  music_review_process: async (job, context) => {
+    if (job.schemaVersion !== 1 || typeof job.payload.versionId !== "string") throw new Error("Invalid music review job");
+    return processReviewVersion(job, job.payload.versionId, context.signal);
   },
   validation_sweep: async (job) => {
     if (job.schemaVersion !== 1) {

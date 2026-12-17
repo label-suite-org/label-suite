@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import {
   artists,
+  music_review_versions,
   releases,
   tracks,
   samply_connections,
@@ -515,9 +516,20 @@ export async function syncReleaseFromSamplyProject(
         .where(and(eq(samply_files.id, mapping.id), eq(samply_files.org_id, orgId)));
     }
 
+    // A track with review versions carries mixes and comments; the sync must not delete them
+    // just because the track has left the Samply project.
+    const reviewedTrackIds = new Set(
+      (await tx
+        .select({ trackId: music_review_versions.track_id })
+        .from(music_review_versions)
+        .where(eq(music_review_versions.org_id, orgId))
+      ).map((row) => row.trackId),
+    );
+
     const removableTrackIds = localTracks
       .filter((track) => !touchedTrackIds.has(track.id))
       .filter((track) => !track.workId)
+      .filter((track) => !reviewedTrackIds.has(track.id))
       .filter((track) =>
         isSamplyManagedAudioUrl(track.audioUrl) ||
         isLegacySamplyProjectLink(track.audioUrl) ||

@@ -19,6 +19,7 @@ export const orgs = schema.table("orgs", {
   isrc_registrant_code: text("isrc_registrant_code"),
   catalog_prefix: text("catalog_prefix").notNull().default("CAT"),
   catalog_number_width: integer("catalog_number_width").notNull().default(3),
+  music_review_enabled: boolean("music_review_enabled").notNull().default(false),
   created_at: timestamp("created_at").defaultNow(),
   updated_at: timestamp("updated_at").defaultNow(),
 }, (table) => [

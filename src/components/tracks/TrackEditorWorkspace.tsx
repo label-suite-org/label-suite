@@ -47,13 +47,15 @@ interface Props {
   tracks: TrackRow[];
   works: Array<{ id: string; title: string; isrc: string | null }>;
   canMutate?: boolean;
+  /** Shows the link to the Music review alpha when the workspace has it on. */
+  musicReview?: boolean;
   initialSearch?: string;
 }
 
 type FilterKey = "all" | "needs-work" | "missing-audio" | "ready";
 type TrackFocus = "audio" | "isrc" | "work";
 
-export function TrackEditorWorkspace({ release, tracks, works, canMutate = true, initialSearch = "" }: Props) {
+export function TrackEditorWorkspace({ release, tracks, works, canMutate = true, musicReview = false, initialSearch = "" }: Props) {
   const [fromToday, setFromToday] = useState(() => new URLSearchParams(initialSearch).get("returnTo") === "today");
   const [selectedId, setSelectedId] = useState(tracks.find((track) => !track.track_ready)?.id ?? tracks[0]?.id ?? "");
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -205,7 +207,7 @@ export function TrackEditorWorkspace({ release, tracks, works, canMutate = true,
   );
 
   const inspector = selectedTrack && canMutate ? (
-    <TrackInspector key={selectedTrack.id} track={selectedTrack} releaseId={release.id} works={works} fromToday={fromToday} onDirtyChange={onDirtyChange} inSheet={!isDesktop} />
+    <TrackInspector key={selectedTrack.id} track={selectedTrack} releaseId={release.id} works={works} musicReview={musicReview} fromToday={fromToday} onDirtyChange={onDirtyChange} inSheet={!isDesktop} />
   ) : selectedTrack ? (
     <div className="rounded-lg border border-border p-6 text-sm text-muted-foreground">Track details are read-only for fundraiser.</div>
   ) : (
@@ -372,10 +374,12 @@ function TrackInspector({
   track,
   releaseId,
   works,
+  musicReview,
   onDirtyChange,
   fromToday,
   inSheet,
 }: {
+  musicReview: boolean;
   track: TrackRow;
   releaseId: string;
   works: Array<{ id: string; title: string; isrc: string | null }>;
@@ -548,6 +552,12 @@ function TrackInspector({
             className="inline-flex text-sm font-medium underline underline-offset-4"
           >Edit work and rights</a>
         ) : <p className="text-xs text-muted-foreground">Select a work and save this track to edit its rights.</p>}
+
+        {musicReview && (
+          <a href={`/music-review/${encodeURIComponent(track.id)}`} className="flex w-fit items-center gap-2 text-sm font-medium underline underline-offset-4">
+            Review mixes <Badge variant="outline">Alpha</Badge>
+          </a>
+        )}
 
         {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       </div>

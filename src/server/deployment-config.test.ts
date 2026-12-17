@@ -73,6 +73,16 @@ describe("deployment configuration contracts", () => {
     expect(envExample).toContain("MIGRATION_DATABASE_URL=postgres://migration-owner:");
   });
 
+  it("keeps the review storage secret out of services that never store audio", () => {
+    for (const service of ["label-suite-migrate", "label-suite-scheduler", "label-suite-sisense-sync"]) {
+      expect(composeServiceBlock(service), service).toContain('MUSIC_REVIEW_S3_SECRET_ACCESS_KEY: ""');
+    }
+    for (const service of ["label-suite", "label-suite-worker"]) {
+      expect(composeServiceBlock(service), service).not.toContain("MUSIC_REVIEW_S3_");
+      expect(composeServiceBlock(service), service).toContain("- dokploy-network");
+    }
+  });
+
   it("keeps scheduler behind explicit profile and uses worker image", () => {
     expect(compose).toContain("profiles:\n      - scheduler");
     expect(compose).toContain("image: ${APP_NAME:-label-suite}-worker:local");

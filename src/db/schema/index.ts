@@ -20,3 +20,4 @@ export * from "./fans";
 
 export * from "./sync";
 export * from "./pitches";
+export * from "./music-review";

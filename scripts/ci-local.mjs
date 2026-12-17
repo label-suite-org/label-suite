@@ -18,7 +18,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const workflowPath = ".github/workflows/verify.yml";
 // Steps that only provision the hosted Ubuntu runner; `prerequisites` covers them locally.
 const runnerOnlySteps = new Set(["Install release-gate system tools"]);
-const prerequisites = ["docker", "git", "curl", "openssl", "psql", "pg_isready", "createdb", "dropdb"];
+const prerequisites = ["docker", "git", "curl", "openssl", "psql", "pg_isready", "createdb", "dropdb", "ffmpeg", "ffprobe"];
 
 const args = process.argv.slice(2);
 const listOnly = args.includes("--list");
